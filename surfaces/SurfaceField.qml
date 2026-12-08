@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
+import qs.animations
 
 // One transparent full-screen layer per monitor. Everything visible — the
 // inverted frame and up to four panel bodies — is drawn by a single shader,
@@ -27,6 +28,18 @@ PanelWindow {
     readonly property var s2: shapes.children.length > 2 ? shapes.children[2] : null
     readonly property var s3: shapes.children.length > 3 ? shapes.children[3] : null
 
+    readonly property int popupCount:
+        (s0 && s0.open ? 1 : 0)
+        + (s1 && s1.open ? 1 : 0)
+        + (s2 && s2.open ? 1 : 0)
+        + (s3 && s3.open ? 1 : 0)
+
+    Spring {
+        id: accentMotion
+        goal: field.popupCount
+        feel: "jelly"
+    }
+
     mask: Region {
         regions: [
             Region { item: field.s0 ? field.s0.hitArea : dummyItem },
@@ -48,6 +61,7 @@ PanelWindow {
         readonly property vector2d res: Qt.vector2d(field.width, field.height)
         readonly property real frameThickness: Theme.frameThickness
         readonly property real frameRounding: Theme.frameRounding
+        readonly property real accentBoost: accentMotion.value
         readonly property vector4d frameFill: Qt.vector4d(
             Theme.frameFill.r, Theme.frameFill.g, Theme.frameFill.b, Theme.frameFill.a)
         readonly property vector4d bodyFill: Qt.vector4d(
