@@ -22,9 +22,16 @@ Item {
     readonly property bool open: root.requestedOpen || root.hoverOpen
 
     signal activated()
+    signal closeRequested()
 
     // Everything the user writes inside a Surface becomes panel content.
     default property alias content: contentBox.data
+
+    Keys.onEscapePressed: function(event) {
+        root.hoverOpen = false
+        root.closeRequested()
+        event.accepted = true
+    }
 
     readonly property bool isHorizontal: root.edge === "top" || root.edge === "bottom"
     readonly property real along: root.isHorizontal ? root.bodyWidth : root.bodyHeight

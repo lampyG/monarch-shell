@@ -31,6 +31,7 @@ Scope {
                         contentFadeStart: 0.3
                         requestedOpen: ShellState.topOpen
                         onActivated: ShellState.toggle("top")
+                        onCloseRequested: ShellState.hide("top")
 
                         TopBar { screen: modelData }
                     },
@@ -43,6 +44,7 @@ Scope {
                         centerRatio: 0.5
                         requestedOpen: ShellState.sideOpen
                         onActivated: ShellState.toggle("side")
+                        onCloseRequested: ShellState.hide("side")
 
                         SidePanel { screen: modelData; active: sideSurface.open }
                     },
@@ -54,6 +56,7 @@ Scope {
                         centerRatio: 0.75
                         requestedOpen: ShellState.quickOpen
                         onActivated: ShellState.toggle("quick")
+                        onCloseRequested: ShellState.hide("quick")
 
                         QuickPanel {}
                     },
@@ -67,6 +70,7 @@ Scope {
                         contentFadeStart: 0.3
                         requestedOpen: ShellState.launcherOpen
                         onActivated: ShellState.toggle("launcher")
+                        onCloseRequested: ShellState.hide("launcher")
 
                         Launcher { active: launcherSurface.open }
                     }

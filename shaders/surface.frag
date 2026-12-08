@@ -12,6 +12,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;
     float frameThickness;
     float frameRounding;
+    float contourHidden;    // 1 when any popup on this screen is open
     vec4 frameFill;
     vec4 bodyFill;
     vec4 edgeFill;      // specular line on the inner edge of the frame
@@ -72,10 +73,12 @@ void main() {
     float bodyMix = smoothstep(-2.0, 2.0, dFrame - dBodies);
     vec4 fill = mix(frameFill, bodyFill, bodyMix);
 
-    // A thin specular line on the inner edge makes the frame readable without
-    // turning the whole band bright. It fades out where a panel melts into it.
+    // A thin specular line on the inner edge. Any popup hides the whole
+    // contour; at rest it uses the original melt-aware accent.
     float innerLine = 1.0 - smoothstep(0.0, 1.5, abs(inner));
-    fill = mix(fill, edgeFill, innerLine * (1.0 - bodyMix) * 0.85);
+    float accent = innerLine * (1.0 - bodyMix) * 0.85;
+    accent *= 1.0 - clamp(contourHidden, 0.0, 1.0);
+    fill = mix(fill, edgeFill, accent);
 
     fragColor = vec4(fill.rgb * fill.a, fill.a) * coverage * qt_Opacity;
 }
