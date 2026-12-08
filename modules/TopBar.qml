@@ -24,10 +24,13 @@ Item {
 
     readonly property var numerals: ["一", "二", "三", "四", "五", "六", "七", "八", "九"]
 
+    // LEFT — launcher, workspaces, focused window.
     RowLayout {
-        id: barRow
-        anchors.fill: parent
-        anchors.margins: Theme.unit
+        id: leftRow
+        x: Theme.unit
+        y: Theme.unit
+        width: Math.max(0, (bar.width - clockText.width) / 2 - Theme.unit * 2)
+        height: Math.max(0, bar.height - Theme.unit * 2)
         spacing: Theme.unit
 
         IconButton {
@@ -71,12 +74,23 @@ Item {
             id: titleText
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            Layout.maximumWidth: Math.max(0, clockText.x - (barRow.x + titleText.x) - barRow.spacing)
             text: bar.title
             elide: Text.ElideRight
             color: Theme.muted
             font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
         }
+    }
+
+    // RIGHT — status tray + controls, packed at the right edge.
+    RowLayout {
+        id: rightRow
+        x: (bar.width + clockText.width) / 2 + Theme.unit
+        y: Theme.unit
+        width: Math.max(0, bar.width - (bar.width + clockText.width) / 2 - Theme.unit * 2)
+        height: Math.max(0, bar.height - Theme.unit * 2)
+        spacing: Theme.unit
+
+        Item { Layout.fillWidth: true }
 
         // Status-notifier icons.
         Row {
