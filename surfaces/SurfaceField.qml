@@ -12,7 +12,7 @@ PanelWindow {
     color: "transparent"
     focusable: true
 
-    WlrLayershell.namespace: "nocturne-surface"
+    WlrLayershell.namespace: "monarch-shell-surface"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     // Draw on the whole output, not inside the usable area carved out by the

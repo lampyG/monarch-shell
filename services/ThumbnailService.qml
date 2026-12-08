@@ -13,7 +13,7 @@ Singleton {
     property string current: ""
     property bool ready: false
 
-    readonly property string cacheDir: Quickshell.cachePath("nocturne/thumbs")
+    readonly property string cacheDir: Quickshell.cachePath("monarch-shell/thumbs")
 
     function nameFor(source) {
         var base = source.split("/").pop()

@@ -24,7 +24,7 @@ Scope {
         focusable: false
         color: "transparent"
         mask: Region {}
-        WlrLayershell.namespace: "nocturne-reserve-" + edgeName
+        WlrLayershell.namespace: "monarch-shell-reserve-" + edgeName
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     }

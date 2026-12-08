@@ -53,7 +53,7 @@ Singleton {
         onFileChanged: reload()
         onLoadFailed: function(error) {
             if (error !== FileViewError.FileNotFound)
-                console.warn("nocturne: wp-picker state read failed:", error)
+                console.warn("monarch-shell: wp-picker state read failed:", error)
         }
         adapter: JsonAdapter {
             property string folder: "/home/loker/Wallpapers"
@@ -67,7 +67,7 @@ Singleton {
         running: true
         stdout: StdioCollector { onStreamFinished: root.parse(text) }
         onExited: function(code) {
-            if (code !== 0) console.warn("nocturne: wallpaper scan failed", code)
+            if (code !== 0) console.warn("monarch-shell: wallpaper scan failed", code)
         }
     }
 

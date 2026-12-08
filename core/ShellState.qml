@@ -40,7 +40,7 @@ Singleton {
     }
 
     IpcHandler {
-        target: "nocturne"
+        target: "monarch-shell"
         function toggleTop() { state.toggle("top") }
         function toggleSide() { state.toggle("side") }
         function toggleQuick() { state.toggle("quick") }

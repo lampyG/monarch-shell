@@ -22,13 +22,13 @@ Singleton {
 
     FileView {
         id: store
-        path: Quickshell.statePath("nocturne/settings.json")
+        path: Quickshell.statePath("monarch-shell/settings.json")
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
         onLoadFailed: function(error) {
             if (error === FileViewError.FileNotFound) return
-            console.warn("nocturne: settings read failed:", error)
+            console.warn("monarch-shell: settings read failed:", error)
         }
         adapter: JsonAdapter {
             property int schemaVersion: 1

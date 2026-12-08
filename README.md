@@ -1,10 +1,10 @@
-# nocturne — liquid-surface Quickshell
+# monarch-shell — liquid-surface Quickshell
 
 Built from scratch for CachyOS / Hyprland / Quickshell 0.3.2.
 Work lives only here; your live shell in `~/.config/quickshell` is untouched,
 and no Hyprland config is edited by this project.
 
-**Art direction — "Nocturne Frame."** Mood: calm, precise late night. Palette:
+**Art direction — "Monarch Frame."** Mood: calm, precise late night. Palette:
 deep-ink `#0b0e17`, surface `#151b2c`, text `#e8eaf2`, muted `#9299b4`,
 iris accent `#9bb4ff`. Type: Adwaita Sans UI + JetBrains Mono data; Nerd Font
 icons. Language: 8–34px radii, one floating layer, quiet inner-edge accent,
@@ -34,15 +34,15 @@ Max four morphing bodies per monitor.
 ## Build and run
 
 ```bash
-cd ~/qs-shell
+cd ~/monarch-shell
 ./build-shaders.sh        # bake shaders/*.frag -> *.frag.qsb with qsb --qt6
-qs -p ~/qs-shell          # launch; hot reloads QML on save
+qs -p ~/monarch-shell          # launch; hot reloads QML on save
 ```
 
 Rebuild shaders after editing `*.frag`. Stop **only this instance**:
 
 ```bash
-qs list --all             # find our PID under /home/loker/qs-shell/shell.qml
+qs list --all             # find our PID under /home/loker/monarch-shell/shell.qml
 kill <pid>
 ```
 
@@ -51,30 +51,30 @@ Never use `qs kill` while your normal shell runs — it stops *every* instance.
 ## IPC (compositor keybinds)
 
 ```sh
-qs -p ~/qs-shell ipc call nocturne toggleTop
-qs -p ~/qs-shell ipc call nocturne toggleSide
-qs -p ~/qs-shell ipc call nocturne toggleQuick
-qs -p ~/qs-shell ipc call nocturne toggleLauncher
-qs -p ~/qs-shell ipc call nocturne closeAll
-qs -p ~/qs-shell ipc call wallpapers refresh
+qs -p ~/monarch-shell ipc call monarch-shell toggleTop
+qs -p ~/monarch-shell ipc call monarch-shell toggleSide
+qs -p ~/monarch-shell ipc call monarch-shell toggleQuick
+qs -p ~/monarch-shell ipc call monarch-shell toggleLauncher
+qs -p ~/monarch-shell ipc call monarch-shell closeAll
+qs -p ~/monarch-shell ipc call wallpapers refresh
 ```
 
 Hyprland (Lua) example, not applied for you:
 
 ```lua
-local qs = "qs -p /home/loker/qs-shell"
-hl.bind(mainMod .. " + SPACE",  hl.dsp.exec_cmd(qs .. " ipc call nocturne toggleLauncher"))
-hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd(qs .. " ipc call nocturne toggleLauncher"))
-hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call nocturne toggleSide"))
-hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd(qs .. " ipc call nocturne toggleQuick"))
+local qs = "qs -p /home/loker/monarch-shell"
+hl.bind(mainMod .. " + SPACE",  hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleLauncher"))
+hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleLauncher"))
+hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleSide"))
+hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleQuick"))
 
 -- autostart instead of your other shell: hl.exec_cmd(qs)
 ```
 
 ## Settings
 
-Persisted JSON: `Quickshell.statePath("nocturne/settings.json")`
-(usually `~/.local/state/quickshell/by-shell/<id>/nocturne/settings.json`).
+Persisted JSON: `Quickshell.statePath("monarch-shell/settings.json")`
+(usually `~/.local/state/quickshell/by-shell/<id>/monarch-shell/settings.json`).
 Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
 
 ```json
@@ -104,14 +104,14 @@ the fields below are *not* verified against your config — run
 
 ```lua
 hl.layer_rule({
-    name = "nocturne-blur",
-    match = { namespace = "nocturne-surface" },
+    name = "monarch-shell-blur",
+    match = { namespace = "monarch-shell-surface" },
     blur = true,
     ignore_alpha = 0.3,
 })
 ```
-Older Hyprland conf builds use `layerrule = blur, nocturne-surface` +
-`layerrule = ignorealpha 0.3, nocturne-surface`. No-blur fallback: the fills
+Older Hyprland conf builds use `layerrule = blur, monarch-shell-surface` +
+`layerrule = ignorealpha 0.3, monarch-shell-surface`. No-blur fallback: the fills
 already contrast without compositor blur.
 
 ## Structure
