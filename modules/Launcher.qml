@@ -25,11 +25,15 @@ Item {
     property bool commandMode: input.text.indexOf(">") === 0
     property var results: []
 
+    onCommandModeChanged: launcher.rebuild()
+
     function rebuild() {
-        var query = input.text.trim().toLowerCase()
+        var rawQuery = input.text || ""
+        var query = rawQuery.trim().toLowerCase()
+        var mode = rawQuery.indexOf(">") === 0
         var out = []
 
-        if (commandMode) {
+        if (mode) {
             var q = query.slice(1).trim()
             for (var i = 0; i < commands.count; i++) {
                 var c = commands.get(i)
@@ -72,6 +76,11 @@ Item {
             launcher.rebuild()
             input.forceActiveFocus()
         }
+    }
+
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { if (launcher.active) launcher.rebuild() }
     }
 
     Keys.onEscapePressed: ShellState.hide("launcher")

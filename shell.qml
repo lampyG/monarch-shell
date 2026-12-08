@@ -58,6 +58,7 @@ Scope {
                         QuickPanel {}
                     },
                     Surface {
+                        id: launcherSurface
                         edge: "bottom"
                         feel: "fast"
                         bodyWidth: 600
@@ -67,7 +68,7 @@ Scope {
                         requestedOpen: ShellState.launcherOpen
                         onActivated: ShellState.toggle("launcher")
 
-                        Launcher { active: ShellState.launcherOpen }
+                        Launcher { active: launcherSurface.open }
                     }
                 ]
             }
