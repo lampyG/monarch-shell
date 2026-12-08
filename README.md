@@ -17,10 +17,6 @@ by one `t`. Honors `reduceMotion`.
   same shader as the panels; `thickness`/`rounding` (`frameThickness` /
   `frameRounding`) adjustable; corners filled; middle click-through; four
   invisible strips reserve `frameThickness` on each edge.
-  - Render order per screen: panel bodies → panel content → border + melt
-    connectors. **Popups sit below the border; the border can bend/morph**
-    toward them. Shared smooth-union covers panel↔frame and panel↔panel
-    melting; `restLink` keeps a modest border melt while a panel is open.
 - **Top** — auto-hide bar, docked flush at the top: workspaces (一..九) for
   this monitor, window title, status-notifier tray, Wi-Fi, volume, keyboard
   layout, clock; clicks and wheel supported.

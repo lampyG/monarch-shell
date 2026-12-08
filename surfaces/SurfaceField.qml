@@ -3,13 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 import qs.theme
 
-// One transparent full-screen layer per monitor. The inverted frame and up to
-// four panel bodies are drawn by one shader; panels render *below* the border.
-//
-// Render order inside the window:
-//   1. panel bodies        (ShapeShader renderMode=1)
-//   2. panel content       (Surface content areas)
-//   3. border + melt       (ShapeShader renderMode=2)
+// One transparent full-screen layer per monitor. Everything visible — the
+// inverted frame and up to four panel bodies — is drawn by a single shader,
+// so shapes can merge. The input mask covers only panels and hover strips.
 PanelWindow {
     id: field
     anchors { top: true; bottom: true; left: true; right: true }
@@ -44,9 +40,10 @@ PanelWindow {
         ]
     }
 
-    component ShapeShader: ShaderEffect {
+    // Draw the shapes first; panel content is added afterwards so it sits on top.
+    ShaderEffect {
+        id: surfaceShader
         anchors.fill: parent
-        property int renderMode: 1
 
         readonly property vector2d res: Qt.vector2d(field.width, field.height)
         readonly property real frameThickness: Theme.frameThickness
@@ -71,7 +68,5 @@ PanelWindow {
         fragmentShader: Qt.resolvedUrl("../shaders/surface.frag.qsb")
     }
 
-    ShapeShader { renderMode: 1 }
     Item { id: shapes; anchors.fill: parent }
-    ShapeShader { renderMode: 2 }
 }
