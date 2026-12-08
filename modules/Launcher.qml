@@ -15,11 +15,11 @@ Item {
     ListModel { id: commands }
 
     Component.onCompleted: {
-        commands.append({ title: "wallpaper", subtitle: "Open the wallpaper chooser", id: "wallpaper" })
-        commands.append({ title: "settings", subtitle: "Frame and quick settings", id: "settings" })
-        commands.append({ title: "media", subtitle: "Playback controls", id: "media" })
-        commands.append({ title: "reload", subtitle: "Reload this shell", id: "reload" })
-        commands.append({ title: "lock", subtitle: "Lock the session", id: "lock" })
+        commands.append({ title: "wallpaper", subtitle: "Open the wallpaper chooser", id: "wallpaper", glyph: "\uf03e" })
+        commands.append({ title: "settings", subtitle: "Frame and quick settings", id: "settings", glyph: "\uf013" })
+        commands.append({ title: "media", subtitle: "Playback controls", id: "media", glyph: "\uf04b" })
+        commands.append({ title: "reload", subtitle: "Reload this shell", id: "reload", glyph: "\uf021" })
+        commands.append({ title: "lock", subtitle: "Lock the session", id: "lock", glyph: "\uf023" })
     }
 
     property bool commandMode: input.text.indexOf(">") === 0
@@ -38,15 +38,23 @@ Item {
             for (var i = 0; i < commands.count; i++) {
                 var c = commands.get(i)
                 if (!q || c.title.indexOf(q) >= 0)
-                    out.push({ title: c.title, subtitle: c.subtitle, kind: "command", id: c.id, entry: null })
+                    out.push({
+                        title: c.title, subtitle: c.subtitle, kind: "command", id: c.id, entry: null,
+                        iconSource: "", glyph: c.glyph || "\uf013"
+                    })
             }
         } else {
             var apps = DesktopEntries.applications.values
             for (var j = 0; j < apps.length && out.length < 40; j++) {
                 var app = apps[j]
-                var hay = (app.name + " " + (app.comment || "")).toLowerCase()
+                var appName = app.name || ""
+                var hay = (appName + " " + (app.comment || "")).toLowerCase()
                 if (!query || hay.indexOf(query) >= 0)
-                    out.push({ title: app.name, subtitle: app.comment || "", kind: "app", id: "", entry: app })
+                    out.push({
+                        title: appName, subtitle: app.comment || "", kind: "app", id: "", entry: app,
+                        iconSource: app.icon ? Quickshell.iconPath(app.icon, true) : "",
+                        glyph: "\uf013"
+                    })
             }
         }
         launcher.results = out
@@ -154,8 +162,35 @@ Item {
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
                         : "transparent"
                 }
+                Item {
+                    id: iconBox
+                    anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                    width: 24
+                    height: 24
+                    property bool iconFailed: false
+
+                    Image {
+                        anchors.fill: parent
+                        source: modelData && modelData.iconSource ? modelData.iconSource : ""
+                        asynchronous: true
+                        mipmap: true
+                        fillMode: Image.PreserveAspectFit
+                        visible: modelData && modelData.iconSource ? !iconBox.iconFailed : false
+                        onStatusChanged: {
+                            if (status === Image.Error) iconBox.iconFailed = true
+                            else if (status === Image.Ready) iconBox.iconFailed = false
+                        }
+                    }
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData && modelData.glyph ? modelData.glyph : "\uf013"
+                        visible: !(modelData && modelData.iconSource) || iconBox.iconFailed
+                        color: index === list.currentIndex ? Theme.accent : Theme.muted
+                        font { family: Theme.fontIcon; pixelSize: 17 }
+                    }
+                }
                 Text {
-                    anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 42; verticalCenter: parent.verticalCenter }
                     text: (modelData && modelData.kind === "command" ? "> " : "") + (modelData && modelData.title ? modelData.title : "")
                     color: index === list.currentIndex ? Theme.accent : Theme.fg
                     font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
