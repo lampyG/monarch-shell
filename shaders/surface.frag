@@ -4,6 +4,8 @@ layout(location = 0) out vec4 fragColor;
 
 // One shader draws the screen frame and every panel body. They share the same
 // SDF union (smooth minimum) so a panel melts out of the frame and snaps free.
+// renderMode: 0 = full, 1 = panel bodies only, 2 = border + melt connectors
+// on top. The QML scene graph places panel content between modes 1 and 2.
 // std140: frame/body fills are vec4, bodies are (x,y,w,h), metas are
 // (radius, link, k, alpha) in logical pixels.
 layout(std140, binding = 0) uniform buf {
@@ -12,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;
     float frameThickness;
     float frameRounding;
+    float renderMode;
     vec4 frameFill;
     vec4 bodyFill;
     vec4 edgeFill;      // specular line on the inner edge of the frame
@@ -43,6 +46,16 @@ float bodyDist(vec4 box, vec4 meta, vec2 p) {
     return sdRoundBox(p - (box.xy + box.zw * 0.5), box.zw * 0.5, meta.x);
 }
 
+float mergeBody(float accumulated, float body, float k) {
+    if (body >= 1e4) return accumulated;
+    if (accumulated >= 1e4) return body;
+    return smin(accumulated, body, max(k, 0.001));
+}
+
+vec4 emit(vec4 fill, float coverage, float opacity) {
+    return vec4(fill.rgb * fill.a, fill.a) * coverage * opacity;
+}
+
 void main() {
     vec2 p = qt_TexCoord0 * res;
     vec2 halfRes = res * 0.5;
@@ -56,26 +69,52 @@ void main() {
     float inner = sdRoundBox(p - halfRes, innerHalf, innerR);
     float dFrame = -inner;
 
-    float dBodies = 1e5;
-    dBodies = min(dBodies, bodyDist(b0, m0, p));
-    dBodies = min(dBodies, bodyDist(b1, m1, p));
-    dBodies = min(dBodies, bodyDist(b2, m2, p));
-    dBodies = min(dBodies, bodyDist(b3, m3, p));
-
     float k = max(max(m0.z, m1.z), max(m2.z, m3.z));
-    float d = smin(dFrame, dBodies, max(k, 0.001));
+    float dBodies = 1e5;
+    dBodies = mergeBody(dBodies, bodyDist(b0, m0, p), m0.z);
+    dBodies = mergeBody(dBodies, bodyDist(b1, m1, p), m1.z);
+    dBodies = mergeBody(dBodies, bodyDist(b2, m2, p), m2.z);
+    dBodies = mergeBody(dBodies, bodyDist(b3, m3, p), m3.z);
 
+    float d = smin(dFrame, dBodies, max(k, 0.001));
     float aa = max(fwidth(d), 0.001);
     float coverage = clamp(0.5 - d / aa, 0.0, 1.0);
 
-    // Bodies keep their own tint; the neck is a blend of the two fills.
+    if (renderMode < 0.5) {
+        // Full single-pass rendering (kept for standalone reuse).
+        float bodyMix = smoothstep(-2.0, 2.0, dFrame - dBodies);
+        vec4 fill = mix(frameFill, bodyFill, bodyMix);
+        float innerLine = 1.0 - smoothstep(0.0, 1.5, abs(inner));
+        fill = mix(fill, edgeFill, innerLine * 0.85);
+        fragColor = emit(fill, coverage, qt_Opacity);
+        return;
+    }
+
+    if (renderMode < 1.5) {
+        // Panel bodies only; frame + connectors are rendered in a later pass.
+        float bodyAa = max(fwidth(dBodies), 0.001);
+        float bodyCoverage = clamp(0.5 - dBodies / bodyAa, 0.0, 1.0);
+        fragColor = emit(bodyFill, bodyCoverage, qt_Opacity);
+        return;
+    }
+
+    // Border pass. Frame stays click-through; panels have already rendered
+    // below it, but the shared SDF still bends frame + accent toward panels.
     float bodyMix = smoothstep(-2.0, 2.0, dFrame - dBodies);
     vec4 fill = mix(frameFill, bodyFill, bodyMix);
-
-    // A thin specular line on the inner edge makes the frame readable without
-    // turning the whole band bright. It fades out where a panel melts into it.
     float innerLine = 1.0 - smoothstep(0.0, 1.5, abs(inner));
-    fill = mix(fill, edgeFill, innerLine * (1.0 - bodyMix) * 0.85);
+    fill = mix(fill, edgeFill, innerLine * 0.85);
 
-    fragColor = vec4(fill.rgb * fill.a, fill.a) * coverage * qt_Opacity;
+    float frameAa = max(fwidth(dFrame), 0.001);
+    float frameCoverage = clamp(0.5 - dFrame / frameAa, 0.0, 1.0);
+    bool connector = d < 0.0 && dFrame > 0.0 && dBodies > 0.0;
+
+    // Frame interior is opaque; boundaries antialias; connectors use the
+    // smin union coverage only outside frame + body, never repaint panels.
+    float mask = 0.0;
+    if (dFrame < 0.0) mask = 1.0;
+    else if (connector) mask = coverage;
+    else if (dFrame < frameAa) mask = frameCoverage;
+
+    fragColor = emit(fill, mask, qt_Opacity);
 }
