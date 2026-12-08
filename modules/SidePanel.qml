@@ -100,31 +100,15 @@ Item {
             opacity: Math.max(0.28, 1 - away * 0.34)
             z: -away
 
-            Rectangle {
+            Image {
+                id: thumb
                 anchors.fill: parent
-                radius: Theme.radiusS
-                color: Qt.rgba(1, 1, 1, 0.05)
-                border.width: cell.isCurrent ? 1 : 0
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.7)
-
-                Image {
-                    id: thumb
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    source: cell.isVideo
-                        ? (ThumbnailService.done.indexOf(cell.modelData) >= 0
-                            ? "file://" + ThumbnailService.fileFor(cell.modelData) : "")
-                        : "file://" + cell.modelData
-                }
-
-                // Brightness modulation for the 3D falloff (no text on purpose).
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Theme.radiusS
-                    color: Qt.rgba(0, 0, 0, Math.min(0.55, cell.away * 0.22))
-                }
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                source: cell.isVideo
+                    ? (ThumbnailService.done.indexOf(cell.modelData) >= 0
+                        ? "file://" + ThumbnailService.fileFor(cell.modelData) : "")
+                    : "file://" + cell.modelData
             }
 
             MouseArea {
