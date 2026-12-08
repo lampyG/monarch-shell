@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 // Shared open/close state for all four panels, plus compositor-callable IPC.

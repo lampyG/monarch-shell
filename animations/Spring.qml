@@ -10,18 +10,17 @@ Item {
     property bool enabled: !Theme.reduceMotion
     property real value: 0
 
-    onGoalChanged: {
-        if (!root.enabled) root.value = root.goal
-    }
+    onGoalChanged: root.value = root.goal
     onEnabledChanged: {
         if (!root.enabled) root.value = root.goal
     }
 
-    SpringAnimation on value {
-        to: root.goal
-        spring: Motion.spring(root.feel)
-        damping: Motion.damping(root.feel)
-        epsilon: 0.008
+    Behavior on value {
         enabled: root.enabled
+        SpringAnimation {
+            spring: Motion.spring(root.feel)
+            damping: Motion.damping(root.feel)
+            epsilon: 0.008
+        }
     }
 }

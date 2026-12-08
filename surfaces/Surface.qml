@@ -7,6 +7,7 @@ import qs.animations
 // and into each other. Add any content as children of this item.
 Item {
     id: root
+    anchors.fill: parent
     property string edge: "right"          // top | bottom | left | right
     property string feel: "jelly"
     property real bodyWidth: 280           // cross-axis size

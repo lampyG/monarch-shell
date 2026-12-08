@@ -3,6 +3,10 @@
 Built from scratch for CachyOS / Hyprland / Quickshell 0.3.2.
 Work lives only here; your live shell in `~/.config/quickshell` is untouched.
 
+Layout: frame around each screen; wallpaper chooser on the **left**, main bar
+at the **top**, quick settings at **75%** of the bottom edge, launcher centred
+at the bottom.
+
 ## Run
 
 ```bash

@@ -45,7 +45,7 @@ Scope {
                         }
                     },
                     Surface {
-                        edge: "right"
+                        edge: "left"
                         feel: "jelly"
                         bodyWidth: 340
                         bodyHeight: 520

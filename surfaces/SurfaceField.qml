@@ -15,9 +15,11 @@ PanelWindow {
     WlrLayershell.namespace: "nocturne-surface"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // Draw on the whole output, not inside the usable area carved out by the
+    // reservation strips: the frame must occupy exactly that reserved band.
+    WlrLayershell.exclusiveZone: -1
 
     property alias surfaces: shapes.data
-    Item { id: shapes }
     Item { id: dummyItem; width: 0; height: 0 }
 
     readonly property var s0: shapes.children.length > 0 ? shapes.children[0] : null
@@ -38,6 +40,7 @@ PanelWindow {
         ]
     }
 
+    // Draw the shapes first; panel content is added afterwards so it sits on top.
     ShaderEffect {
         anchors.fill: parent
 
@@ -61,4 +64,6 @@ PanelWindow {
 
         fragmentShader: Qt.resolvedUrl("../shaders/surface.frag.qsb")
     }
+
+    Item { id: shapes; anchors.fill: parent }
 }
