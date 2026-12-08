@@ -24,6 +24,16 @@ Item {
 
     function isVideo(path) { return /\.(mp4|mkv|webm|mov|avi|gif)$/i.test(path) }
 
+    // Build a valid file:// URL: percent-encode each path component
+    // (spaces, [], (), non-ASCII, #, ?, %, ...) while preserving slashes.
+    function fileUrl(path) {
+        if (!path) return ""
+        var pieces = String(path).split("/")
+        for (var i = 0; i < pieces.length; i++)
+            pieces[i] = encodeURIComponent(pieces[i])
+        return "file://" + pieces.join("/")
+    }
+
     function repeat(values, times) {
         var out = []
         if (!values || !values.length) return out
@@ -107,8 +117,8 @@ Item {
                 asynchronous: true
                 source: cell.isVideo
                     ? (ThumbnailService.done.indexOf(cell.modelData) >= 0
-                        ? "file://" + ThumbnailService.fileFor(cell.modelData) : "")
-                    : "file://" + cell.modelData
+                        ? panel.fileUrl(ThumbnailService.fileFor(cell.modelData)) : "")
+                    : panel.fileUrl(cell.modelData)
             }
 
             MouseArea {
