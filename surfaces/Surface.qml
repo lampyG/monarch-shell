@@ -1,0 +1,109 @@
+import QtQuick
+import qs.theme
+import qs.animations
+
+// One morphing panel. It is non-visual geometry plus content: the actual
+// pixels are drawn by SurfaceField's shader, so bodies can melt into the frame
+// and into each other. Add any content as children of this item.
+Item {
+    id: root
+    property string edge: "right"          // top | bottom | left | right
+    property string feel: "jelly"
+    property real bodyWidth: 280           // cross-axis size
+    property real bodyHeight: 360          // along-axis size
+    property real centerRatio: 0.5         // position along the edge, 0..1
+    property real gap: Theme.gap
+    property real hoverWidth: 260
+    property real strip: 26
+    property bool requestedOpen: false      // driven by ShellState / parent
+    property bool hoverOpen: false         // internal hover reveal
+    readonly property bool open: root.requestedOpen || root.hoverOpen
+
+    signal activated()
+
+    // Everything the user writes inside a Surface becomes panel content.
+    default property alias content: contentBox.data
+
+    readonly property bool isHorizontal: root.edge === "top" || root.edge === "bottom"
+    readonly property real along: root.isHorizontal ? root.bodyWidth : root.bodyHeight
+    readonly property real across: root.isHorizontal ? root.bodyHeight : root.bodyWidth
+    readonly property real centerAlong: root.centerRatio * (root.isHorizontal ? root.width : root.height)
+
+    Spring {
+        id: motion
+        goal: root.open ? 1 : 0
+        feel: root.feel
+    }
+
+    // t is the single opening value. 0..0.6 = stretch out, 0.6..1 = detach.
+    readonly property real t: Math.max(0, motion.value)
+    readonly property real nearEdge: root.t <= 0.6
+        ? (-root.across + 2 + (root.across * 0.6 - 2) * (root.t / 0.6))
+        : (-root.across * 0.4 + (root.gap + root.across * 0.4) * ((root.t - 0.6) / 0.4))
+    readonly property real link: Math.max(0, Math.min(1, 1 - (root.t - 0.6) / 0.4))
+    readonly property real k: root.link * Theme.flare * Math.min(1, root.along / (Theme.flare * 1.5))
+    readonly property real radius: Math.min(Theme.radiusL, root.along / 2, root.across / 2)
+    readonly property real shaderAlpha: Math.min(1, root.t * 20)
+
+    readonly property real bodyX: root.edge === "left" ? root.nearEdge
+        : root.edge === "right" ? (root.width - root.across - root.nearEdge)
+        : root.centerAlong - root.along / 2
+    readonly property real bodyY: root.edge === "top" ? root.nearEdge
+        : root.edge === "bottom" ? (root.height - root.across - root.nearEdge)
+        : root.centerAlong - root.along / 2
+    readonly property real bodyW: root.isHorizontal ? root.along : root.across
+    readonly property real bodyH: root.isHorizontal ? root.across : root.along
+
+    z: root.open ? 10 : 0
+
+    // Hover strip that stays live even while the body is closed.
+    property real stripLength: Math.min(root.hoverWidth, root.along + 80)
+    MouseArea {
+        id: strip
+        hoverEnabled: true
+        x: root.isHorizontal ? root.centerAlong - root.stripLength / 2
+          : (root.edge === "left" ? 0 : root.width - root.strip)
+        y: root.isHorizontal ? (root.edge === "top" ? 0 : root.height - root.strip)
+          : root.centerAlong - root.stripLength / 2
+        width: root.isHorizontal ? root.stripLength : root.strip
+        height: root.isHorizontal ? root.strip : root.stripLength
+        onEntered: root.hoverOpen = true
+        onClicked: root.activated()
+    }
+
+    // Content fades in only while the neck is snapping (the second half).
+    readonly property real contentOpacity: Math.max(0, Math.min(1, (root.t - 0.6) / 0.4))
+    Item {
+        id: contentBox
+        x: root.bodyX + Theme.unit * 2
+        y: root.bodyY + Theme.unit * 2
+        width: Math.max(0, root.bodyW - Theme.unit * 4)
+        height: Math.max(0, root.bodyH - Theme.unit * 4)
+        opacity: root.contentOpacity
+        visible: opacity > 0.01
+    }
+
+    HoverHandler {
+        id: contentHover
+        target: contentBox
+        enabled: contentBox.visible
+    }
+
+    readonly property bool hovered: strip.containsMouse || contentHover.hovered
+    onHoveredChanged: {
+        if (root.hovered) closeTimer.stop()
+        else closeTimer.restart()
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 300
+        onTriggered: {
+            if (!root.hovered) root.hoverOpen = false
+        }
+    }
+
+    // Exposed to SurfaceField for the input mask and shader uniforms.
+    readonly property alias hitArea: strip
+    readonly property alias contentArea: contentBox
+}

@@ -1,0 +1,2 @@
+module qs.core
+singleton ShellState 1.0 ShellState.qml
