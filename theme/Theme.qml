@@ -29,6 +29,9 @@ Singleton {
     property real frameRounding: Settings.data.frameRounding
     property real gap: Settings.data.gap
     property real flare: Settings.data.flare
+    // Short aliases matching the feature names.
+    readonly property real thickness: frameThickness
+    readonly property real rounding: frameRounding
 
     // Radii and rhythm.
     readonly property int radiusS: 8

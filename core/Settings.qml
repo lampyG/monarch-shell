@@ -10,8 +10,8 @@ Singleton {
     readonly property alias data: store.adapter
 
     function set(key, value) {
-        if (key === "frameThickness") data.frameThickness = Math.max(4, Math.min(40, Number(value) || 12))
-        else if (key === "frameRounding") data.frameRounding = Math.max(0, Math.min(120, Number(value) || 34))
+        if (key === "frameThickness" || key === "thickness") data.frameThickness = Math.max(4, Math.min(40, Number(value) || 12))
+        else if (key === "frameRounding" || key === "rounding") data.frameRounding = Math.max(0, Math.min(120, Number(value) || 34))
         else if (key === "gap") data.gap = Math.max(0, Math.min(120, Number(value) || 38))
         else if (key === "flare") data.flare = Math.max(0, Math.min(120, Number(value) || 46))
         else if (key === "reduceMotion") data.reduceMotion = !!value
