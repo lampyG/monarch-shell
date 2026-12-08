@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import qs.core
 
 // One design vocabulary for the whole shell. Change values here, not in modules.
 Singleton {
@@ -10,7 +11,7 @@ Singleton {
     readonly property color elevated: "#1d253b"
     readonly property color fg: "#e8eaf2"
     readonly property color muted: "#9299b4"
-    readonly property color accent: "#9bb4ff"
+    readonly property color accent: Settings.data.accent
     readonly property color accentAlt: "#6ee7d2"
     readonly property color danger: "#ff7a90"
     readonly property color success: "#7ee0a2"
@@ -18,16 +19,16 @@ Singleton {
     readonly property color borderSubtle: Qt.rgba(1, 1, 1, 0.09)
 
     // Fill colors are derived so alpha can be tuned in one place.
-    readonly property real frameAlpha: 0.55
-    readonly property real bodyAlpha: 0.88
+    readonly property real frameAlpha: 0.88
+    readonly property real bodyAlpha: 0.9
     readonly property color frameFill: Qt.rgba(bg.r, bg.g, bg.b, frameAlpha)
     readonly property color bodyFill: Qt.rgba(surface.r, surface.g, surface.b, bodyAlpha)
 
     // Frame / morph geometry (the configurable screen border).
-    property real frameThickness: 10
-    property real frameRounding: 32
-    property real gap: 38
-    property real flare: 46
+    property real frameThickness: Settings.data.frameThickness
+    property real frameRounding: Settings.data.frameRounding
+    property real gap: Settings.data.gap
+    property real flare: Settings.data.flare
 
     // Radii and rhythm.
     readonly property int radiusS: 8
@@ -47,7 +48,7 @@ Singleton {
     readonly property int sizeDisplay: 30
 
     // Motion.
-    property bool reduceMotion: false
+    property bool reduceMotion: Settings.data.reduceMotion
     readonly property int durFast: 120
     readonly property int durNormal: 220
     readonly property int durSlow: 360

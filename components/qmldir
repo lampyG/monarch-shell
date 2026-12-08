@@ -1,0 +1,4 @@
+module qs.components
+IconButton 1.0 IconButton.qml
+Pill 1.0 Pill.qml
+VolumeSlider 1.0 VolumeSlider.qml

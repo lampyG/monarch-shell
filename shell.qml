@@ -3,9 +3,10 @@ import Quickshell
 import qs.core
 import qs.surfaces
 import qs.theme
+import qs.modules
 
-// Phase 1 skeleton: one surface field + four hover/morph bodies per monitor.
-// Real widgets replace the labels in phase 2.
+// One coherent shell per monitor: a wraparound frame with four surfaces that
+// melt out of it. This file only wires modules together.
 Scope {
     id: shell
 
@@ -21,100 +22,52 @@ Scope {
                 surfaces: [
                     Surface {
                         edge: "top"
-                        feel: "snappy"
-                        bodyWidth: 700
+                        feel: "fast"
+                        bodyWidth: Math.min(1200, parent.width - Theme.screenMargin * 2)
                         bodyHeight: Theme.barHeight
                         centerRatio: 0.5
+                        gap: Theme.frameThickness   // docked against the frame
+                        hoverWidth: 420
+                        contentFadeStart: 0.3
                         requestedOpen: ShellState.topOpen
                         onActivated: ShellState.toggle("top")
 
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: Theme.unit * 3
-                            Text {
-                                text: "一 二 三 四 五 六    ·    TOP PANEL"
-                                color: Theme.fg
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                            }
-                            Text {
-                                text: "×"
-                                color: Theme.muted
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeHeading }
-                                MouseArea { anchors.fill: parent; onClicked: ShellState.hide("top") }
-                            }
-                        }
+                        TopBar { screen: modelData }
                     },
                     Surface {
+                        id: sideSurface
                         edge: "left"
                         feel: "jelly"
                         bodyWidth: 340
-                        bodyHeight: 520
+                        bodyHeight: Math.min(560, parent.height - 120)
                         centerRatio: 0.5
                         requestedOpen: ShellState.sideOpen
                         onActivated: ShellState.toggle("side")
 
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: Theme.unit * 2
-                            Text {
-                                text: "WALLPAPER"
-                                color: Theme.accent
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeHeading }
-                            }
-                            Text {
-                                text: "wp-picker chooser (phase 2)"
-                                color: Theme.muted
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                            }
-                        }
+                        SidePanel { screen: modelData; active: sideSurface.open }
                     },
                     Surface {
                         edge: "bottom"
                         feel: "jelly"
-                        bodyWidth: 420
-                        bodyHeight: 300
+                        bodyWidth: 440
+                        bodyHeight: 360
                         centerRatio: 0.75
                         requestedOpen: ShellState.quickOpen
                         onActivated: ShellState.toggle("quick")
 
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: Theme.unit * 2
-                            Text {
-                                text: "QUICK SETTINGS"
-                                color: Theme.accent
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeHeading }
-                            }
-                            Text {
-                                text: "75% of screen width"
-                                color: Theme.muted
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                            }
-                        }
+                        QuickPanel {}
                     },
                     Surface {
                         edge: "bottom"
-                        feel: "soft"
-                        bodyWidth: 560
-                        bodyHeight: 400
+                        feel: "fast"
+                        bodyWidth: 600
+                        bodyHeight: 440
                         centerRatio: 0.5
+                        contentFadeStart: 0.3
                         requestedOpen: ShellState.launcherOpen
                         onActivated: ShellState.toggle("launcher")
 
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: Theme.unit * 2
-                            Text {
-                                text: "> LAUNCHER"
-                                color: Theme.accent
-                                font { family: Theme.fontMono; pixelSize: Theme.sizeHeading }
-                            }
-                            Text {
-                                text: ">wallpaper  >settings  >media"
-                                color: Theme.muted
-                                font { family: Theme.fontMono; pixelSize: Theme.sizeBody }
-                            }
-                        }
+                        Launcher { active: ShellState.launcherOpen }
                     }
                 ]
             }

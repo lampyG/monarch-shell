@@ -42,6 +42,7 @@ PanelWindow {
 
     // Draw the shapes first; panel content is added afterwards so it sits on top.
     ShaderEffect {
+        id: surfaceShader
         anchors.fill: parent
 
         readonly property vector2d res: Qt.vector2d(field.width, field.height)
@@ -51,6 +52,8 @@ PanelWindow {
             Theme.frameFill.r, Theme.frameFill.g, Theme.frameFill.b, Theme.frameFill.a)
         readonly property vector4d bodyFill: Qt.vector4d(
             Theme.bodyFill.r, Theme.bodyFill.g, Theme.bodyFill.b, Theme.bodyFill.a)
+        readonly property vector4d edgeFill: Qt.vector4d(
+            Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
 
         readonly property vector4d b0: field.s0 ? Qt.vector4d(field.s0.bodyX, field.s0.bodyY, field.s0.bodyW, field.s0.bodyH) : Qt.vector4d(-1, -1, 0, 0)
         readonly property vector4d b1: field.s1 ? Qt.vector4d(field.s1.bodyX, field.s1.bodyY, field.s1.bodyW, field.s1.bodyH) : Qt.vector4d(-1, -1, 0, 0)

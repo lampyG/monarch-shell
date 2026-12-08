@@ -1,0 +1,4 @@
+module qs.services
+singleton WallpaperService 1.0 WallpaperService.qml
+singleton SystemService 1.0 SystemService.qml
+singleton ThumbnailService 1.0 ThumbnailService.qml

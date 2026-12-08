@@ -16,6 +16,7 @@ Item {
     property real gap: Theme.gap
     property real hoverWidth: 260
     property real strip: 26
+    property real contentFadeStart: 0.6   // lower = content appears earlier while opening
     property bool requestedOpen: false      // driven by ShellState / parent
     property bool hoverOpen: false         // internal hover reveal
     readonly property bool open: root.requestedOpen || root.hoverOpen
@@ -37,14 +38,16 @@ Item {
     }
 
     // t is the single opening value. 0..0.6 = stretch out, 0.6..1 = detach.
-    readonly property real t: Math.max(0, motion.value)
+    // A small negative overshoot is kept so closing slides fully off-screen
+    // instead of parking a visible bump at the edge.
+    readonly property real t: Math.max(-0.3, motion.value)
     readonly property real nearEdge: root.t <= 0.6
-        ? (-root.across + 2 + (root.across * 0.6 - 2) * (root.t / 0.6))
+        ? (-root.across - 8 + (root.across * 0.6 + 8) * (root.t / 0.6))
         : (-root.across * 0.4 + (root.gap + root.across * 0.4) * ((root.t - 0.6) / 0.4))
     readonly property real link: Math.max(0, Math.min(1, 1 - (root.t - 0.6) / 0.4))
     readonly property real k: root.link * Theme.flare * Math.min(1, root.along / (Theme.flare * 1.5))
     readonly property real radius: Math.min(Theme.radiusL, root.along / 2, root.across / 2)
-    readonly property real shaderAlpha: Math.min(1, root.t * 20)
+    readonly property real shaderAlpha: Math.max(0, Math.min(1, root.t / 0.25))
 
     readonly property real bodyX: root.edge === "left" ? root.nearEdge
         : root.edge === "right" ? (root.width - root.across - root.nearEdge)
@@ -73,7 +76,8 @@ Item {
     }
 
     // Content fades in only while the neck is snapping (the second half).
-    readonly property real contentOpacity: Math.max(0, Math.min(1, (root.t - 0.6) / 0.4))
+    readonly property real contentOpacity: Math.max(0, Math.min(1,
+        (root.t - root.contentFadeStart) / (1 - root.contentFadeStart)))
     Item {
         id: contentBox
         x: root.bodyX + Theme.unit * 2

@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     float frameRounding;
     vec4 frameFill;
     vec4 bodyFill;
+    vec4 edgeFill;      // specular line on the inner edge of the frame
     vec4 b0;
     vec4 b1;
     vec4 b2;
@@ -46,13 +47,14 @@ void main() {
     vec2 p = qt_TexCoord0 * res;
     vec2 halfRes = res * 0.5;
 
-    // Inverted rounded rectangle: outside the inner cutout, inside the screen.
+    // Inverted rounded rectangle: everything outside the inner cutout.
+    // The outer boundary is the square screen edge, so corners stay filled;
+    // only the hole is rounded.
     float outerR = clamp(frameRounding, 0.0, min(halfRes.x, halfRes.y));
-    float outer = sdRoundBox(p - halfRes, halfRes, outerR);
     vec2 innerHalf = max(halfRes - vec2(frameThickness), vec2(0.0));
     float innerR = max(outerR - frameThickness, 0.0);
     float inner = sdRoundBox(p - halfRes, innerHalf, innerR);
-    float dFrame = max(outer, -inner);
+    float dFrame = -inner;
 
     float dBodies = 1e5;
     dBodies = min(dBodies, bodyDist(b0, m0, p));
@@ -69,6 +71,11 @@ void main() {
     // Bodies keep their own tint; the neck is a blend of the two fills.
     float bodyMix = smoothstep(-2.0, 2.0, dFrame - dBodies);
     vec4 fill = mix(frameFill, bodyFill, bodyMix);
+
+    // A thin specular line on the inner edge makes the frame readable without
+    // turning the whole band bright. It fades out where a panel melts into it.
+    float innerLine = 1.0 - smoothstep(0.0, 1.5, abs(inner));
+    fill = mix(fill, edgeFill, innerLine * (1.0 - bodyMix) * 0.85);
 
     fragColor = vec4(fill.rgb * fill.a, fill.a) * coverage * qt_Opacity;
 }
