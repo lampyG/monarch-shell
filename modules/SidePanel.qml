@@ -42,6 +42,14 @@ Item {
         return out
     }
 
+    function scrollOne(direction) {
+        var len = WallpaperService.files.length
+        if (!len) return
+        var current = Math.round(list.centerIndex)
+        list.positionViewAtIndex(current + direction, ListView.Center)
+        panel.ensureVisible()
+    }
+
     function sourceIndex(i) {
         var len = WallpaperService.files.length
         if (!len) return 0
@@ -78,6 +86,8 @@ Item {
         clip: true
         spacing: 8
         snapMode: ListView.SnapOneItem
+        interactive: false           // wheel scrolling handled by scrollOne()
+        keyNavigationEnabled: false
         model: ScriptModel { values: panel.loopValues }
 
         // Which cell is at the viewport centre (fractional, for smooth scaling).
@@ -127,6 +137,12 @@ Item {
                 onClicked: {
                     list.positionViewAtIndex(panel.sourceIndex(index) + WallpaperService.files.length, ListView.Center)
                     WallpaperService.setWallpaper(panel.monitor, modelData)
+                }
+                onWheel: {
+                    if (wheel.angleDelta.y === 0) return
+                    // One physical scroll tick = one wallpaper; never free-scroll.
+                    panel.scrollOne(wheel.angleDelta.y < 0 ? 1 : -1)
+                    wheel.accepted = true
                 }
             }
         }
