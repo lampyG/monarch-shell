@@ -12,7 +12,6 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;
     float frameThickness;
     float frameRounding;
-    float accentBoost;      // popup-driven spring: widen + jump inner accent
     vec4 frameFill;
     vec4 bodyFill;
     vec4 edgeFill;      // specular line on the inner edge of the frame
@@ -74,15 +73,9 @@ void main() {
     vec4 fill = mix(frameFill, bodyFill, bodyMix);
 
     // A thin specular line on the inner edge makes the frame readable without
-    // turning the whole band bright. Popups spring it wider + brighter and
-    // keep it from disappearing at their melt points; at rest it is unchanged.
-    float boost = clamp(accentBoost, 0.0, 1.3);
-    float accentWidth = 1.5 + boost * 4.0;
-    float innerLine = 1.0 - smoothstep(0.0, accentWidth, abs(inner));
-    float accentPresence = mix(1.0 - bodyMix, 1.0, clamp(boost * 0.45, 0.0, 1.0));
-    float accentStrength = clamp(
-        innerLine * accentPresence * (0.85 + boost * 0.15), 0.0, 1.0);
-    fill = mix(fill, edgeFill, accentStrength);
+    // turning the whole band bright. It fades out where a panel melts into it.
+    float innerLine = 1.0 - smoothstep(0.0, 1.5, abs(inner));
+    fill = mix(fill, edgeFill, innerLine * (1.0 - bodyMix) * 0.85);
 
     fragColor = vec4(fill.rgb * fill.a, fill.a) * coverage * qt_Opacity;
 }
