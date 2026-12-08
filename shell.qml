@@ -17,6 +17,7 @@ Scope {
             required property var modelData
 
             SurfaceField {
+                id: surfaceField
                 screen: modelData
 
                 surfaces: [
@@ -34,7 +35,7 @@ Scope {
                         onActivated: ShellState.toggle("top")
                         onCloseRequested: ShellState.hide("top")
 
-                        TopBar { screen: modelData }
+                        TopBar { screen: modelData; barWindow: surfaceField }
                     },
                     Surface {
                         id: sideSurface

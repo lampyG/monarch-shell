@@ -149,6 +149,13 @@ Item {
             }
         }
         IconButton {
+            glyph: Settings.data.hideContour ? "\uf070" : "\uf06e"
+            label: "hide contour"
+            selected: Settings.data.hideContour
+            tint: Theme.muted
+            onClicked: Settings.set("hideContour", !Settings.data.hideContour)
+        }
+        IconButton {
             glyph: "\uf11c"
             label: Settings.data.reduceMotion ? "reduced motion: on" : "reduced motion: off"
             tint: Theme.muted

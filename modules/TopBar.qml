@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Services.SystemTray
 import qs.theme
 import qs.components
 import qs.core
@@ -13,6 +12,7 @@ import qs.services
 Item {
     id: bar
     required property var screen
+    property var barWindow: null
     anchors.fill: parent
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -92,25 +92,10 @@ Item {
 
         Item { Layout.fillWidth: true }
 
-        // Status-notifier icons.
-        Row {
-            spacing: 2
+        // Status-notifier tray.
+        Tray {
             Layout.alignment: Qt.AlignVCenter
-            Repeater {
-                model: SystemTray.items
-                delegate: Image {
-                    required property var modelData
-                    width: 20
-                    height: 20
-                    sourceSize { width: 20; height: 20 }
-                    source: Quickshell.iconPath(modelData.icon, true)
-                    asynchronous: true
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: modelData.activate()
-                    }
-                }
-            }
+            barWindow: bar.barWindow
         }
 
         IconButton {

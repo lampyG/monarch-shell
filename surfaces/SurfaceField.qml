@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
+import qs.core
 
 // One transparent full-screen layer per monitor. Everything visible — the
 // inverted frame and up to four panel bodies — is drawn by a single shader,
@@ -32,7 +33,8 @@ PanelWindow {
         + (s1 && s1.open ? 1 : 0)
         + (s2 && s2.open ? 1 : 0)
         + (s3 && s3.open ? 1 : 0)
-    readonly property real contourHidden: popupCount > 0 ? 1.0 : 0.0
+    readonly property real contourHidden:
+        (Settings.data.hideContour || popupCount > 0) ? 1.0 : 0.0
 
     mask: Region {
         regions: [

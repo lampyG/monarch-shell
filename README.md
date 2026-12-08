@@ -85,6 +85,7 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
   "flare": 46,
   "accent": "#9bb4ff",
   "reduceMotion": false,
+  "hideContour": false,
   "schemaVersion": 1
 }
 ```
@@ -94,6 +95,8 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
 - `gap` — resting distance of floating panels from the frame.
 - `flare` — strength of the melt-out neck.
 - `accent`, `reduceMotion`.
+- `hideContour` — hide the inner accent contour even when no popups are open;
+  contour also hides automatically while any popup is open.
 
 ## Optional Hyprland blur (not applied)
 

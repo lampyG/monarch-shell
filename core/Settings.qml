@@ -15,6 +15,7 @@ Singleton {
         else if (key === "gap") data.gap = Math.max(0, Math.min(120, Number(value) || 38))
         else if (key === "flare") data.flare = Math.max(0, Math.min(120, Number(value) || 46))
         else if (key === "reduceMotion") data.reduceMotion = !!value
+        else if (key === "hideContour" || key === "hideCountour") data.hideContour = !!value
         else if (key === "accent") data.accent = String(value)
         save()
     }
@@ -37,6 +38,7 @@ Singleton {
             property real gap: 38
             property real flare: 46
             property bool reduceMotion: false
+            property bool hideContour: false
             property string accent: "#9bb4ff"
         }
     }
