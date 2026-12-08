@@ -7,10 +7,10 @@ import qs.core
 Singleton {
     // Palette — deep ink surfaces, cool iris accent.
     readonly property color bg: "#0b0e17"
-    readonly property color surface: "#151b2c"
-    readonly property color elevated: "#1d253b"
-    readonly property color fg: "#e8eaf2"
-    readonly property color muted: "#9299b4"
+    readonly property color surface: "#1d253b"
+    readonly property color elevated: "#27334f"
+    readonly property color fg: "#f2f4fb"
+    readonly property color muted: "#aab2c9"
     readonly property color accent: Settings.data.accent
     readonly property color accentAlt: "#6ee7d2"
     readonly property color danger: "#ff7a90"
@@ -20,7 +20,7 @@ Singleton {
 
     // Fill colors are derived so alpha can be tuned in one place.
     readonly property real frameAlpha: 0.88
-    readonly property real bodyAlpha: 0.9
+    readonly property real bodyAlpha: 0.97
     readonly property color frameFill: Qt.rgba(bg.r, bg.g, bg.b, frameAlpha)
     readonly property color bodyFill: Qt.rgba(surface.r, surface.g, surface.b, bodyAlpha)
 
