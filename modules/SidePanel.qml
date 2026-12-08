@@ -15,7 +15,8 @@ Item {
     anchors.fill: parent
 
     readonly property string monitor: panel.screen.name || ""
-    readonly property real itemStep: 78
+    readonly property real itemHeight: 168
+    readonly property real itemStep: itemHeight + 8   // height + spacing
     readonly property int loopRepetitions: 3
     property var loopValues: []
 
@@ -70,7 +71,7 @@ Item {
         model: ScriptModel { values: panel.loopValues }
 
         // Which cell is at the viewport centre (fractional, for smooth scaling).
-        readonly property real centerIndex: (contentY + list.height / 2 - 35) / panel.itemStep
+        readonly property real centerIndex: (contentY + list.height / 2 - panel.itemHeight / 2) / panel.itemStep
 
         onContentYChanged: {
             var len = WallpaperService.files.length
@@ -86,7 +87,7 @@ Item {
         delegate: Item {
             id: cell
             width: list.width
-            height: 70
+            height: panel.itemHeight
             required property string modelData
             required property int index
 

@@ -38,8 +38,8 @@ Scope {
                         id: sideSurface
                         edge: "left"
                         feel: "jelly"
-                        bodyWidth: 340
-                        bodyHeight: Math.min(560, parent.height - 120)
+                        bodyWidth: 400
+                        bodyHeight: Math.min(640, parent.height - 120)
                         centerRatio: 0.5
                         requestedOpen: ShellState.sideOpen
                         onActivated: ShellState.toggle("side")
