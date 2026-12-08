@@ -140,15 +140,11 @@ Item {
             width: parent.width
             height: parent.height - 50
             clip: true
-            model: ScriptModel { values: launcher.results }
+            model: launcher.results
             delegate: Item {
                 width: list.width
                 height: 44
-                required property string title
-                required property string subtitle
-                required property string kind
-                required property string id
-                required property var entry
+                required property var modelData
                 required property int index
 
                 Rectangle {
@@ -160,13 +156,13 @@ Item {
                 }
                 Text {
                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-                    text: kind === "command" ? "> " + title : title
+                    text: (modelData && modelData.kind === "command" ? "> " : "") + (modelData && modelData.title ? modelData.title : "")
                     color: index === list.currentIndex ? Theme.accent : Theme.fg
                     font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
                 }
                 Text {
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    text: subtitle || ""
+                    text: modelData && modelData.subtitle ? modelData.subtitle : ""
                     elide: Text.ElideRight
                     color: Theme.muted
                     font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
