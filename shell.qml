@@ -29,6 +29,7 @@ Scope {
                         gap: Theme.frameThickness   // docked against the frame
                         hoverWidth: 420
                         contentFadeStart: 0.3
+                        showCloseButton: false
                         requestedOpen: ShellState.topOpen
                         onActivated: ShellState.toggle("top")
                         onCloseRequested: ShellState.hide("top")

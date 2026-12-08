@@ -1,6 +1,7 @@
 import QtQuick
 import qs.theme
 import qs.animations
+import qs.components
 
 // One morphing panel. It is non-visual geometry plus content: the actual
 // pixels are drawn by SurfaceField's shader, so bodies can melt into the frame
@@ -19,6 +20,7 @@ Item {
     property real contentFadeStart: 0.6   // lower = content appears earlier while opening
     property bool requestedOpen: false      // driven by ShellState / parent
     property bool hoverOpen: false         // internal hover reveal
+    property bool showCloseButton: true
     readonly property bool open: root.requestedOpen || root.hoverOpen
 
     signal activated()
@@ -105,6 +107,16 @@ Item {
         height: Math.max(0, root.bodyH - Theme.unit * 4)
         opacity: root.contentOpacity
         visible: opacity > 0.01
+
+        IconButton {
+            id: closeButton
+            anchors { top: parent.top; right: parent.right }
+            z: 100
+            visible: root.showCloseButton
+            glyph: "\uf00d"
+            tint: Theme.muted
+            onClicked: root.requestClose()
+        }
     }
 
     HoverHandler {
