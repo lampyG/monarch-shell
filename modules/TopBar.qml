@@ -9,7 +9,7 @@ import qs.core
 import qs.services
 
 // Content of the docked top surface: workspaces, title, tray, Wi-Fi,
-// volume, keyboard layout and clock.
+// volume, keyboard layout; clock is centered.
 Item {
     id: bar
     required property var screen
@@ -25,6 +25,7 @@ Item {
     readonly property var numerals: ["一", "二", "三", "四", "五", "六", "七", "八", "九"]
 
     RowLayout {
+        id: barRow
         anchors.fill: parent
         anchors.margins: Theme.unit
         spacing: Theme.unit
@@ -67,8 +68,10 @@ Item {
         Item { width: Theme.unit; Layout.alignment: Qt.AlignVCenter }
 
         Text {
+            id: titleText
             Layout.fillWidth: true
             Layout.minimumWidth: 0
+            Layout.maximumWidth: Math.max(0, clockText.x - (barRow.x + titleText.x) - barRow.spacing)
             text: bar.title
             elide: Text.ElideRight
             color: Theme.muted
@@ -112,18 +115,19 @@ Item {
 
         IconButton {
             glyph: "\uf11c"
-            label: SystemService.kbLayout
             tint: Theme.muted
             Layout.alignment: Qt.AlignVCenter
             onClicked: SystemService.cycleLayout()
         }
+    }
 
-        Text {
-            Layout.alignment: Qt.AlignVCenter
-            text: Qt.formatTime(clock.date, "HH:mm")
-            color: Theme.fg
-            font { family: Theme.fontMono; pixelSize: Theme.sizeBody }
-        }
+    Text {
+        id: clockText
+        anchors.centerIn: parent
+        z: 1
+        text: Qt.formatTime(clock.date, "HH:mm")
+        color: Theme.fg
+        font { family: Theme.fontMono; pixelSize: Theme.sizeBody }
     }
 
     // Wheel over the volume area changes volume without opening the panel.
