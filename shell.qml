@@ -72,7 +72,10 @@ Scope {
                         onActivated: ShellState.toggle("launcher")
                         onCloseRequested: ShellState.hide("launcher")
 
-                        Launcher { active: launcherSurface.open }
+                        Launcher {
+                            active: launcherSurface.open
+                            onCloseRequested: launcherSurface.requestClose()
+                        }
                     }
                 ]
             }

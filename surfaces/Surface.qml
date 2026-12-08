@@ -27,9 +27,21 @@ Item {
     // Everything the user writes inside a Surface becomes panel content.
     default property alias content: contentBox.data
 
-    Keys.onEscapePressed: function(event) {
+    function requestClose() {
         root.hoverOpen = false
+        closeTimer.stop()
         root.closeRequested()
+    }
+
+    onRequestedOpenChanged: {
+        if (!root.requestedOpen) {
+            root.hoverOpen = false
+            if (closeTimer) closeTimer.stop()
+        }
+    }
+
+    Keys.onEscapePressed: function(event) {
+        root.requestClose()
         event.accepted = true
     }
 

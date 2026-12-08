@@ -12,6 +12,8 @@ Item {
     property bool active: false
     anchors.fill: parent
 
+    signal closeRequested()
+
     ListModel { id: commands }
 
     Component.onCompleted: {
@@ -64,6 +66,8 @@ Item {
     function run(index) {
         if (index < 0 || index >= launcher.results.length) return
         var r = launcher.results[index]
+        launcher.closeRequested()       // clears requested + hover-open state
+
         if (r.kind === "app") {
             r.entry.execute()
         } else if (r.id === "wallpaper") {
@@ -75,7 +79,6 @@ Item {
         } else if (r.id === "lock") {
             SystemService.exec(["hyprlock"])
         }
-        ShellState.hide("launcher")
     }
 
     onActiveChanged: {
@@ -91,7 +94,7 @@ Item {
         function onValuesChanged() { if (launcher.active) launcher.rebuild() }
     }
 
-    Keys.onEscapePressed: ShellState.hide("launcher")
+    Keys.onEscapePressed: launcher.closeRequested()
     Keys.onUpPressed: {
         if (list.currentIndex > 0) list.currentIndex--
     }
@@ -132,7 +135,7 @@ Item {
                 color: Theme.fg
                 font { family: launcher.commandMode ? Theme.fontMono : Theme.fontUi; pixelSize: 16 }
                 onTextChanged: launcher.rebuild()
-                Keys.onEscapePressed: ShellState.hide("launcher")
+                Keys.onEscapePressed: launcher.closeRequested()
                 Keys.onUpPressed: {
                     if (list.currentIndex > 0) list.currentIndex--
                 }
