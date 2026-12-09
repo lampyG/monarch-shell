@@ -17,6 +17,7 @@ Singleton {
         else if (key === "reduceMotion") data.reduceMotion = !!value
         else if (key === "hideContour" || key === "hideCountour") data.hideContour = !!value
         else if (key === "accent") data.accent = String(value)
+        else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
         save()
     }
     function save() { saveTimer.restart() }
@@ -40,6 +41,7 @@ Singleton {
             property bool reduceMotion: false
             property bool hideContour: false
             property string accent: "#9bb4ff"
+            property string theme: "monarch"
         }
     }
     Timer { id: saveTimer; interval: 40; onTriggered: store.writeAdapter() }

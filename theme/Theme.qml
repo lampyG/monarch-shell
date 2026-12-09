@@ -5,27 +5,35 @@ import qs.core
 
 // One design vocabulary for the whole shell. Change values here, not in modules.
 Singleton {
+    // Theme selection. Monarch uses Matugen when available; Glass uses the
+    // translucent palette from the liquid-glass demo.
+    readonly property bool glass: Settings.data.theme === "glass"
+
     // Palette — Matugen-derived when available; current palette as fallback.
-    readonly property color bg: Matugen.surface
-    readonly property color surface: Matugen.surfaceContainer
-    readonly property color elevated: Matugen.available
-        ? Qt.lighter(Matugen.surfaceContainer, 1.15) : "#27334f"
-    readonly property color fg: Matugen.surfaceText
-    readonly property color muted: Matugen.variantText
-    readonly property color accent: Matugen.available ? Matugen.primary : Settings.data.accent
-    readonly property color accentAlt: Matugen.secondary
-    readonly property color danger: Matugen.error
-    readonly property color success: "#7ee0a2"
-    readonly property color warning: "#ffc86b"
-    readonly property color borderSubtle: Matugen.available
+    readonly property color bg: glass ? "#0b0b14" : Matugen.surface
+    readonly property color surface: glass ? "#11111d" : Matugen.surfaceContainer
+    readonly property color elevated: glass ? "#202033"
+        : Matugen.available ? Qt.lighter(Matugen.surfaceContainer, 1.15) : "#27334f"
+    readonly property color fg: glass ? "#f2f4fb" : Matugen.surfaceText
+    readonly property color muted: glass ? "#aab2c9" : Matugen.variantText
+    readonly property color accent: glass ? "#38bdf8"
+        : Matugen.available ? Matugen.primary : Settings.data.accent
+    readonly property color accentAlt: glass ? "#facc15" : Matugen.secondary
+    readonly property color danger: glass ? "#ff4d8d" : Matugen.error
+    readonly property color success: glass ? "#34d399" : "#7ee0a2"
+    readonly property color warning: glass ? "#facc15" : "#ffc86b"
+    readonly property color borderSubtle: glass ? Qt.rgba(1, 1, 1, 0.22)
+        : Matugen.available
         ? Qt.rgba(Matugen.outline.r, Matugen.outline.g, Matugen.outline.b, 0.45)
         : Qt.rgba(1, 1, 1, 0.09)
 
     // Fill colors are derived so alpha can be tuned in one place.
     readonly property real frameAlpha: 0.88
     readonly property real bodyAlpha: 0.97
-    readonly property color frameFill: Qt.rgba(bg.r, bg.g, bg.b, frameAlpha)
-    readonly property color bodyFill: Qt.rgba(surface.r, surface.g, surface.b, bodyAlpha)
+    readonly property real frameFillAlpha: glass ? 0.55 : frameAlpha
+    readonly property real bodyFillAlpha: glass ? 0.86 : bodyAlpha
+    readonly property color frameFill: Qt.rgba(bg.r, bg.g, bg.b, frameFillAlpha)
+    readonly property color bodyFill: Qt.rgba(surface.r, surface.g, surface.b, bodyFillAlpha)
 
     // Frame / morph geometry (the configurable screen border).
     property real frameThickness: Settings.data.frameThickness

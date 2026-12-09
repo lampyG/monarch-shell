@@ -95,6 +95,11 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
 - `gap` — resting distance of floating panels from the frame.
 - `flare` — strength of the melt-out neck.
 - `accent` — fallback accent when Matugen colors aren’t available.
+- `theme` — `"monarch"` (default) or `"glass"`. Glass is a second persisted
+  theme: translucent dark-navy surfaces, cyan accent, softer borders; matching
+  Hyprland blur rule `monarch-shell-blur` targets `monarch-shell-surface`.
+  It uses compositor blur, not a claim that `liquidglass.frag` renders real
+  wallpaper refraction.
 - `reduceMotion`.
 - `hideContour` — hide the inner accent contour even when no popups are open;
   contour also hides automatically while any popup is open.
@@ -140,7 +145,7 @@ surfaces/            SurfaceField, Surface, FrameReserve
 core/                ShellState (IPC + open/close), Settings
 services/            WallpaperService (wp-picker daemon), SystemService
                      (Pipewire audio, Wi-Fi, keyboard layout), ThumbnailService
-components/          IconButton, Pill, VolumeSlider
+components/          IconButton, Pill, VolumeSlider, GlassSurface, GlassButton
 modules/             TopBar, SidePanel, QuickPanel, Launcher
 ```
 

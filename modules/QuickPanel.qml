@@ -16,8 +16,8 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Theme.unit * 3
-        spacing: Theme.unit * 2
+        anchors.margins: Theme.unit * 2
+        spacing: Theme.unit * 1.5
 
         Text {
             text: "QUICK SETTINGS"
@@ -148,28 +148,47 @@ Item {
                 Layout.preferredWidth: 36
             }
         }
-        IconButton {
-            glyph: DesktopWidgetState.editMode ? "\uf00c" : "\uf0c8"
-            label: "edit desktop widgets"
-            selected: DesktopWidgetState.editMode
-            tint: Theme.muted
-            onClicked: {
-                ShellState.closeAll()
-                DesktopWidgetState.toggleEdit()
+        GridLayout {
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: Theme.unit
+            rowSpacing: Theme.unit
+
+            IconButton {
+                Layout.fillWidth: true
+                glyph: "\uf1fc"
+                label: Theme.glass ? "theme: glass" : "theme: monarch"
+                selected: Theme.glass
+                tint: Theme.muted
+                onClicked: Settings.set("theme", Theme.glass ? "monarch" : "glass")
             }
-        }
-        IconButton {
-            glyph: Settings.data.hideContour ? "\uf070" : "\uf06e"
-            label: "hide contour"
-            selected: Settings.data.hideContour
-            tint: Theme.muted
-            onClicked: Settings.set("hideContour", !Settings.data.hideContour)
-        }
-        IconButton {
-            glyph: "\uf11c"
-            label: Settings.data.reduceMotion ? "reduced motion: on" : "reduced motion: off"
-            tint: Theme.muted
-            onClicked: Settings.set("reduceMotion", !Settings.data.reduceMotion)
+            IconButton {
+                Layout.fillWidth: true
+                glyph: DesktopWidgetState.editMode ? "\uf00c" : "\uf0c8"
+                label: "edit desktop widgets"
+                selected: DesktopWidgetState.editMode
+                tint: Theme.muted
+                onClicked: {
+                    ShellState.closeAll()
+                    DesktopWidgetState.toggleEdit()
+                }
+            }
+            IconButton {
+                Layout.fillWidth: true
+                glyph: Settings.data.hideContour ? "\uf070" : "\uf06e"
+                label: "hide contour"
+                selected: Settings.data.hideContour
+                tint: Theme.muted
+                onClicked: Settings.set("hideContour", !Settings.data.hideContour)
+            }
+            IconButton {
+                Layout.fillWidth: true
+                glyph: "\uf11c"
+                label: Settings.data.reduceMotion ? "reduced motion: on" : "reduced motion: off"
+                selected: Settings.data.reduceMotion
+                tint: Theme.muted
+                onClicked: Settings.set("reduceMotion", !Settings.data.reduceMotion)
+            }
         }
     }
 }

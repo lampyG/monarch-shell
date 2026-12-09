@@ -1,6 +1,8 @@
 module qs.components
 IconButton 1.0 IconButton.qml
 Pill 1.0 Pill.qml
+GlassSurface 1.0 GlassSurface.qml
+GlassButton 1.0 GlassButton.qml
 DesktopWidgetWindow 1.0 DesktopWidgetWindow.qml
 EditButton 1.0 EditButton.qml
 Tray 1.0 Tray.qml
