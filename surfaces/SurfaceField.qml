@@ -21,7 +21,24 @@ PanelWindow {
     WlrLayershell.exclusiveZone: -1
 
     property alias surfaces: shapes.data
+    property alias screenCapture: screenCapture
     Item { id: dummyItem; width: 0; height: 0 }
+
+    // The compositor's screencopy includes our own layer surface, so a *live*
+    // capture feeds the glass back into itself (each frame re-blurs, re-refracts
+    // and re-saturates its own output -> ghost duplicates and colour blow-up).
+    // We therefore take ONE still frame at the moment the first popup starts
+    // opening (nothing glassy on screen yet) and keep it frozen while any popup
+    // is open. See onPopupCountChanged below.
+    ScreencopyView {
+        id: screenCapture
+        captureSource: Theme.glass ? field.screen : null
+        live: false
+        paintCursor: false
+        opacity: 0
+        width: field.width
+        height: field.height
+    }
 
     readonly property var s0: shapes.children.length > 0 ? shapes.children[0] : null
     readonly property var s1: shapes.children.length > 1 ? shapes.children[1] : null
@@ -33,6 +50,26 @@ PanelWindow {
         + (s1 && s1.open ? 1 : 0)
         + (s2 && s2.open ? 1 : 0)
         + (s3 && s3.open ? 1 : 0)
+    property int _prevPopupCount: 0
+    onPopupCountChanged: {
+        // 0 -> N: grab a clean backdrop before any glass is visible.
+        // N -> M (N > 0): keep the old still; re-capturing now would include
+        // the glass of panels that are already open and make them sample
+        // themselves.
+        if (_prevPopupCount === 0 && popupCount > 0 && Theme.glass)
+            screenCapture.captureFrame()
+        _prevPopupCount = popupCount
+    }
+
+    Connections {
+        target: Theme
+        function onGlassChanged() {
+            // Theme switched to glass while a popup is already open.
+            if (Theme.glass && field.popupCount > 0)
+                Qt.callLater(function() { screenCapture.captureFrame() })
+        }
+    }
+
     readonly property real contourHidden:
         (Settings.data.hideContour || popupCount > 0) ? 1.0 : 0.0
 

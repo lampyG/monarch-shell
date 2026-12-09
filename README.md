@@ -98,8 +98,14 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
 - `theme` — `"monarch"` (default) or `"glass"`. Glass is a second persisted
   theme: translucent dark-navy surfaces, cyan accent, softer borders; matching
   Hyprland blur rule `monarch-shell-blur` targets `monarch-shell-surface`.
-  It uses compositor blur, not a claim that `liquidglass.frag` renders real
-  wallpaper refraction.
+  On supported Hyprland/Screencopy setups, each popup runs `liquidglass.frag`
+  against a live full-screen backdrop: rounded-rim refraction, chromatic
+  fringes, blur, specular highlights + tint. Compositor blur + readable
+  translucency are the fallback when screencopy isn’t available.
+  The backdrop is a *frozen* still taken when the first popup starts opening
+  (screencopy includes our own layer, so a live capture makes the glass sample
+  itself and smear/oversaturate). Optional: a Hyprland `noscreenshare` layer
+  rule on `monarch-shell-surface` keeps the shell out of captures entirely.
 - `reduceMotion`.
 - `hideContour` — hide the inner accent contour even when no popups are open;
   contour also hides automatically while any popup is open.

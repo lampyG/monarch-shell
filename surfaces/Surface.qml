@@ -21,6 +21,7 @@ Item {
     property bool requestedOpen: false      // driven by ShellState / parent
     property bool hoverOpen: false         // internal hover reveal
     property bool showCloseButton: true
+    property Item glassBackdrop: null
     readonly property bool open: root.requestedOpen || root.hoverOpen
 
     signal activated()
@@ -107,6 +108,20 @@ Item {
         height: Math.max(0, root.bodyH - Theme.unit * 4)
         opacity: root.contentOpacity
         visible: opacity > 0.01
+
+        GlassSurface {
+            anchors.fill: parent
+            z: -1
+            visible: Theme.glass && root.glassBackdrop !== null
+                && root.glassBackdrop.hasContent
+            backdrop: root.glassBackdrop
+            cornerRadius: Math.max(0, root.radius - Theme.unit)
+            edgeWidth: 26
+            refraction: 22
+            blurRadius: 6
+            chroma: 0.08
+            tint: Qt.rgba(1, 1, 1, 0.04)
+        }
 
         IconButton {
             id: closeButton

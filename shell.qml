@@ -31,6 +31,7 @@ Scope {
                         hoverWidth: 420
                         contentFadeStart: 0.3
                         showCloseButton: false
+                        glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.topOpen
                         onActivated: ShellState.toggle("top")
                         onCloseRequested: ShellState.hide("top")
@@ -44,6 +45,7 @@ Scope {
                         bodyWidth: 400
                         bodyHeight: Math.min(640, parent.height - 120)
                         centerRatio: 0.5
+                        glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.sideOpen
                         onActivated: ShellState.toggle("side")
                         onCloseRequested: ShellState.hide("side")
@@ -56,6 +58,7 @@ Scope {
                         bodyWidth: 440
                         bodyHeight: 360
                         centerRatio: 0.75
+                        glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.quickOpen
                         onActivated: ShellState.toggle("quick")
                         onCloseRequested: ShellState.hide("quick")
@@ -70,6 +73,7 @@ Scope {
                         bodyHeight: 440
                         centerRatio: 0.5
                         contentFadeStart: 0.3
+                        glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.launcherOpen
                         onActivated: ShellState.toggle("launcher")
                         onCloseRequested: ShellState.hide("launcher")
