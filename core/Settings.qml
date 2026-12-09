@@ -16,6 +16,8 @@ Singleton {
         else if (key === "flare") data.flare = Math.max(0, Math.min(120, Number(value) || 46))
         else if (key === "reduceMotion") data.reduceMotion = !!value
         else if (key === "hideContour" || key === "hideCountour") data.hideContour = !!value
+        else if (key === "shellTransparency" || key === "transparency")
+            data.shellTransparency = Math.max(0, Math.min(1, Number(value) || 0))
         else if (key === "accent") data.accent = String(value)
         else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
         save()
@@ -40,6 +42,7 @@ Singleton {
             property real flare: 46
             property bool reduceMotion: false
             property bool hideContour: false
+            property real shellTransparency: 0.0
             property string accent: "#9bb4ff"
             property string theme: "monarch"
         }

@@ -84,6 +84,7 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
   "gap": 38,
   "flare": 46,
   "accent": "#9bb4ff",
+  "shellTransparency": 0.0,
   "reduceMotion": false,
   "hideContour": false,
   "schemaVersion": 1
@@ -95,6 +96,9 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
 - `gap` — resting distance of floating panels from the frame.
 - `flare` — strength of the melt-out neck.
 - `accent` — fallback accent when Matugen colors aren’t available.
+- `shellTransparency` — `0.0..1.0`, `0` unchanged opaque shell / `1` fully
+  transparent shell backgrounds; frame + body + active Glass backdrop scaled;
+  text, accent contour + widgets preserved. Slider in Quick Panel.
 - `theme` — `"monarch"` (default) or `"glass"`. Glass is a second persisted
   theme: translucent dark-navy surfaces, cyan accent, softer borders; matching
   Hyprland blur rule `monarch-shell-blur` targets `monarch-shell-surface`.

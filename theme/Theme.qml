@@ -8,6 +8,8 @@ Singleton {
     // Theme selection. Monarch uses Matugen when available; Glass uses the
     // translucent palette from the liquid-glass demo.
     readonly property bool glass: Settings.data.theme === "glass"
+    readonly property real shellTransparency: Math.max(0, Math.min(1, Settings.data.shellTransparency || 0))
+    readonly property real shellOpacity: 1.0 - shellTransparency
 
     // Palette — Matugen-derived when available; current palette as fallback.
     readonly property color bg: glass ? "#0b0b14" : Matugen.surface
@@ -30,8 +32,8 @@ Singleton {
     // Fill colors are derived so alpha can be tuned in one place.
     readonly property real frameAlpha: 0.88
     readonly property real bodyAlpha: 0.97
-    readonly property real frameFillAlpha: glass ? 0.55 : frameAlpha
-    readonly property real bodyFillAlpha: glass ? 0.86 : bodyAlpha
+    readonly property real frameFillAlpha: (glass ? 0.55 : frameAlpha) * shellOpacity
+    readonly property real bodyFillAlpha: (glass ? 0.86 : bodyAlpha) * shellOpacity
     readonly property color frameFill: Qt.rgba(bg.r, bg.g, bg.b, frameFillAlpha)
     readonly property color bodyFill: Qt.rgba(surface.r, surface.g, surface.b, bodyFillAlpha)
 

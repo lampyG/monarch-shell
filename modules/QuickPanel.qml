@@ -17,7 +17,7 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Theme.unit * 2
-        spacing: Theme.unit * 1.5
+        spacing: Theme.unit
 
         Text {
             text: "QUICK SETTINGS"
@@ -143,6 +143,26 @@ Item {
             }
             Text {
                 text: Math.round(Settings.data.frameRounding) + "px"
+                color: Theme.fg
+                font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
+                Layout.preferredWidth: 36
+            }
+        }
+        RowLayout {
+            spacing: Theme.unit * 2
+            Text {
+                text: "transparency"
+                color: Theme.muted
+                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                Layout.preferredWidth: 76
+            }
+            VolumeSlider {
+                Layout.fillWidth: true
+                value: Settings.data.shellTransparency || 0
+                onChanged: Settings.set("shellTransparency", value)
+            }
+            Text {
+                text: Math.round((Settings.data.shellTransparency || 0) * 100) + "%"
                 color: Theme.fg
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
                 Layout.preferredWidth: 36

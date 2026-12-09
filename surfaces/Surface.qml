@@ -112,6 +112,7 @@ Item {
         GlassSurface {
             anchors.fill: parent
             z: -1
+            opacity: Theme.shellOpacity
             visible: Theme.glass && root.glassBackdrop !== null
                 && root.glassBackdrop.hasContent
             backdrop: root.glassBackdrop
