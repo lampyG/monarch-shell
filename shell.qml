@@ -83,6 +83,7 @@ Scope {
             }
 
             FrameReserve { screenInfo: modelData }
+            DesktopWidgetLayer { screenInfo: modelData }
         }
     }
 }

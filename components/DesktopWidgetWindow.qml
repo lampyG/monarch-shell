@@ -1,0 +1,85 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.core
+import qs.theme
+
+// One floating desktop widget. Normal mode: only the widget area receives
+// input. Edit Mode input is handled by DesktopWidgetEditor's overlay proxies.
+PanelWindow {
+    id: window
+    required property string instanceId
+    required property var screenInfo
+
+    // Looked up by id on every change. Returns a fresh object each time so
+    // dependants re-evaluate when the instance is edited in place.
+    readonly property var geom: {
+        var item = DesktopWidgetState.get(instanceId)
+        return item ? { x: item.x, y: item.y, w: item.w, h: item.h } : { x: 0, y: 0, w: 0, h: 0 }
+    }
+    // Strings only notify on a real change, so the Loader isn't reset by drags.
+    readonly property string widgetId: {
+        var item = DesktopWidgetState.get(instanceId)
+        return item ? item.widgetId : ""
+    }
+    readonly property bool backgroundVisible: DesktopWidgetState.backgroundVisible(instanceId)
+
+    screen: screenInfo
+    anchors { left: true; top: true }
+    margins.left: Math.round(geom.x * screenInfo.width)
+    margins.top: Math.round(geom.y * screenInfo.height)
+    implicitWidth: Math.max(1, Math.round(geom.w))
+    implicitHeight: Math.max(1, Math.round(geom.h))
+    color: "transparent"
+    focusable: false
+
+    WlrLayershell.namespace: "monarch-shell-desktop-widget"
+    // Above wallpaper (Background), below normal windows + shell panels.
+    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.exclusiveZone: -1
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    mask: Region { item: hitArea }
+
+    Item {
+        id: hitArea
+        anchors.fill: parent
+    }
+
+    Rectangle {
+        visible: window.backgroundVisible
+        anchors.fill: parent
+        radius: Theme.radiusM
+        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.92)
+        border.width: 1
+        border.color: Theme.borderSubtle
+    }
+
+    Rectangle {
+        visible: window.backgroundVisible
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            topMargin: 1
+            leftMargin: Theme.radiusM * 0.6
+            rightMargin: Theme.radiusM * 0.6
+        }
+        height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0.15) }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+
+    Loader {
+        id: content
+        anchors { fill: parent; margins: Theme.unit * 2 }
+        source: WidgetRegistry.component(window.widgetId)
+        onLoaded: {
+            if (item && "editMode" in item) item.editMode = false
+        }
+    }
+}

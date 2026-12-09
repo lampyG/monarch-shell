@@ -5,18 +5,21 @@ import qs.core
 
 // One design vocabulary for the whole shell. Change values here, not in modules.
 Singleton {
-    // Palette — deep ink surfaces, cool iris accent.
-    readonly property color bg: "#0b0e17"
-    readonly property color surface: "#1d253b"
-    readonly property color elevated: "#27334f"
-    readonly property color fg: "#f2f4fb"
-    readonly property color muted: "#aab2c9"
-    readonly property color accent: Settings.data.accent
-    readonly property color accentAlt: "#6ee7d2"
-    readonly property color danger: "#ff7a90"
+    // Palette — Matugen-derived when available; current palette as fallback.
+    readonly property color bg: Matugen.surface
+    readonly property color surface: Matugen.surfaceContainer
+    readonly property color elevated: Matugen.available
+        ? Qt.lighter(Matugen.surfaceContainer, 1.15) : "#27334f"
+    readonly property color fg: Matugen.surfaceText
+    readonly property color muted: Matugen.variantText
+    readonly property color accent: Matugen.available ? Matugen.primary : Settings.data.accent
+    readonly property color accentAlt: Matugen.secondary
+    readonly property color danger: Matugen.error
     readonly property color success: "#7ee0a2"
     readonly property color warning: "#ffc86b"
-    readonly property color borderSubtle: Qt.rgba(1, 1, 1, 0.09)
+    readonly property color borderSubtle: Matugen.available
+        ? Qt.rgba(Matugen.outline.r, Matugen.outline.g, Matugen.outline.b, 0.45)
+        : Qt.rgba(1, 1, 1, 0.09)
 
     // Fill colors are derived so alpha can be tuned in one place.
     readonly property real frameAlpha: 0.88

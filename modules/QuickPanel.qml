@@ -149,6 +149,16 @@ Item {
             }
         }
         IconButton {
+            glyph: DesktopWidgetState.editMode ? "\uf00c" : "\uf0c8"
+            label: "edit desktop widgets"
+            selected: DesktopWidgetState.editMode
+            tint: Theme.muted
+            onClicked: {
+                ShellState.closeAll()
+                DesktopWidgetState.toggleEdit()
+            }
+        }
+        IconButton {
             glyph: Settings.data.hideContour ? "\uf070" : "\uf06e"
             label: "hide contour"
             selected: Settings.data.hideContour

@@ -94,9 +94,21 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
 - `frameRounding` — px inner corner rounding, 0..120.
 - `gap` — resting distance of floating panels from the frame.
 - `flare` — strength of the melt-out neck.
-- `accent`, `reduceMotion`.
+- `accent` — fallback accent when Matugen colors aren’t available.
+- `reduceMotion`.
 - `hideContour` — hide the inner accent contour even when no popups are open;
   contour also hides automatically while any popup is open.
+
+### Matugen colors
+`core/Matugen.qml` reactively reads
+`${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json`. Generate it with
+Matugen’s **quickshell** template (input `templates/quickshell.json`, output
+`~/.cache/quickshell/matugen-colors.json`). When that file is valid, it drives
+`bg`, `surface`, `elevated`, `fg`, `muted`, `accent`, `accentAlt`, `danger`,
+`borderSubtle`, frame + panel fills, and shader accent. `success`/`warning`
+remain built-in because the template doesn’t provide them. The hardcoded palette
+above is only the no-Matugen/fallback palette; persisted `Settings.data.accent`
+is used only when Matugen primary color isn’t available.
 
 ## Optional Hyprland blur (not applied)
 
