@@ -29,7 +29,7 @@ Item {
         RowLayout {
             spacing: Theme.unit * 2
             IconButton {
-                glyph: SystemService.wifiOn ? "\uf1eb" : "\uf1eb"
+                glyph: "\uf1eb"
                 label: SystemService.wifiOn ? "Wi-Fi" : "Wi-Fi off"
                 tint: SystemService.wifiOn ? Theme.fg : Theme.muted
                 onClicked: SystemService.toggleWifi()
@@ -52,7 +52,7 @@ Item {
             VolumeSlider {
                 Layout.fillWidth: true
                 value: SystemService.muted ? 0 : SystemService.volume
-                onChanged: SystemService.setVolume(value)
+                onMoved: function(v) { SystemService.setVolume(v) }
             }
             Text {
                 text: Math.round(SystemService.volume * 100) + "%"
@@ -119,7 +119,7 @@ Item {
             VolumeSlider {
                 Layout.fillWidth: true
                 value: (Settings.data.frameThickness - 4) / 36
-                onChanged: Settings.set("frameThickness", 4 + value * 36)
+                onMoved: function(v) { Settings.set("frameThickness", 4 + v * 36) }
             }
             Text {
                 text: Math.round(Settings.data.frameThickness) + "px"
@@ -139,7 +139,7 @@ Item {
             VolumeSlider {
                 Layout.fillWidth: true
                 value: Settings.data.frameRounding / 120
-                onChanged: Settings.set("frameRounding", value * 120)
+                onMoved: function(v) { Settings.set("frameRounding", v * 120) }
             }
             Text {
                 text: Math.round(Settings.data.frameRounding) + "px"
@@ -159,7 +159,7 @@ Item {
             VolumeSlider {
                 Layout.fillWidth: true
                 value: Settings.data.shellTransparency || 0
-                onChanged: Settings.set("shellTransparency", value)
+                onMoved: function(v) { Settings.set("shellTransparency", v) }
             }
             Text {
                 text: Math.round((Settings.data.shellTransparency || 0) * 100) + "%"

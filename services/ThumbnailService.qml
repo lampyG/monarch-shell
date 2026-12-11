@@ -4,10 +4,15 @@ import Quickshell
 import Quickshell.Io
 
 // Lazily extracts a still frame for video wallpapers so the scroller can show
-// a thumbnail for every entry. One process at a time, cached under statePath.
+// a thumbnail for every entry. One process at a time, cached under cachePath.
 Singleton {
     id: root
+
+    // Sources with a finished thumbnail. Always reassigned (never mutated in
+    // place) so bindings that read it update when a new thumbnail lands.
     property var done: []
+    // Sources ffmpeg could not thumbnail; not retried until the shell reloads.
+    property var failed: []
     property var queue: []
     property bool busy: false
     property string current: ""
@@ -23,12 +28,10 @@ Singleton {
     }
 
     function fileFor(source) { return cacheDir + "/" + root.nameFor(source) }
-    function url(source) {
-        return root.done.indexOf(source) >= 0 ? "file://" + root.fileFor(source) : ""
-    }
 
     function ensure(source) {
-        if (root.done.indexOf(source) >= 0 || root.queue.indexOf(source) >= 0) return
+        if (root.done.indexOf(source) >= 0 || root.failed.indexOf(source) >= 0
+            || root.queue.indexOf(source) >= 0 || source === root.current) return
         root.queue.push(source)
         pump()
     }
@@ -37,24 +40,30 @@ Singleton {
         if (!root.ready || root.busy || root.queue.length === 0) return
         root.current = root.queue.shift()
         root.busy = true
-        proc.exec(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", root.current,
-            "-frames:v", "1", root.fileFor(root.current)])
+        // Seek one second in to skip black intro frames; clips shorter than
+        // that produce no frame, so fall back to the first frame.
+        var script = 'ffmpeg -nostdin -y -loglevel error -ss 1 -i "$1" -frames:v 1 "$2" && [ -s "$2" ] || '
+            + 'ffmpeg -nostdin -y -loglevel error -i "$1" -frames:v 1 "$2"'
+        proc.exec(["sh", "-c", script, "sh", root.current, root.fileFor(root.current)])
     }
 
     Process {
         id: mkdir
         command: ["mkdir", "-p", root.cacheDir]
-        onExited: function(code) { root.ready = code === 0; pump() }
+        onExited: function(code) { root.ready = code === 0; root.pump() }
     }
     Component.onCompleted: mkdir.running = true
 
     Process {
         id: proc
         onExited: function(code) {
-            if (code === 0 && root.current) root.done.push(root.current)
+            if (root.current) {
+                if (code === 0) root.done = root.done.concat([root.current])
+                else root.failed = root.failed.concat([root.current])
+            }
             root.busy = false
             root.current = ""
-            pump()
+            root.pump()
         }
     }
 }

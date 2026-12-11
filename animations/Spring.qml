@@ -7,16 +7,16 @@ Item {
     id: root
     property real goal: 0
     property string feel: "jelly"
-    property bool enabled: !Theme.reduceMotion
+    property bool animated: !Theme.reduceMotion
     property real value: 0
 
     onGoalChanged: root.value = root.goal
-    onEnabledChanged: {
-        if (!root.enabled) root.value = root.goal
+    onAnimatedChanged: {
+        if (!root.animated) root.value = root.goal
     }
 
     Behavior on value {
-        enabled: root.enabled
+        enabled: root.animated
         SpringAnimation {
             spring: Motion.spring(root.feel)
             damping: Motion.damping(root.feel)

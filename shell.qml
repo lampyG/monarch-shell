@@ -30,7 +30,6 @@ Scope {
                         gap: Theme.frameThickness   // docked against the frame
                         hoverWidth: 420
                         contentFadeStart: 0.3
-                        showCloseButton: false
                         glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.topOpen
                         onActivated: ShellState.toggle("top")

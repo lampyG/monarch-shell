@@ -15,7 +15,11 @@ Singleton {
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
 
     function setVolume(value) {
-        if (sink && sink.audio) sink.audio.volume = Math.max(0, Math.min(1, value))
+        if (!sink || !sink.audio) return
+        var v = Math.max(0, Math.min(1, value))
+        sink.audio.volume = v
+        // Raising the volume while muted should be audible, as in any mixer.
+        if (v > 0 && sink.audio.muted) sink.audio.muted = false
     }
     function toggleMute() {
         if (sink && sink.audio) sink.audio.muted = !sink.audio.muted
@@ -64,8 +68,8 @@ Singleton {
         running: true
         triggeredOnStart: true
         onTriggered: {
-            wifiProbe.exec(["sh", "-c", "nmcli -t -f WIFI radio; nmcli -t -f active,ssid dev wifi | grep '^yes:' | head -1"])
-            kbProbe.exec(["hyprctl", "getoption", "input:kb_layout"])
+            if (!wifiProbe.running) wifiProbe.running = true
+            if (!kbProbe.running) kbProbe.running = true
         }
     }
 }

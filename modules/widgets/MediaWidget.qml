@@ -7,6 +7,7 @@ Item {
     property bool editMode: false
 
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
+    readonly property bool controllable: !widget.editMode && widget.player !== null
 
     Column {
         anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
@@ -35,31 +36,31 @@ Item {
 
             Text {
                 text: "\uf060"
-                color: enabled ? Theme.muted : Theme.borderSubtle
+                color: widget.controllable ? Theme.muted : Theme.borderSubtle
                 font { family: Theme.fontIcon; pixelSize: 18 }
                 MouseArea {
                     anchors.fill: parent
-                    enabled: !widget.editMode && widget.player
+                    enabled: widget.controllable
                     onClicked: widget.player.previous()
                 }
             }
             Text {
                 text: widget.player && widget.player.isPlaying ? "\uf04c" : "\uf04b"
-                color: enabled ? Theme.accent : Theme.borderSubtle
+                color: widget.controllable ? Theme.accent : Theme.borderSubtle
                 font { family: Theme.fontIcon; pixelSize: 20 }
                 MouseArea {
                     anchors.fill: parent
-                    enabled: !widget.editMode && widget.player
+                    enabled: widget.controllable
                     onClicked: widget.player.togglePlaying()
                 }
             }
             Text {
                 text: "\uf061"
-                color: enabled ? Theme.muted : Theme.borderSubtle
+                color: widget.controllable ? Theme.muted : Theme.borderSubtle
                 font { family: Theme.fontIcon; pixelSize: 18 }
                 MouseArea {
                     anchors.fill: parent
-                    enabled: !widget.editMode && widget.player
+                    enabled: widget.controllable
                     onClicked: widget.player.next()
                 }
             }

@@ -18,7 +18,9 @@ Item {
     readonly property real itemHeight: 168
     readonly property real itemStep: itemHeight + 8   // height + spacing
     readonly property int loopRepetitions: 3
+    readonly property real visibleSlots: 3
     property var loopValues: []
+    property bool scrollAnimating: false
 
     onActiveChanged: if (active) Qt.callLater(panel.centerOnCurrent)
 
@@ -42,12 +44,67 @@ Item {
         return out
     }
 
+    // Nearest equivalent index in the middle copy, so wrapping is invisible.
+    function middleIndexFor(sourceIndex) {
+        var len = WallpaperService.files.length
+        if (!len) return 0
+        var target = len + ((sourceIndex % len) + len) % len
+        var current = Math.round(list.centerIndex)
+        while (target - current > len / 2) target -= len
+        while (current - target > len / 2) target += len
+        return target
+    }
+
+    function scrollToIndex(index, animate) {
+        var y = index * panel.itemStep - (list.height - panel.itemHeight) / 2
+        if (!animate || Theme.reduceMotion) {
+            panel.scrollAnimating = false
+            scrollAnimation.stop()
+            list.contentY = y
+            panel.wrapContentY()
+            panel.ensureVisible()
+            return
+        }
+        panel.scrollAnimating = true
+        scrollAnimation.stop()
+        scrollAnimation.from = list.contentY
+        scrollAnimation.to = y
+        scrollAnimation.start()
+    }
+
+    function scrollToSource(sourceIndex) {
+        panel.scrollToIndex(panel.middleIndexFor(sourceIndex), true)
+    }
+
     function scrollOne(direction) {
         var len = WallpaperService.files.length
         if (!len) return
-        var current = Math.round(list.centerIndex)
-        list.positionViewAtIndex(current + direction, ListView.Center)
-        panel.ensureVisible()
+        var next = panel.sourceIndex(Math.round(list.centerIndex) + direction)
+        panel.scrollToSource(next)
+    }
+
+    function wrapContentY() {
+        var len = WallpaperService.files.length
+        var copyHeight = len * panel.itemStep
+        if (copyHeight <= 0) return
+        if (list.contentY < copyHeight * 0.5) {
+            list.contentY += copyHeight
+            return
+        }
+        if (list.contentY > copyHeight * 1.5) list.contentY -= copyHeight
+    }
+
+    PropertyAnimation {
+        id: scrollAnimation
+        target: list
+        property: "contentY"
+        duration: Theme.reduceMotion ? 0 : Theme.durNormal
+        easing.type: Easing.OutCubic
+        onFinished: {
+            panel.scrollAnimating = false
+            panel.wrapContentY()
+            panel.ensureVisible()
+        }
     }
 
     function sourceIndex(i) {
@@ -64,8 +121,7 @@ Item {
         var cur = WallpaperService.currentFor(panel.monitor)
         var index = files.indexOf(cur)
         if (index < 0) index = 0
-        list.positionViewAtIndex(files.length + index, ListView.Center)
-        panel.ensureVisible()
+        panel.scrollToIndex(files.length + index, false)
     }
 
     function ensureVisible() {
@@ -81,8 +137,9 @@ Item {
 
     ListView {
         id: list
-        anchors.fill: parent
-        anchors.margins: Theme.unit * 2
+        anchors.centerIn: parent
+        width: parent.width
+        height: Math.min(parent.height, panel.itemStep * panel.visibleSlots)
         clip: true
         spacing: 8
         snapMode: ListView.SnapOneItem
@@ -92,14 +149,10 @@ Item {
 
         // Which cell is at the viewport centre (fractional, for smooth scaling).
         readonly property real centerIndex: (contentY + list.height / 2 - panel.itemHeight / 2) / panel.itemStep
+        readonly property int windowIndex: Math.round(centerIndex)
 
         onContentYChanged: {
-            var len = WallpaperService.files.length
-            var copyHeight = len * panel.itemStep
-            if (copyHeight > 0) {
-                if (contentY < copyHeight * 0.5) { contentY = contentY + copyHeight; return }
-                if (contentY > copyHeight * 1.5) { contentY = contentY - copyHeight; return }
-            }
+            if (!panel.scrollAnimating) panel.wrapContentY()
             panel.ensureVisible()
         }
         onHeightChanged: panel.ensureVisible()
@@ -111,34 +164,46 @@ Item {
             required property string modelData
             required property int index
 
+            // Exactly three delegates are active: previous, current, next.
+            visible: Math.abs(index - list.windowIndex) <= 1
             readonly property real off: index - list.centerIndex
-            readonly property real away: Math.min(Math.abs(off), 3)
+            readonly property real away: Math.min(Math.abs(off), 2)
             readonly property bool isVideo: panel.isVideo(modelData)
             readonly property bool isCurrent: modelData === WallpaperService.currentFor(panel.monitor)
 
             scale: Math.max(0.55, 1 - away * 0.16)
-            opacity: Math.max(0.28, 1 - away * 0.34)
+            opacity: Math.max(0.5, 1 - away * 0.34)
             z: -away
 
-            Image {
-                id: thumb
+            Rectangle {
                 anchors.fill: parent
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                source: cell.isVideo
-                    ? (ThumbnailService.done.indexOf(cell.modelData) >= 0
-                        ? panel.fileUrl(ThumbnailService.fileFor(cell.modelData)) : "")
-                    : panel.fileUrl(cell.modelData)
+                radius: Theme.radiusM
+                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
+                border.width: cell.isCurrent ? 2 : 1
+                border.color: cell.isCurrent ? Theme.accent : Theme.borderSubtle
+                clip: true
+
+                Image {
+                    id: thumb
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    mipmap: true
+                    source: cell.isVideo
+                        ? (ThumbnailService.done.indexOf(cell.modelData) >= 0
+                            ? panel.fileUrl(ThumbnailService.fileFor(cell.modelData)) : "")
+                        : panel.fileUrl(cell.modelData)
+                }
             }
 
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
                 onClicked: {
-                    list.positionViewAtIndex(panel.sourceIndex(index) + WallpaperService.files.length, ListView.Center)
+                    panel.scrollToSource(panel.sourceIndex(index))
                     WallpaperService.setWallpaper(panel.monitor, modelData)
                 }
-                onWheel: {
+                onWheel: function(wheel) {
                     if (wheel.angleDelta.y === 0) return
                     // One physical scroll tick = one wallpaper; never free-scroll.
                     panel.scrollOne(wheel.angleDelta.y < 0 ? 1 : -1)

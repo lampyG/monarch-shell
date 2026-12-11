@@ -15,8 +15,7 @@ Singleton {
     readonly property string cacheRoot: {
         var configured = Quickshell.env("XDG_CACHE_HOME")
         if (configured && configured !== "") return configured
-        var home = Quickshell.env("HOME")
-        return (home && home !== "" ? home : "/home/loker") + "/.cache"
+        return (Quickshell.env("HOME") || "") + "/.cache"
     }
     readonly property string colorsPath: cacheRoot + "/quickshell/matugen-colors.json"
 

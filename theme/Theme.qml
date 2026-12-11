@@ -11,11 +11,22 @@ Singleton {
     readonly property real shellTransparency: Math.max(0, Math.min(1, Settings.data.shellTransparency || 0))
     readonly property real shellOpacity: 1.0 - shellTransparency
 
+    // Small helper: lean a surface toward the accent without becoming it.
+    function tint(base, accentColor, amount) {
+        return Qt.rgba(
+            base.r * (1 - amount) + accentColor.r * amount,
+            base.g * (1 - amount) + accentColor.g * amount,
+            base.b * (1 - amount) + accentColor.b * amount,
+            base.a)
+    }
+
     // Palette — Matugen-derived when available; current palette as fallback.
-    readonly property color bg: glass ? "#0b0b14" : Matugen.surface
-    readonly property color surface: glass ? "#11111d" : Matugen.surfaceContainer
+    // Frame/panel surfaces are subtly tinted toward primary so they read as
+    // related to the accent while keeping text contrast high.
+    readonly property color bg: glass ? "#0b0b14" : tint(Matugen.surface, Matugen.primary, 0.24)
+    readonly property color surface: glass ? "#11111d" : tint(Matugen.surfaceContainer, Matugen.primary, 0.16)
     readonly property color elevated: glass ? "#202033"
-        : Matugen.available ? Qt.lighter(Matugen.surfaceContainer, 1.15) : "#27334f"
+        : Matugen.available ? Qt.lighter(surface, 1.15) : "#27334f"
     readonly property color fg: glass ? "#f2f4fb" : Matugen.surfaceText
     readonly property color muted: glass ? "#aab2c9" : Matugen.variantText
     readonly property color accent: glass ? "#38bdf8"

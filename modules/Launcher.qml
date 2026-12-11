@@ -27,8 +27,6 @@ Item {
     property bool commandMode: input.text.indexOf(">") === 0
     property var results: []
 
-    onCommandModeChanged: launcher.rebuild()
-
     function rebuild() {
         var rawQuery = input.text || ""
         var query = rawQuery.trim().toLowerCase()
@@ -47,16 +45,28 @@ Item {
             }
         } else {
             var apps = DesktopEntries.applications.values
-            for (var j = 0; j < apps.length && out.length < 40; j++) {
+            var matches = []
+            for (var j = 0; j < apps.length; j++) {
                 var app = apps[j]
                 var appName = app.name || ""
-                var hay = (appName + " " + (app.comment || "")).toLowerCase()
-                if (!query || hay.indexOf(query) >= 0)
-                    out.push({
-                        title: appName, subtitle: app.comment || "", kind: "app", id: "", entry: app,
-                        iconSource: app.icon ? Quickshell.iconPath(app.icon, true) : "",
-                        glyph: "\uf013"
-                    })
+                var lowerName = appName.toLowerCase()
+                var hay = lowerName + " " + (app.comment || "").toLowerCase()
+                if (query && hay.indexOf(query) < 0) continue
+                // Rank: name prefix, then name substring, then description match.
+                var rank = !query || lowerName.indexOf(query) === 0 ? 0
+                    : lowerName.indexOf(query) > 0 ? 1 : 2
+                matches.push({ rank: rank, name: lowerName, app: app })
+            }
+            matches.sort(function(a, b) {
+                return a.rank !== b.rank ? a.rank - b.rank : a.name.localeCompare(b.name)
+            })
+            for (var m = 0; m < matches.length && out.length < 40; m++) {
+                var entry = matches[m].app
+                out.push({
+                    title: entry.name || "", subtitle: entry.comment || "", kind: "app", id: "", entry: entry,
+                    iconSource: entry.icon ? Quickshell.iconPath(entry.icon, true) : "",
+                    glyph: "\uf013"
+                })
             }
         }
         launcher.results = out
@@ -75,7 +85,7 @@ Item {
         } else if (r.id === "settings" || r.id === "media") {
             ShellState.show("quick")
         } else if (r.id === "reload") {
-            Quickshell.reload()
+            Quickshell.reload(false)
         } else if (r.id === "lock") {
             SystemService.exec(["hyprlock"])
         }
@@ -93,15 +103,6 @@ Item {
         target: DesktopEntries.applications
         function onValuesChanged() { if (launcher.active) launcher.rebuild() }
     }
-
-    Keys.onEscapePressed: launcher.closeRequested()
-    Keys.onUpPressed: {
-        if (list.currentIndex > 0) list.currentIndex--
-    }
-    Keys.onDownPressed: {
-        if (list.currentIndex < launcher.results.length - 1) list.currentIndex++
-    }
-    Keys.onReturnPressed: launcher.run(list.currentIndex)
 
     Column {
         anchors.fill: parent
@@ -143,6 +144,7 @@ Item {
                     if (list.currentIndex < launcher.results.length - 1) list.currentIndex++
                 }
                 Keys.onReturnPressed: launcher.run(list.currentIndex)
+                Keys.onEnterPressed: launcher.run(list.currentIndex)
             }
         }
 

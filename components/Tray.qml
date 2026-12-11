@@ -59,6 +59,12 @@ Row {
             onClicked: function(mouseEvent) {
                 if (!root.modelData) return
                 if (mouseEvent.button === Qt.RightButton || root.modelData.onlyMenu) {
+                    // Scene coordinates of this icon; barWindow fills the screen.
+                    var p = root.mapToItem(null, 0, 0)
+                    menuAnchor.anchor.rect.x = p.x
+                    menuAnchor.anchor.rect.y = p.y
+                    menuAnchor.anchor.rect.width = root.width
+                    menuAnchor.anchor.rect.height = root.height
                     menuAnchor.open()
                 } else {
                     root.modelData.activate()

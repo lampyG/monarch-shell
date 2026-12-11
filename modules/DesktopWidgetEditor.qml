@@ -486,7 +486,7 @@ PanelWindow {
                 bottomMargin: Theme.unit
             }
             color: Theme.muted
-            text: "Drag to move · corner to resize · arrows nudge · Del removes · Esc cancels"
+            text: "Drag to move · corner to resize · arrows nudge · Del removes · Ctrl+D copies · Esc exits"
             font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
             z: 10
         }

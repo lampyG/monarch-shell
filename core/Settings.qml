@@ -9,17 +9,31 @@ Singleton {
     id: root
     readonly property alias data: store.adapter
 
+    // Clamp to [min, max]; fall back only when the value is not a number
+    // (so a legitimate 0 is kept).
+    function clamp(value, min, max, fallback) {
+        var n = Number(value)
+        return isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback
+    }
+
     function set(key, value) {
-        if (key === "frameThickness" || key === "thickness") data.frameThickness = Math.max(4, Math.min(40, Number(value) || 12))
-        else if (key === "frameRounding" || key === "rounding") data.frameRounding = Math.max(0, Math.min(120, Number(value) || 34))
-        else if (key === "gap") data.gap = Math.max(0, Math.min(120, Number(value) || 38))
-        else if (key === "flare") data.flare = Math.max(0, Math.min(120, Number(value) || 46))
+        if (key === "frameThickness" || key === "thickness") data.frameThickness = clamp(value, 4, 40, 12)
+        else if (key === "frameRounding" || key === "rounding") data.frameRounding = clamp(value, 0, 120, 34)
+        else if (key === "gap") data.gap = clamp(value, 0, 120, 38)
+        else if (key === "flare") data.flare = clamp(value, 0, 120, 46)
         else if (key === "reduceMotion") data.reduceMotion = !!value
-        else if (key === "hideContour" || key === "hideCountour") data.hideContour = !!value
+        else if (key === "hideContour") data.hideContour = !!value
         else if (key === "shellTransparency" || key === "transparency")
-            data.shellTransparency = Math.max(0, Math.min(1, Number(value) || 0))
-        else if (key === "accent") data.accent = String(value)
+            data.shellTransparency = clamp(value, 0, 1, 0)
+        else if (key === "accent") {
+            if (/^#[0-9a-fA-F]{6}$/.test(String(value))) data.accent = String(value)
+            else console.warn("monarch-shell: ignoring invalid accent colour:", value)
+        }
         else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
+        else {
+            console.warn("monarch-shell: unknown setting:", key)
+            return
+        }
         save()
     }
     function save() { saveTimer.restart() }

@@ -1,81 +1,99 @@
-# monarch-shell — liquid-surface Quickshell
+# monarch-shell
 
-Built from scratch for CachyOS / Hyprland / Quickshell 0.3.2.
-Work lives only here; your live shell in `~/.config/quickshell` is untouched,
-and no Hyprland config is edited by this project.
+A liquid-surface desktop shell for [Quickshell](https://quickshell.org) on
+Hyprland. A rounded frame wraps each screen, and four panels melt out of it and
+snap free, all drawn by a single SDF shader.
 
-**Art direction — "Monarch Frame."** Mood: calm, precise late night. Palette:
-deep-ink `#0b0e17`, surface `#151b2c`, text `#e8eaf2`, muted `#9299b4`,
-iris accent `#9bb4ff`. Type: Adwaita Sans UI + JetBrains Mono data; Nerd Font
-icons. Language: 8–34px radii, one floating layer, quiet inner-edge accent,
-short springs. Motion: jelly / soft / snappy / fast presets; every morph driven
-by one `t`. Honors `reduceMotion`.
+**Art direction — "Monarch Frame."** Calm, precise late night. Fallback palette:
+deep-ink `#0b0e17`, surface `#151b2c`, text `#e8eaf2`, muted `#9299b4`, iris
+accent `#9bb4ff`. Adwaita Sans for UI, JetBrains Mono for data, Nerd Font
+icons. 8–34 px radii, short springs (jelly / soft / snappy / fast). Honors
+`reduceMotion`.
 
-## Layout per monitor
+## Features
 
-- **Frame** — inverted rounded rectangle around the whole screen, drawn in the
-  same shader as the panels; `thickness`/`rounding` (`frameThickness` /
-  `frameRounding`) adjustable; corners filled; middle click-through; four
-  invisible strips reserve `frameThickness` on each edge.
-- **Top** — auto-hide bar, docked flush at the top: workspaces (一..九) for
-  this monitor, window title, status-notifier tray, Wi-Fi, volume, keyboard
-  layout, clock; clicks and wheel supported.
-- **Left** — `wp-picker` side panel: text-free vertical **infinite 3D thumbnail
-  scroller**, original-resolution images, lazy ffmpeg video frames, per-monitor
-  apply, current pick centered; applies `wp-picker --set <file> --monitor <name>`.
-- **Bottom @75%** — quick access panel per monitor: Wi-Fi, volume + mute,
-  MPRIS media, frame `thickness` + `rounding`, reduce motion.
-- **Bottom @50%** — launcher: instant search over installed apps; type `>` for
-  commands; keyboard nav; Escape closes.
-  Commands: `>wallpaper`, `>settings`, `>media`, `>reload`, `>lock`.
+Per monitor:
 
-Max four morphing bodies per monitor.
+- **Frame** — inverted rounded rectangle around the screen. Thickness and
+  rounding are adjustable; the middle is click-through; four invisible strips
+  reserve the frame width so windows never cover it.
+- **Top bar** (auto-hide, hover or IPC) — launcher button, Hyprland workspaces
+  (一..九), window title, clock, status-notifier tray, Wi-Fi, volume (scroll the
+  icon to change it), keyboard layout.
+- **Left panel** — infinite 3D wallpaper scroller for
+  [`wp-picker`](#dependencies); one scroll tick = one wallpaper, click applies
+  it to this monitor. Video wallpapers get lazily extracted thumbnails.
+- **Bottom right (75%)** — quick settings: Wi-Fi, volume, MPRIS media, frame
+  thickness / rounding / transparency, theme, contour, reduced motion.
+- **Bottom centre (50%)** — launcher: app search (name prefix first); type `>` for
+  commands (`>wallpaper`, `>settings`, `>media`, `>reload`, `>lock`).
+- **Desktop widgets** — clock, anime clock, date, media, system; placed with an
+  on-screen editor (drag, resize, nudge with arrows, copy, per-widget
+  background toggle). Layout persists across restarts.
+- **Themes** — `monarch` (Matugen-aware) and `glass` (translucent, with an
+  optional refraction shader).
 
-## Build and run
+## Requirements
+
+- Hyprland and [Quickshell](https://quickshell.org) (developed on 0.3.2 / Qt 6.12)
+- Fonts: Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font (fallbacks are safe)
+- `nmcli` (Wi-Fi), PipeWire (audio), `hyprctl` (layout switching)
+- Optional: `ffmpeg` (video wallpaper thumbnails), `hyprlock` (`>lock`),
+  [`wp-picker`](#dependencies) (wallpaper panel), Matugen (dynamic colours),
+  `qsb` from Qt shader tools (only to rebuild shaders)
+
+### Dependencies
+
+The wallpaper panel shells out to `wp-picker --set FILE --monitor NAME` and reads
+`~/.config/wp-picker/state.json`. Wallpapers are scanned from the `folder` in
+that file, defaulting to `~/Wallpapers`. Without `wp-picker` the rest of the
+shell works; the wallpaper panel just can't apply anything.
+
+## Install and run
 
 ```bash
-cd ~/monarch-shell
-./build-shaders.sh        # bake shaders/*.frag -> *.frag.qsb with qsb --qt6
-qs -p ~/monarch-shell          # launch; hot reloads QML on save
+git clone https://github.com/lampyG/monarch-shell ~/.config/quickshell/monarch-shell
+qs -c monarch-shell            # launch; QML hot-reloads on save
 ```
 
-Rebuild shaders after editing `*.frag`. Stop **only this instance**:
+Or run from anywhere with `qs -p /path/to/monarch-shell`. IPC calls must use
+the same `-c` / `-p` argument as the running instance.
+
+Stop only this instance (don't use `qs kill` if other shells are running — it
+stops every instance):
 
 ```bash
-qs list --all             # find our PID under /home/loker/monarch-shell/shell.qml
+qs list --all                  # find the PID for monarch-shell/shell.qml
 kill <pid>
 ```
 
-Never use `qs kill` while your normal shell runs — it stops *every* instance.
-
-## IPC (compositor keybinds)
+## Keybinds (IPC)
 
 ```sh
-qs -p ~/monarch-shell ipc call monarch-shell toggleTop
-qs -p ~/monarch-shell ipc call monarch-shell toggleSide
-qs -p ~/monarch-shell ipc call monarch-shell toggleQuick
-qs -p ~/monarch-shell ipc call monarch-shell toggleLauncher
-qs -p ~/monarch-shell ipc call monarch-shell closeAll
-qs -p ~/monarch-shell ipc call wallpapers refresh
+qs -c monarch-shell ipc call monarch-shell toggleTop
+qs -c monarch-shell ipc call monarch-shell toggleSide
+qs -c monarch-shell ipc call monarch-shell toggleQuick
+qs -c monarch-shell ipc call monarch-shell toggleLauncher
+qs -c monarch-shell ipc call monarch-shell closeAll
+qs -c monarch-shell ipc call wallpapers refresh
+qs -c monarch-shell ipc call widget-editor toggle   # also: enter save cancel reset
+qs -c monarch-shell ipc call widget-editor add clock
 ```
 
-Hyprland (Lua) example, not applied for you:
+`hyprland.conf` example:
 
-```lua
-local qs = "qs -p /home/loker/monarch-shell"
-hl.bind(mainMod .. " + SPACE",  hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleLauncher"))
-hl.bind(mainMod .. " + D",      hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleLauncher"))
-hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleSide"))
-hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd(qs .. " ipc call monarch-shell toggleQuick"))
-
--- autostart instead of your other shell: hl.exec_cmd(qs)
+```ini
+bind = SUPER, SPACE, exec, qs -c monarch-shell ipc call monarch-shell toggleLauncher
+bind = SUPER, W,     exec, qs -c monarch-shell ipc call monarch-shell toggleSide
+bind = SUPER, ESCAPE, exec, qs -c monarch-shell ipc call monarch-shell toggleQuick
+exec-once = qs -c monarch-shell
 ```
 
 ## Settings
 
-Persisted JSON: `Quickshell.statePath("monarch-shell/settings.json")`
-(usually `~/.local/state/quickshell/by-shell/<id>/monarch-shell/settings.json`).
-Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
+Stored in `Quickshell.statePath("monarch-shell/settings.json")` (usually
+`~/.local/state/quickshell/by-shell/<id>/monarch-shell/settings.json`). Edit via
+the quick panel, or by hand — changes are picked up live.
 
 ```json
 {
@@ -87,79 +105,73 @@ Edit through the quick panel, or from QML `Settings.set("frameThickness", 14)`.
   "shellTransparency": 0.0,
   "reduceMotion": false,
   "hideContour": false,
+  "theme": "monarch",
   "schemaVersion": 1
 }
 ```
 
-- `frameThickness` — px width of the frame, 4..40; reservation follows it.
-- `frameRounding` — px inner corner rounding, 0..120.
-- `gap` — resting distance of floating panels from the frame.
-- `flare` — strength of the melt-out neck.
-- `accent` — fallback accent when Matugen colors aren’t available.
-- `shellTransparency` — `0.0..1.0`, `0` unchanged opaque shell / `1` fully
-  transparent shell backgrounds; frame + body + active Glass backdrop scaled;
-  text, accent contour + widgets preserved. Slider in Quick Panel.
-- `theme` — `"monarch"` (default) or `"glass"`. Glass is a second persisted
-  theme: translucent dark-navy surfaces, cyan accent, softer borders; matching
-  Hyprland blur rule `monarch-shell-blur` targets `monarch-shell-surface`.
-  On supported Hyprland/Screencopy setups, each popup runs `liquidglass.frag`
-  against a live full-screen backdrop: rounded-rim refraction, chromatic
-  fringes, blur, specular highlights + tint. Compositor blur + readable
-  translucency are the fallback when screencopy isn’t available.
-  The backdrop is a *frozen* still taken when the first popup starts opening
-  (screencopy includes our own layer, so a live capture makes the glass sample
-  itself and smear/oversaturate). Optional: a Hyprland `noscreenshare` layer
-  rule on `monarch-shell-surface` keeps the shell out of captures entirely.
-- `reduceMotion`.
-- `hideContour` — hide the inner accent contour even when no popups are open;
-  contour also hides automatically while any popup is open.
+| Key | Meaning |
+| --- | --- |
+| `frameThickness` | Frame width in px, 4–40. Reserved screen space follows it. |
+| `frameRounding` | Inner corner rounding in px, 0–120. |
+| `gap` | Resting distance of floating panels from the frame, 0–120. |
+| `flare` | Strength of the melt-out neck, 0–120. |
+| `accent` | Fallback accent (`#rrggbb`) when Matugen colours are unavailable. |
+| `shellTransparency` | 0 = opaque, 1 = fully transparent shell backgrounds. Text, accent contour and widgets are preserved. |
+| `reduceMotion` | Disable springs and fades. |
+| `hideContour` | Hide the inner accent contour even with no popup open (it always hides while a popup is open). |
+| `theme` | `monarch` (default) or `glass`. |
 
-### Matugen colors
-`core/Matugen.qml` reactively reads
-`${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json`. Generate it with
-Matugen’s **quickshell** template (input `templates/quickshell.json`, output
-`~/.cache/quickshell/matugen-colors.json`). When that file is valid, it drives
-`bg`, `surface`, `elevated`, `fg`, `muted`, `accent`, `accentAlt`, `danger`,
-`borderSubtle`, frame + panel fills, and shader accent. `success`/`warning`
-remain built-in because the template doesn’t provide them. The hardcoded palette
-above is only the no-Matugen/fallback palette; persisted `Settings.data.accent`
-is used only when Matugen primary color isn’t available.
+Desktop widget layout lives next to it in `desktop-widgets.json`.
 
-## Optional Hyprland blur (not applied)
+### Matugen colours
 
-This shell keeps readable opaque-ish fills. If you want compositor blur, add a
-layer rule for your Hyprland version. Hyprland here uses the Lua `hl` API;
-the fields below are *not* verified against your config — run
-`hyprctl configerrors` after adding them:
+`core/Matugen.qml` watches `${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json`.
+Generate it with a Matugen template that writes these keys: `primary`,
+`secondary`, `surface`, `surfaceContainer`, `surfaceText`, `variantText`,
+`error`, `outline` (all `#rrggbb`). When valid, it drives the palette; otherwise
+the built-in palette and `accent` setting are used. The frame and panel
+backgrounds are subtly mixed toward `primary` (24% / 16%) so they relate to the
+accent while keeping text readable; text roles use the exact generated colors.
 
-```lua
-hl.layer_rule({
-    name = "monarch-shell-blur",
-    match = { namespace = "monarch-shell-surface" },
-    blur = true,
-    ignore_alpha = 0.3,
-})
-```
-Older Hyprland conf builds use `layerrule = blur, monarch-shell-surface` +
-`layerrule = ignorealpha 0.3, monarch-shell-surface`. No-blur fallback: the fills
-already contrast without compositor blur.
+### Glass theme
 
-## Structure
+Translucent dark-navy surfaces with a cyan accent. Each popup runs
+`shaders/liquidglass.frag` (refraction, chromatic fringes, blur, specular rim)
+against a frozen screenshot taken when the first popup starts opening — a live
+capture would include the glass itself and smear. This needs Wayland
+screencopy; without it the translucent fills are used as-is. A Hyprland
+`noscreenshare` layer rule on `monarch-shell-surface` keeps the shell out of
+captures entirely.
 
-```
-shell.qml            entry point; one SurfaceField + FrameReserve per monitor
-theme/               Theme, Motion (tokens; reads Settings)
-animations/          Spring (jelly/soft/snappy/fast), Fade
-shaders/             surface.frag — frame + up to 4 bodies in one SDF shader
-surfaces/            SurfaceField, Surface, FrameReserve
-core/                ShellState (IPC + open/close), Settings
-services/            WallpaperService (wp-picker daemon), SystemService
-                     (Pipewire audio, Wi-Fi, keyboard layout), ThumbnailService
-components/          IconButton, Pill, VolumeSlider, GlassSurface, GlassButton
-modules/             TopBar, SidePanel, QuickPanel, Launcher
+### Optional compositor blur
+
+Layer namespace: `monarch-shell-surface`. Layer-rule syntax depends on your
+Hyprland version; check the Hyprland wiki and run `hyprctl configerrors` after
+editing. Older releases:
+
+```ini
+layerrule = blur, monarch-shell-surface
+layerrule = ignorealpha 0.3, monarch-shell-surface
 ```
 
-## Adding a surface (max four per monitor)
+## Project layout
+
+```
+shell.qml        entry point; one SurfaceField + FrameReserve per monitor
+theme/           Theme, Motion (design tokens; read Settings)
+animations/      Spring, Fade
+shaders/         surface.frag (frame + up to 4 bodies), liquidglass.frag (+ baked .qsb)
+surfaces/        SurfaceField, Surface, FrameReserve
+core/            ShellState (IPC), Settings, Matugen, WidgetRegistry, DesktopWidgetState
+services/        WallpaperService, SystemService, ThumbnailService
+components/      IconButton, Pill, VolumeSlider, Tray, GlassSurface, GlassButton, ...
+modules/         TopBar, SidePanel, QuickPanel, Launcher, desktop widgets + editor
+```
+
+After editing a `*.frag`, run `./build-shaders.sh` (needs `qsb`).
+
+### Adding a surface (max four per monitor)
 
 ```qml
 Surface {
@@ -168,40 +180,29 @@ Surface {
     bodyWidth: 420
     bodyHeight: 300
     centerRatio: 0.75    // position along the edge
-    gap: Theme.gap
-    contentFadeStart: 0.6
     requestedOpen: ShellState.quickOpen
     onActivated: ShellState.toggle("quick")
     Text { text: "Hello"; color: Theme.fg }
 }
 ```
 
-## Dependencies
+### Adding a desktop widget
 
-- Quickshell 0.3.2 + Qt 6.12, Hyprland, qt6-shadertools (`/usr/lib/qt6/bin/qsb`)
-- Fonts: Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font (fallbacks safe)
-- **wp-picker** (CLI `wp-picker --set FILE --monitor NAME`; it selects
-  hyprpaper / mpvpaper / awww per file type; hyprpaper + mpvpaper + ffmpeg
-  present; neither called by anything else while testing)
-- `nmcli` (Wi-Fi), Pipewire (audio), Hyprland (workspaces/keyboard layout),
-  `hyprlock` for `>lock`, status-notifier tray apps
-- `ffmpeg` (video wallpaper thumbnails)
-- Known distro warning: Quickshell built against Qt 6.12.0 vs system Qt
-  6.12.1; harmless for this shell but rebuild the `quickshell` package if you
-  see crashes. Launcher `keywords`, `Rotation`-style X-axis tilt are not used;
-  notifications, lock screen, per-widget registry are out of scope.
+Create `modules/widgets/MyWidget.qml` (root `Item` with `property bool editMode`),
+register it in `modules/widgets/qmldir`, and add an entry to
+`core/WidgetRegistry.qml`.
 
-## Verification reached
+## Known limitations
 
-- **L2/L3:** loads in Quickshell with no warnings/errors from our files; IPC
-  toggles; content; morph; multi-monitor; persisted settings; reserved space
-  checked with `hyprctl monitors -j`. Hover open/close and auto-hide are wired
-  (hover strip, 300 ms close timer, `requestedOpen`/`hoverOpen`); keyboard
-  injection for end-to-end verification was unavailable in this session.
-- **L4:** screenshots reviewed on **eDP-1 1920×1080** and **HDMI-A-1
-  2560×1440** (frame, top, left, quick, launcher, scroller, current-pick
-  centred, border thickness changes). Interaction coverage: open/close via IPC
-  and hover; launcher keyboard handling written; Wi-Fi/audio/keyboard reflect
-  live service state; **not run** exhaustive keyboard injection, blur rules, or
-  monitor hotplug; keybinds above are suggestions, nothing was added to your
-  Hyprland config.
+- The keyboard-layout label shows the configured `input:kb_layout`, not the
+  currently active layout.
+- Max four surfaces per monitor (shader limit).
+- No notifications or lock screen; `>lock` runs `hyprlock`.
+- Quickshell built against a different Qt minor version than the system's may
+  log a warning; rebuild the package if you see crashes.
+- Monitor hotplug and exhaustive keyboard-driven flows have had limited testing.
+  Verified on eDP-1 1920×1080 and HDMI-A-1 2560×1440.
+
+## License
+
+[MIT](LICENSE)

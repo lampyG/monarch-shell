@@ -8,7 +8,9 @@ import Quickshell.Io
 Singleton {
     id: root
     property var files: []
-    property string folder: "/home/loker/Wallpapers"
+    // Defaults to ~/Wallpapers; wp-picker's own state file overrides it.
+    readonly property string home: Quickshell.env("HOME") || ""
+    property string folder: root.home + "/Wallpapers"
 
     function refresh() { scanner.running = false; scanner.running = true }
 
@@ -47,16 +49,23 @@ Singleton {
 
     FileView {
         id: wpState
-        path: Quickshell.env("HOME") + "/.config/wp-picker/state.json"
+        path: root.home + "/.config/wp-picker/state.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onLoaded: {
+            var configured = wpState.adapter.folder
+            if (configured && configured !== root.folder) {
+                root.folder = configured
+                root.refresh()
+            }
+        }
         onLoadFailed: function(error) {
             if (error !== FileViewError.FileNotFound)
                 console.warn("monarch-shell: wp-picker state read failed:", error)
         }
         adapter: JsonAdapter {
-            property string folder: "/home/loker/Wallpapers"
+            property string folder: ""
             property var wallpapers: ({})
         }
     }

@@ -20,7 +20,6 @@ Item {
     property real contentFadeStart: 0.6   // lower = content appears earlier while opening
     property bool requestedOpen: false      // driven by ShellState / parent
     property bool hoverOpen: false         // internal hover reveal
-    property bool showCloseButton: true
     property Item glassBackdrop: null
     readonly property bool open: root.requestedOpen || root.hoverOpen
 
@@ -122,16 +121,6 @@ Item {
             blurRadius: 6
             chroma: 0.08
             tint: Qt.rgba(1, 1, 1, 0.04)
-        }
-
-        IconButton {
-            id: closeButton
-            anchors { top: parent.top; right: parent.right }
-            z: 100
-            visible: root.showCloseButton
-            glyph: "\uf00d"
-            tint: Theme.muted
-            onClicked: root.requestClose()
         }
     }
 

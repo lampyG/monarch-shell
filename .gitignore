@@ -1,0 +1,7 @@
+# Editor / tooling
+.qmlls.ini
+*.swp
+*~
+.DS_Store
+.vscode/
+.idea/

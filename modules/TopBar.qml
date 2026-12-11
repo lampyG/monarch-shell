@@ -99,7 +99,7 @@ Item {
         }
 
         IconButton {
-            glyph: SystemService.wifiOn ? "\uf1eb" : "\uf1eb"
+            glyph: "\uf1eb"
             label: SystemService.wifiOn && SystemService.wifiSsid ? SystemService.wifiSsid : ""
             tint: SystemService.wifiOn ? Theme.fg : Theme.muted
             Layout.alignment: Qt.AlignVCenter
@@ -110,6 +110,15 @@ Item {
             glyph: SystemService.muted ? "\uf026" : "\uf028"
             Layout.alignment: Qt.AlignVCenter
             onClicked: ShellState.show("quick")
+
+            // Scrolling over the volume icon adjusts volume without opening the panel.
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: function(event) {
+                    var step = event.angleDelta.y > 0 ? 0.04 : -0.04
+                    SystemService.setVolume(SystemService.volume + step)
+                }
+            }
         }
 
         IconButton {
@@ -127,17 +136,5 @@ Item {
         text: Qt.formatTime(clock.date, "HH:mm")
         color: Theme.fg
         font { family: Theme.fontMono; pixelSize: Theme.sizeBody }
-    }
-
-    // Wheel over the volume area changes volume without opening the panel.
-    MouseArea {
-        anchors { right: parent.right; rightMargin: 60; top: parent.top; bottom: parent.bottom }
-        width: 60
-        acceptedButtons: Qt.NoButton
-        hoverEnabled: true
-        onWheel: {
-            var step = wheel.angleDelta.y > 0 ? 0.04 : -0.04
-            SystemService.setVolume(SystemService.volume + step)
-        }
     }
 }
