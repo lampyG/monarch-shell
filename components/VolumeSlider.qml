@@ -30,13 +30,16 @@ Item {
         radius: 2
         color: root.accent
     }
-    Rectangle {
+    // The handle is a cookie that turns as you drag.
+    MaterialShape {
         anchors { verticalCenter: parent.verticalCenter }
-        x: root.width * root.shown - 5
-        width: 10
-        height: 10
-        radius: 5
+        x: root.width * root.shown - width / 2
+        width: area.pressed ? 20 : 16
+        height: width
+        shape: area.pressed ? "flower" : "cookie9"
         color: root.accent
+        rotation: root.shown * 360
+        Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     }
     MouseArea {
         id: area

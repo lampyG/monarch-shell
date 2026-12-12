@@ -45,15 +45,20 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             Repeater {
                 model: Hyprland.workspaces
-                delegate: Rectangle {
+                delegate: Item {
+                    id: workspace
                     required property var modelData
+                    readonly property bool current: modelData.id === bar.activeWorkspace
                     visible: modelData.id > 0 && modelData.id <= 9
                     width: 26
-                    height: 24
-                    radius: Theme.radiusS
-                    color: modelData.id === bar.activeWorkspace
-                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
-                        : "transparent"
+                    height: 26
+                    MaterialShape {
+                        anchors.fill: parent
+                        shape: workspace.current ? "cookie9" : "circle"
+                        color: workspace.current
+                            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
+                            : "transparent"
+                    }
                     Text {
                         anchors.centerIn: parent
                         text: bar.numerals[Math.min(8, Math.max(0, modelData.id - 1))]
@@ -121,11 +126,32 @@ Item {
             }
         }
 
-        IconButton {
-            glyph: "\uf11c"
-            tint: Theme.muted
+        // Layout badge: each language gets its own shape so a switch is obvious.
+        Item {
             Layout.alignment: Qt.AlignVCenter
-            onClicked: SystemService.cycleLayout()
+            width: 30
+            height: 30
+            MaterialShape {
+                anchors.fill: parent
+                shape: SystemService.kbCode === "EN" ? "cookie9"
+                    : SystemService.kbCode === "UA" ? "clover"
+                    : SystemService.kbCode === "RU" ? "square"
+                    : "pentagon"
+                color: layoutMouse.containsMouse ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.75)
+            }
+            Text {
+                anchors.centerIn: parent
+                text: SystemService.kbCode
+                color: Theme.bg
+                font { family: Theme.fontUi; pixelSize: 11; weight: Font.Bold }
+            }
+            MouseArea {
+                id: layoutMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: SystemService.cycleLayout()
+            }
         }
     }
 

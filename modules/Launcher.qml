@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.theme
 import qs.core
+import qs.components
 import qs.services
 
 // Centre-bottom launcher. Typing ">" enters command mode:
@@ -109,13 +110,17 @@ Item {
         anchors.margins: Theme.unit * 3
         spacing: Theme.unit * 2
 
-        Rectangle {
+        Item {
             width: parent.width
             height: 42
-            radius: Theme.radiusM
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.6)
-            border.width: 1
-            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+            MaterialShape {
+                anchors.fill: parent
+                stretch: true
+                shape: "rounded"
+                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.6)
+                borderWidth: 1
+                borderColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+            }
             Text {
                 anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
                 text: "\uf002"
@@ -160,12 +165,22 @@ Item {
                 required property var modelData
                 required property int index
 
-                Rectangle {
+                MaterialShape {
                     anchors.fill: parent
-                    radius: Theme.radiusS
+                    stretch: true
+                    shape: "rounded"
                     color: index === list.currentIndex
                         ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
                         : "transparent"
+                }
+                // Tonal tile behind the icon; scalloped on the selected row.
+                MaterialShape {
+                    anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
+                    width: 32
+                    height: 32
+                    shape: index === list.currentIndex ? "cookie9" : "circle"
+                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b,
+                                   index === list.currentIndex ? 0.22 : 0.10)
                 }
                 Item {
                     id: iconBox

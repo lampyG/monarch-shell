@@ -221,6 +221,19 @@ Singleton {
         touch()
     }
 
+    // Background shapes a widget can cycle through (see components/shapes.js).
+    readonly property var shapes: ["rounded", "cookie12", "cookie9", "flower", "sunny", "circle"]
+
+    function shapeFor(id) {
+        var name = setting(id, "shape", "rounded")
+        return shapes.indexOf(name) >= 0 ? name : "rounded"
+    }
+
+    function cycleShape(id: string) {
+        var next = (shapes.indexOf(shapeFor(id)) + 1) % shapes.length
+        setSetting(id, "shape", shapes[next])
+    }
+
     function backgroundVisible(id) {
         return setting(id, "background", true) !== false
     }

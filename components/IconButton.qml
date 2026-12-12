@@ -15,9 +15,14 @@ Item {
     width: label ? labelText.implicitWidth + 44 : 30
     height: 30
 
-    Rectangle {
+    // Round at rest, scalloped when selected, boxy while pressed.
+    MaterialShape {
         anchors.fill: parent
-        radius: Theme.radiusS
+        stretch: root.label !== ""
+        shape: root.label !== "" ? (hover.pressed ? "rounded" : "square")
+            : hover.pressed ? "square"
+            : root.selected ? "cookie9"
+            : hover.containsMouse ? "cookie12" : "circle"
         color: root.selected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
             : hover.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : "transparent"
     }

@@ -23,6 +23,7 @@ Singleton {
         else if (key === "flare") data.flare = clamp(value, 0, 120, 46)
         else if (key === "reduceMotion") data.reduceMotion = !!value
         else if (key === "hideContour") data.hideContour = !!value
+        else if (key === "materialShapes") data.materialShapes = !!value
         else if (key === "shellTransparency" || key === "transparency")
             data.shellTransparency = clamp(value, 0, 1, 0)
         else if (key === "accent") {
@@ -56,6 +57,7 @@ Singleton {
             property real flare: 46
             property bool reduceMotion: false
             property bool hideContour: false
+            property bool materialShapes: true
             property real shellTransparency: 0.0
             property string accent: "#9bb4ff"
             property string theme: "monarch"

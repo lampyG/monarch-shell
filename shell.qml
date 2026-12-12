@@ -1,9 +1,12 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
 import qs.core
 import qs.surfaces
 import qs.theme
 import qs.modules
+import qs.lock as LockUi
 
 // One coherent shell per monitor: a wraparound frame with four surfaces that
 // melt out of it. This file only wires modules together.
@@ -88,5 +91,72 @@ Scope {
             FrameReserve { screenInfo: modelData }
             DesktopWidgetLayer { screenInfo: modelData }
         }
+    }
+
+    // monarch-ls: session lock integrated into the main shell. Visual content
+    // lives under lock/ and is imported as qs.lock to avoid Theme collisions.
+    readonly property string shotDir: Quickshell.env("XDG_RUNTIME_DIR") || ""
+
+    function shotPath(name) { return shotDir + "/monarch-ls-" + name + ".ppm" }
+
+    function lockScreen() {
+        if (sessionLock.locked || capture.running) return
+        var command = ["sh", "-c",
+            'umask 077; dir=$1; shift; for o in "$@"; do '
+            + 'f="$dir/monarch-ls-$o.ppm"; rm -f "$f"; '
+            + 'grim -t ppm -o "$o" "$f" & done; wait',
+            "sh", shotDir]
+        for (var i = 0; i < Quickshell.screens.length; i++)
+            command.push(Quickshell.screens[i].name)
+        capture.command = command
+        giveUp.restart()
+        capture.running = true
+    }
+
+    function engageLock() {
+        giveUp.stop()
+        sessionLock.locked = true
+    }
+
+    function releaseLock() {
+        sessionLock.locked = false
+        Quickshell.execDetached(["sh", "-c",
+            'rm -f "$1"/monarch-ls-*.ppm', "sh", shotDir])
+    }
+
+    Process {
+        id: capture
+        onExited: shell.engageLock()
+    }
+
+    Timer {
+        id: giveUp
+        interval: 1500
+        onTriggered: {
+            capture.running = false
+            shell.engageLock()
+        }
+    }
+
+    WlSessionLock {
+        id: sessionLock
+        locked: false
+
+        WlSessionLockSurface {
+            id: lockSurface
+            color: LockUi.Theme.bg
+
+            LockUi.LockScreen {
+                anchors.fill: parent
+                shot: lockSurface.screen
+                    ? "file://" + shell.shotPath(lockSurface.screen.name) : ""
+                onUnlocked: shell.releaseLock()
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "monarch-ls"
+        function lock() { shell.lockScreen() }
     }
 }

@@ -237,6 +237,16 @@ PanelWindow {
                     onClicked: DesktopWidgetState.toggleBackground(proxy.modelData)
                 }
 
+                // Cycle the background shape (rounded, square, cookie, flower, ...).
+                EditButton {
+                    anchors { top: parent.top; right: parent.right; topMargin: 4; rightMargin: 92 }
+                    glyph: "\uf005"
+                    label: ""
+                    visible: proxy.backgroundVisible
+                    z: 5
+                    onClicked: DesktopWidgetState.cycleShape(proxy.modelData)
+                }
+
                 EditButton {
                     anchors { top: parent.top; right: parent.right; margins: 4 }
                     glyph: "\uf00d"

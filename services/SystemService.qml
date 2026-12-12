@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 
 // All system access lives here: audio, Wi-Fi state and keyboard layout.
@@ -27,10 +28,18 @@ Singleton {
 
     property bool wifiOn: true
     property string wifiSsid: ""
-    property string kbLayout: "US"
+    // Active keymap name as Hyprland reports it, e.g. "English (US)".
+    property string kbLayout: ""
+    readonly property string kbCode: {
+        if (kbLayout === "") return "??"
+        if (kbLayout.startsWith("English")) return "EN"
+        if (kbLayout.startsWith("Ukrainian")) return "UA"
+        if (kbLayout.startsWith("Russian")) return "RU"
+        return kbLayout.substring(0, 2).toUpperCase()
+    }
 
     function toggleWifi() { runner.exec(["nmcli", "radio", "wifi", "toggle"]) }
-    function cycleLayout() { runner.exec(["hyprctl", "switchxkblayout", "current", "next"]) }
+    function cycleLayout() { runner.exec(["hyprctl", "switchxkblayout", "all", "next"]) }
     function exec(command) { runner.exec(command) }
 
     Process {
@@ -48,15 +57,24 @@ Singleton {
 
     Process {
         id: kbProbe
-        command: ["hyprctl", "getoption", "input:kb_layout"]
+        command: ["hyprctl", "devices", "-j"]
         stdout: StdioCollector {
             onStreamFinished: {
-                var lines = text.split("\n")
-                for (var i = 0; i < lines.length; i++) {
-                    if (lines[i].indexOf("str:") === 0)
-                        root.kbLayout = lines[i].slice(4).trim().toUpperCase()
+                try {
+                    var keyboards = JSON.parse(text).keyboards
+                    var main = keyboards.find(function(k) { return k.main }) || keyboards[0]
+                    root.kbLayout = main.active_keymap
+                } catch (e) {
+                    root.kbLayout = ""
                 }
             }
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "activelayout" && !kbProbe.running) kbProbe.running = true
         }
     }
 

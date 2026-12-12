@@ -28,7 +28,7 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "Layout: " + SystemService.kbLayout
+            text: "Layout: " + (SystemService.kbLayout || SystemService.kbCode)
             color: Theme.muted
             font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
         }

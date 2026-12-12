@@ -10,6 +10,8 @@ Singleton {
     readonly property bool glass: Settings.data.theme === "glass"
     readonly property real shellTransparency: Math.max(0, Math.min(1, Settings.data.shellTransparency || 0))
     readonly property real shellOpacity: 1.0 - shellTransparency
+    // Material shapes everywhere; set false in settings for plain rounded rectangles.
+    readonly property bool materialShapes: Settings.data.materialShapes
 
     // Small helper: lean a surface toward the accent without becoming it.
     function tint(base, accentColor, amount) {

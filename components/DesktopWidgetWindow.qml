@@ -23,6 +23,7 @@ PanelWindow {
         return item ? item.widgetId : ""
     }
     readonly property bool backgroundVisible: DesktopWidgetState.backgroundVisible(instanceId)
+    readonly property string backgroundShape: DesktopWidgetState.shapeFor(instanceId)
 
     screen: screenInfo
     anchors { left: true; top: true }
@@ -46,17 +47,19 @@ PanelWindow {
         anchors.fill: parent
     }
 
-    Rectangle {
+    MaterialShape {
         visible: window.backgroundVisible
         anchors.fill: parent
-        radius: Theme.radiusM
+        stretch: true
+        shape: window.backgroundShape
         color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.92)
-        border.width: 1
-        border.color: Theme.borderSubtle
+        borderWidth: 1
+        borderColor: Theme.borderSubtle
     }
 
+    // Specular top edge only makes sense on the rounded-rectangle shape.
     Rectangle {
-        visible: window.backgroundVisible
+        visible: window.backgroundVisible && window.backgroundShape === "rounded"
         anchors {
             top: parent.top
             left: parent.left

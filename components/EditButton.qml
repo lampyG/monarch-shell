@@ -12,14 +12,17 @@ Item {
     width: label ? labelText.implicitWidth + glyphText.width + 24 : glyphText.width + 12
     height: 30
 
-    Rectangle {
+    MaterialShape {
         anchors.fill: parent
-        radius: Theme.radiusS
+        stretch: root.label !== ""
+        shape: root.label !== "" ? (hover.pressed ? "rounded" : "square")
+            : hover.pressed ? "square"
+            : root.selected ? "cookie9" : "circle"
         color: root.selected
             ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
             : hover.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
-        border.width: root.selected ? 1 : 0
-        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
+        borderWidth: root.selected ? 1 : 0
+        borderColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
     }
 
     Text {

@@ -23,6 +23,12 @@ Row {
         readonly property string iconSource: modelData && modelData.icon ? modelData.icon : ""
         property bool iconFailed: false
 
+        MaterialShape {
+            anchors.fill: parent
+            shape: mouse.containsMouse ? "cookie9" : "circle"
+            color: mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+        }
+
         Image {
             id: icon
             anchors { fill: parent; margins: 2 }

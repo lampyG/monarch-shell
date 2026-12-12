@@ -30,6 +30,12 @@ Per monitor:
 - **Desktop widgets** — clock, anime clock, date, media, system; placed with an
   on-screen editor (drag, resize, nudge with arrows, copy, per-widget
   background toggle). Layout persists across restarts.
+- **Material shapes** — buttons, workspace pills, the keyboard-layout badge,
+  launcher rows and icon tiles, tray icons, the volume-slider handle and desktop
+  widget backgrounds are drawn as Material 3 shapes (circle, cookie, flower,
+  sunny, clover, ...) that morph on hover, press and selection. In widget Edit
+  Mode the star button cycles a widget's background shape. Set
+  `"materialShapes": false` in settings to fall back to plain rounded rectangles.
 - **Themes** — `monarch` (Matugen-aware) and `glass` (translucent, with an
   optional refraction shader).
 
@@ -38,6 +44,7 @@ Per monitor:
 - Hyprland and [Quickshell](https://quickshell.org) (developed on 0.3.2 / Qt 6.12)
 - Fonts: Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font (fallbacks are safe)
 - `nmcli` (Wi-Fi), PipeWire (audio), `hyprctl` (layout switching)
+- `grim` (per-monitor screenshots for the lock screen background)
 - Optional: `ffmpeg` (video wallpaper thumbnails), `hyprlock` (`>lock`),
   [`wp-picker`](#dependencies) (wallpaper panel), Matugen (dynamic colours),
   `qsb` from Qt shader tools (only to rebuild shaders)
@@ -89,6 +96,25 @@ bind = SUPER, ESCAPE, exec, qs -c monarch-shell ipc call monarch-shell toggleQui
 exec-once = qs -c monarch-shell
 ```
 
+## Lock screen
+
+The session lock from `monarch-ls` is merged into this shell. It starts
+unlocked; lock it with:
+
+```sh
+qs -c monarch-shell ipc call monarch-ls lock
+```
+
+Suggested Hyprland bind:
+
+```ini
+bind = SUPER, L, exec, qs -c monarch-shell ipc call monarch-ls lock
+```
+
+It screenshots every monitor with `grim`, locks the Wayland session, and blurs
+each screen's own capture. PAM auth uses `pam/password.conf`; successful unlock
+releases all lock surfaces and deletes the temporary images.
+
 ## Settings
 
 Stored in `Quickshell.statePath("monarch-shell/settings.json")` (usually
@@ -105,6 +131,7 @@ the quick panel, or by hand — changes are picked up live.
   "shellTransparency": 0.0,
   "reduceMotion": false,
   "hideContour": false,
+  "materialShapes": true,
   "theme": "monarch",
   "schemaVersion": 1
 }
@@ -120,6 +147,7 @@ the quick panel, or by hand — changes are picked up live.
 | `shellTransparency` | 0 = opaque, 1 = fully transparent shell backgrounds. Text, accent contour and widgets are preserved. |
 | `reduceMotion` | Disable springs and fades. |
 | `hideContour` | Hide the inner accent contour even with no popup open (it always hides while a popup is open). |
+| `materialShapes` | Draw UI elements as morphing Material shapes; `false` uses plain rounded rectangles. |
 | `theme` | `monarch` (default) or `glass`. |
 
 Desktop widget layout lives next to it in `desktop-widgets.json`.
@@ -165,8 +193,10 @@ shaders/         surface.frag (frame + up to 4 bodies), liquidglass.frag (+ bake
 surfaces/        SurfaceField, Surface, FrameReserve
 core/            ShellState (IPC), Settings, Matugen, WidgetRegistry, DesktopWidgetState
 services/        WallpaperService, SystemService, ThumbnailService
-components/      IconButton, Pill, VolumeSlider, Tray, GlassSurface, GlassButton, ...
+components/      IconButton, Pill, VolumeSlider, Tray, MaterialShape (+ shapes.js), GlassSurface, GlassButton, ...
 modules/         TopBar, SidePanel, QuickPanel, Launcher, desktop widgets + editor
+lock/            LockScreen, PowerButton, LangWidget, Theme (qs.lock)
+pam/             password.conf for the integrated session lock
 ```
 
 After editing a `*.frag`, run `./build-shaders.sh` (needs `qsb`).
@@ -194,8 +224,6 @@ register it in `modules/widgets/qmldir`, and add an entry to
 
 ## Known limitations
 
-- The keyboard-layout label shows the configured `input:kb_layout`, not the
-  currently active layout.
 - Max four surfaces per monitor (shader limit).
 - No notifications or lock screen; `>lock` runs `hyprlock`.
 - Quickshell built against a different Qt minor version than the system's may
