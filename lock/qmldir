@@ -1,0 +1,5 @@
+module qs.lock
+singleton Theme 1.0 Theme.qml
+LockScreen 1.0 LockScreen.qml
+PowerButton 1.0 PowerButton.qml
+LangWidget 1.0 LangWidget.qml
