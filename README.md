@@ -229,7 +229,7 @@ register it in `modules/widgets/qmldir`, and add an entry to
 - A Quickshell built against a different Qt minor version than the system may
   log a warning; rebuild the package if you see crashes.
 - Monitor hotplug and keyboard-only flows have had limited testing. Verified on
-  eDP-1 1920×1080 and HDMI-A-1 2560×1440.
+  a 1080p laptop panel and a 1440p external monitor.
 
 ## License
 
