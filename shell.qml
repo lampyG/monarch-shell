@@ -88,6 +88,9 @@ Scope {
                 ]
             }
 
+            // Standalone settings app; a separate window, not a fourth surface.
+            SettingsWindow { targetScreen: modelData }
+
             FrameReserve { screenInfo: modelData }
             DesktopWidgetLayer { screenInfo: modelData }
         }

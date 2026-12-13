@@ -2,6 +2,7 @@ module qs.modules
 TopBar 1.0 TopBar.qml
 SidePanel 1.0 SidePanel.qml
 QuickPanel 1.0 QuickPanel.qml
+SettingsWindow 1.0 SettingsWindow.qml
 Launcher 1.0 Launcher.qml
 DesktopWidgetLayer 1.0 DesktopWidgetLayer.qml
 DesktopWidgetEditor 1.0 DesktopWidgetEditor.qml

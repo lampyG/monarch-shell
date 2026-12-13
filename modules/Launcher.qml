@@ -19,7 +19,7 @@ Item {
 
     Component.onCompleted: {
         commands.append({ title: "wallpaper", subtitle: "Open the wallpaper chooser", id: "wallpaper", glyph: "\uf03e" })
-        commands.append({ title: "settings", subtitle: "Frame and quick settings", id: "settings", glyph: "\uf013" })
+        commands.append({ title: "settings", subtitle: "Shell preferences", id: "settings", glyph: "\uf013" })
         commands.append({ title: "media", subtitle: "Playback controls", id: "media", glyph: "\uf04b" })
         commands.append({ title: "reload", subtitle: "Reload this shell", id: "reload", glyph: "\uf021" })
         commands.append({ title: "lock", subtitle: "Lock the session", id: "lock", glyph: "\uf023" })
@@ -83,7 +83,9 @@ Item {
             r.entry.execute()
         } else if (r.id === "wallpaper") {
             ShellState.show("side")
-        } else if (r.id === "settings" || r.id === "media") {
+        } else if (r.id === "settings") {
+            ShellState.show("settings")
+        } else if (r.id === "media") {
             ShellState.show("quick")
         } else if (r.id === "reload") {
             Quickshell.reload(false)

@@ -6,8 +6,9 @@ import qs.components
 import qs.core
 import qs.services
 
-// Bottom surface at 75% of the screen: quick settings, audio, media and the
-// frame controls the user asked to be configurable.
+// Bottom surface: one-tap access to the things you change all the time —
+// Wi-Fi, Bluetooth, sound, media and the shell switches. Deeper configuration
+// lives in the standalone Settings window.
 Item {
     id: quick
     anchors.fill: parent
@@ -19,19 +20,14 @@ Item {
         anchors.margins: Theme.unit * 2
         spacing: Theme.unit
 
-        Text {
-            text: "QUICK SETTINGS"
-            color: Theme.accent
-            font { family: Theme.fontUi; pixelSize: Theme.sizeHeading }
-            Layout.bottomMargin: Theme.unit
-        }
-
+        // Connectivity.
         RowLayout {
             spacing: Theme.unit * 2
             IconButton {
                 glyph: "\uf1eb"
                 label: SystemService.wifiOn ? "Wi-Fi" : "Wi-Fi off"
                 tint: SystemService.wifiOn ? Theme.fg : Theme.muted
+                selected: SystemService.wifiOn
                 onClicked: SystemService.toggleWifi()
             }
             Text {
@@ -46,7 +42,25 @@ Item {
         RowLayout {
             spacing: Theme.unit * 2
             IconButton {
+                glyph: "\uf23a"
+                label: SystemService.bluetoothOn ? "Bluetooth" : "Bluetooth off"
+                tint: SystemService.bluetoothOn ? Theme.fg : Theme.muted
+                selected: SystemService.bluetoothOn
+                onClicked: SystemService.toggleBluetooth()
+            }
+            Text {
+                text: SystemService.bluetoothOn ? "on" : "off"
+                color: Theme.muted
+                Layout.fillWidth: true
+                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+            }
+        }
+
+        RowLayout {
+            spacing: Theme.unit * 2
+            IconButton {
                 glyph: SystemService.muted ? "\uf026" : "\uf028"
+                tint: SystemService.muted ? Theme.muted : Theme.fg
                 onClicked: SystemService.toggleMute()
             }
             VolumeSlider {
@@ -103,71 +117,7 @@ Item {
             color: Theme.borderSubtle
         }
 
-        Text {
-            text: "FRAME"
-            color: Theme.muted
-            font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
-        }
-        RowLayout {
-            spacing: Theme.unit * 2
-            Text {
-                text: "thickness"
-                color: Theme.muted
-                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                Layout.preferredWidth: 66
-            }
-            VolumeSlider {
-                Layout.fillWidth: true
-                value: (Settings.data.frameThickness - 4) / 36
-                onMoved: function(v) { Settings.set("frameThickness", 4 + v * 36) }
-            }
-            Text {
-                text: Math.round(Settings.data.frameThickness) + "px"
-                color: Theme.fg
-                font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
-                Layout.preferredWidth: 36
-            }
-        }
-        RowLayout {
-            spacing: Theme.unit * 2
-            Text {
-                text: "rounding"
-                color: Theme.muted
-                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                Layout.preferredWidth: 66
-            }
-            VolumeSlider {
-                Layout.fillWidth: true
-                value: Settings.data.frameRounding / 120
-                onMoved: function(v) { Settings.set("frameRounding", v * 120) }
-            }
-            Text {
-                text: Math.round(Settings.data.frameRounding) + "px"
-                color: Theme.fg
-                font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
-                Layout.preferredWidth: 36
-            }
-        }
-        RowLayout {
-            spacing: Theme.unit * 2
-            Text {
-                text: "transparency"
-                color: Theme.muted
-                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                Layout.preferredWidth: 76
-            }
-            VolumeSlider {
-                Layout.fillWidth: true
-                value: Settings.data.shellTransparency || 0
-                onMoved: function(v) { Settings.set("shellTransparency", v) }
-            }
-            Text {
-                text: Math.round((Settings.data.shellTransparency || 0) * 100) + "%"
-                color: Theme.fg
-                font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
-                Layout.preferredWidth: 36
-            }
-        }
+        // Shell switches.
         GridLayout {
             Layout.fillWidth: true
             columns: 2
@@ -208,6 +158,14 @@ Item {
                 selected: Settings.data.reduceMotion
                 tint: Theme.muted
                 onClicked: Settings.set("reduceMotion", !Settings.data.reduceMotion)
+            }
+            IconButton {
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                glyph: "\uf013"
+                label: "open settings"
+                tint: Theme.muted
+                onClicked: ShellState.show("settings")
             }
         }
     }

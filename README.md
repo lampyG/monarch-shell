@@ -1,78 +1,60 @@
 # monarch-shell
 
-A liquid-surface desktop shell for [Quickshell](https://quickshell.org) on
-Hyprland. A rounded frame wraps each screen, and four panels melt out of it and
-snap free, all drawn by a single SDF shader.
+A Quickshell setup for Hyprland. Each screen gets a thin frame around the edges
+with up to four panels that pop out of it: top bar, wallpaper picker, quick
+access and launcher. There is also a separate Settings window and an integrated
+session lock.
 
-**Art direction — "Monarch Frame."** Calm, precise late night. Fallback palette:
-deep-ink `#0b0e17`, surface `#151b2c`, text `#e8eaf2`, muted `#9299b4`, iris
-accent `#9bb4ff`. Adwaita Sans for UI, JetBrains Mono for data, Nerd Font
-icons. 8–34 px radii, short springs (jelly / soft / snappy / fast). Honors
-`reduceMotion`.
+## What's included
 
-## Features
-
-Per monitor:
-
-- **Frame** — inverted rounded rectangle around the screen. Thickness and
-  rounding are adjustable; the middle is click-through; four invisible strips
-  reserve the frame width so windows never cover it.
-- **Top bar** (auto-hide, hover or IPC) — launcher button, Hyprland workspaces
-  (一..九), window title, clock, status-notifier tray, Wi-Fi, volume (scroll the
-  icon to change it), keyboard layout.
-- **Left panel** — infinite 3D wallpaper scroller for
-  [`wp-picker`](#dependencies); one scroll tick = one wallpaper, click applies
-  it to this monitor. Video wallpapers get lazily extracted thumbnails.
-- **Bottom right (75%)** — quick settings: Wi-Fi, volume, MPRIS media, frame
-  thickness / rounding / transparency, theme, contour, reduced motion.
-- **Bottom centre (50%)** — launcher: app search (name prefix first); type `>` for
-  commands (`>wallpaper`, `>settings`, `>media`, `>reload`, `>lock`).
-- **Desktop widgets** — clock, anime clock, date, media, system; placed with an
-  on-screen editor (drag, resize, nudge with arrows, copy, per-widget
-  background toggle). Layout persists across restarts.
-- **Material shapes** — buttons, workspace pills, the keyboard-layout badge,
-  launcher rows and icon tiles, tray icons, the volume-slider handle and desktop
-  widget backgrounds are drawn as Material 3 shapes (circle, cookie, flower,
-  sunny, clover, ...) that morph on hover, press and selection. In widget Edit
-  Mode the star button cycles a widget's background shape. Set
-  `"materialShapes": false` in settings to fall back to plain rounded rectangles.
-- **Themes** — `monarch` (Matugen-aware) and `glass` (translucent, with an
-  optional refraction shader).
+- Frame: a rounded border around the screen. Thickness and corner rounding are
+  adjustable. The middle is click-through and four strips reserve space so
+  windows don't cover it.
+- Top bar: launcher button, Hyprland workspaces (一..九), window title, clock,
+  tray, Wi-Fi, volume (scroll the icon to change it) and keyboard layout. It
+  auto-hides; hover or call it over IPC.
+- Wallpaper panel (left): scroll through wallpapers from `wp-picker`, click one
+  to apply it to that monitor. Video wallpapers get thumbnails via ffmpeg.
+- Quick access (bottom right): Wi-Fi, Bluetooth, volume, media controls, the
+  shell switches and a button that opens Settings.
+- Settings: a standalone window with Appearance, Frame, Desktop and
+  Connectivity sections. Open it from the quick panel, `>settings` in the
+  launcher, or IPC. Only the card takes input, so the rest of the desktop stays
+  clickable. `Esc` or the close button dismisses it.
+- Launcher (bottom centre): app search, plus `>` commands — `>wallpaper`,
+  `>settings`, `>media`, `>reload`, `>lock`.
+- Desktop widgets: clock, anime clock, date, media and system, placed with an
+  on-screen editor. Layout survives restarts.
+- Themes: `monarch` (uses Matugen colours when available) and `glass`
+  (translucent, with a refraction shader).
 
 ## Requirements
 
-- Hyprland and [Quickshell](https://quickshell.org) (developed on 0.3.2 / Qt 6.12)
-- Fonts: Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font (fallbacks are safe)
-- `nmcli` (Wi-Fi), PipeWire (audio), `hyprctl` (layout switching)
-- `grim` (per-monitor screenshots for the lock screen background)
+- Hyprland and Quickshell (developed on 0.3.2 / Qt 6.12)
+- Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font; fallbacks are fine
+- `nmcli` (Wi-Fi), BlueZ (Bluetooth), PipeWire (audio), `hyprctl` (layout switching)
+- `grim` for lock screen backgrounds
 - Optional: `ffmpeg` (video wallpaper thumbnails), `hyprlock` (`>lock`),
-  [`wp-picker`](#dependencies) (wallpaper panel), Matugen (dynamic colours),
-  `qsb` from Qt shader tools (only to rebuild shaders)
+  `wp-picker` (wallpaper panel), Matugen (dynamic colours), `qsb` (rebuild shaders)
 
-### Dependencies
-
-The wallpaper panel shells out to `wp-picker --set FILE --monitor NAME` and reads
-`~/.config/wp-picker/state.json`. Wallpapers are scanned from the `folder` in
-that file, defaulting to `~/Wallpapers`. Without `wp-picker` the rest of the
-shell works; the wallpaper panel just can't apply anything.
+The wallpaper panel calls `wp-picker --set FILE --monitor NAME` and reads
+`~/.config/wp-picker/state.json`. It scans the `folder` from that file, defaulting
+to `~/Wallpapers`. Without `wp-picker` the rest of the shell works, but the
+wallpaper panel can't apply anything.
 
 ## Install and run
 
 ```bash
 git clone https://github.com/lampyG/monarch-shell ~/.config/quickshell/monarch-shell
-qs -c monarch-shell            # launch; QML hot-reloads on save
+qs -c monarch-shell
 ```
 
-Or run from anywhere with `qs -p /path/to/monarch-shell`. IPC calls must use
-the same `-c` / `-p` argument as the running instance.
+QML hot-reloads on save. You can also run from any path with
+`qs -p /path/to/monarch-shell`; IPC calls need the same `-c` or `-p` argument as
+the running instance.
 
-Stop only this instance (don't use `qs kill` if other shells are running — it
-stops every instance):
-
-```bash
-qs list --all                  # find the PID for monarch-shell/shell.qml
-kill <pid>
-```
+To stop only this instance, find its PID with `qs list --all` and kill it.
+Avoid `qs kill` if you have other shells running — it stops all of them.
 
 ## Keybinds (IPC)
 
@@ -81,45 +63,48 @@ qs -c monarch-shell ipc call monarch-shell toggleTop
 qs -c monarch-shell ipc call monarch-shell toggleSide
 qs -c monarch-shell ipc call monarch-shell toggleQuick
 qs -c monarch-shell ipc call monarch-shell toggleLauncher
+qs -c monarch-shell ipc call monarch-shell toggleSettings
+qs -c monarch-shell ipc call monarch-shell showSettings
+qs -c monarch-shell ipc call monarch-shell hideSettings
 qs -c monarch-shell ipc call monarch-shell closeAll
 qs -c monarch-shell ipc call wallpapers refresh
 qs -c monarch-shell ipc call widget-editor toggle   # also: enter save cancel reset
 qs -c monarch-shell ipc call widget-editor add clock
 ```
 
-`hyprland.conf` example:
+Example for `hyprland.conf`:
 
 ```ini
-bind = SUPER, SPACE, exec, qs -c monarch-shell ipc call monarch-shell toggleLauncher
-bind = SUPER, W,     exec, qs -c monarch-shell ipc call monarch-shell toggleSide
+bind = SUPER, SPACE,  exec, qs -c monarch-shell ipc call monarch-shell toggleLauncher
+bind = SUPER, W,      exec, qs -c monarch-shell ipc call monarch-shell toggleSide
 bind = SUPER, ESCAPE, exec, qs -c monarch-shell ipc call monarch-shell toggleQuick
+bind = SUPER, COMMA,  exec, qs -c monarch-shell ipc call monarch-shell toggleSettings
 exec-once = qs -c monarch-shell
 ```
 
 ## Lock screen
 
-The session lock from `monarch-ls` is merged into this shell. It starts
-unlocked; lock it with:
+The `monarch-ls` session lock is built into the shell. It starts unlocked:
 
 ```sh
 qs -c monarch-shell ipc call monarch-ls lock
 ```
 
-Suggested Hyprland bind:
+Suggested bind:
 
 ```ini
 bind = SUPER, L, exec, qs -c monarch-shell ipc call monarch-ls lock
 ```
 
-It screenshots every monitor with `grim`, locks the Wayland session, and blurs
-each screen's own capture. PAM auth uses `pam/password.conf`; successful unlock
-releases all lock surfaces and deletes the temporary images.
+It screenshots each monitor with `grim`, locks the Wayland session and blurs
+each screen's own capture. Auth uses `pam/password.conf`. Unlocking removes the
+lock surfaces and the temporary images.
 
 ## Settings
 
-Stored in `Quickshell.statePath("monarch-shell/settings.json")` (usually
-`~/.local/state/quickshell/by-shell/<id>/monarch-shell/settings.json`). Edit via
-the quick panel, or by hand — changes are picked up live.
+Settings live in `Quickshell.statePath("monarch-shell/settings.json")`, usually
+`~/.local/state/quickshell/by-shell/<id>/monarch-shell/settings.json`. Use the
+Settings app or edit the file directly; changes are picked up live.
 
 ```json
 {
@@ -144,39 +129,38 @@ the quick panel, or by hand — changes are picked up live.
 | `gap` | Resting distance of floating panels from the frame, 0–120. |
 | `flare` | Strength of the melt-out neck, 0–120. |
 | `accent` | Fallback accent (`#rrggbb`) when Matugen colours are unavailable. |
-| `shellTransparency` | 0 = opaque, 1 = fully transparent shell backgrounds. Text, accent contour and widgets are preserved. |
+| `shellTransparency` | 0 = opaque, 1 = fully transparent shell backgrounds. Text, contour and widgets stay visible. |
 | `reduceMotion` | Disable springs and fades. |
-| `hideContour` | Hide the inner accent contour even with no popup open (it always hides while a popup is open). |
-| `materialShapes` | Draw UI elements as morphing Material shapes; `false` uses plain rounded rectangles. |
+| `hideContour` | Hide the inner accent line at rest. It always hides while a popup is open. |
+| `materialShapes` | Morphing Material shapes; `false` uses plain rounded rectangles. |
 | `theme` | `monarch` (default) or `glass`. |
 
-Desktop widget layout lives next to it in `desktop-widgets.json`.
+Desktop widget layout is stored next to it in `desktop-widgets.json`.
 
 ### Matugen colours
 
-`core/Matugen.qml` watches `${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json`.
-Generate it with a Matugen template that writes these keys: `primary`,
-`secondary`, `surface`, `surfaceContainer`, `surfaceText`, `variantText`,
-`error`, `outline` (all `#rrggbb`). When valid, it drives the palette; otherwise
-the built-in palette and `accent` setting are used. The frame and panel
-backgrounds are subtly mixed toward `primary` (24% / 16%) so they relate to the
-accent while keeping text readable; text roles use the exact generated colors.
+`core/Matugen.qml` watches
+`${XDG_CACHE_HOME:-~/.cache}/quickshell/matugen-colors.json`. A Matugen template
+needs to write `primary`, `secondary`, `surface`, `surfaceContainer`,
+`surfaceText`, `variantText`, `error` and `outline` as `#rrggbb`. When the file is
+valid it drives the palette; otherwise the built-in palette and `accent` are
+used. Frame and panel backgrounds are mixed toward `primary` (24% / 16%) while
+text uses the generated colours as-is.
 
 ### Glass theme
 
-Translucent dark-navy surfaces with a cyan accent. Each popup runs
-`shaders/liquidglass.frag` (refraction, chromatic fringes, blur, specular rim)
-against a frozen screenshot taken when the first popup starts opening — a live
-capture would include the glass itself and smear. This needs Wayland
+Translucent dark surfaces with a cyan accent. Each popup runs
+`shaders/liquidglass.frag` against a screenshot taken when the popup starts
+opening — a live capture would include the glass itself. This needs Wayland
 screencopy; without it the translucent fills are used as-is. A Hyprland
 `noscreenshare` layer rule on `monarch-shell-surface` keeps the shell out of
-captures entirely.
+captures.
 
-### Optional compositor blur
+### Compositor blur (optional)
 
-Layer namespace: `monarch-shell-surface`. Layer-rule syntax depends on your
-Hyprland version; check the Hyprland wiki and run `hyprctl configerrors` after
-editing. Older releases:
+Layer namespace: `monarch-shell-surface`. Syntax depends on your Hyprland
+version; check the wiki and run `hyprctl configerrors` after editing. Older
+releases:
 
 ```ini
 layerrule = blur, monarch-shell-surface
@@ -189,14 +173,14 @@ layerrule = ignorealpha 0.3, monarch-shell-surface
 shell.qml        entry point; one SurfaceField + FrameReserve per monitor
 theme/           Theme, Motion (design tokens; read Settings)
 animations/      Spring, Fade
-shaders/         surface.frag (frame + up to 4 bodies), liquidglass.frag (+ baked .qsb)
+shaders/         surface.frag (frame + up to 4 bodies), liquidglass.frag (+ .qsb)
 surfaces/        SurfaceField, Surface, FrameReserve
 core/            ShellState (IPC), Settings, Matugen, WidgetRegistry, DesktopWidgetState
 services/        WallpaperService, SystemService, ThumbnailService
-components/      IconButton, Pill, VolumeSlider, Tray, MaterialShape (+ shapes.js), GlassSurface, GlassButton, ...
-modules/         TopBar, SidePanel, QuickPanel, Launcher, desktop widgets + editor
+components/      IconButton, Pill, VolumeSlider, SettingsToggle, SettingsSlider, Tray, MaterialShape (+ shapes.js), GlassSurface, GlassButton
+modules/         TopBar, SidePanel, QuickPanel, SettingsWindow, Launcher, desktop widgets + editor
 lock/            LockScreen, PowerButton, LangWidget, Theme (qs.lock)
-pam/             password.conf for the integrated session lock
+pam/             password.conf for the session lock
 ```
 
 After editing a `*.frag`, run `./build-shaders.sh` (needs `qsb`).
@@ -225,11 +209,12 @@ register it in `modules/widgets/qmldir`, and add an entry to
 ## Known limitations
 
 - Max four surfaces per monitor (shader limit).
-- No notifications or lock screen; `>lock` runs `hyprlock`.
-- Quickshell built against a different Qt minor version than the system's may
+- No notification center. `>lock` runs `hyprlock`; the integrated session lock
+  is a separate IPC call (`monarch-ls lock`).
+- A Quickshell built against a different Qt minor version than the system may
   log a warning; rebuild the package if you see crashes.
-- Monitor hotplug and exhaustive keyboard-driven flows have had limited testing.
-  Verified on eDP-1 1920×1080 and HDMI-A-1 2560×1440.
+- Monitor hotplug and keyboard-only flows have had limited testing. Verified on
+  eDP-1 1920×1080 and HDMI-A-1 2560×1440.
 
 ## License
 

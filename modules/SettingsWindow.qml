@@ -1,0 +1,397 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import qs.theme
+import qs.components
+import qs.core
+import qs.services
+
+// Standalone Settings app. A focused card floats in the centre of the
+// monitor that has keyboard focus; only the card belongs to the input region,
+// so the rest of the desktop stays clickable while the app is open.
+PanelWindow {
+    id: win
+    required property var targetScreen
+
+    screen: win.targetScreen
+    visible: ShellState.settingsOpen
+        && (!Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === win.targetScreen.name)
+    color: "transparent"
+
+    WlrLayershell.namespace: "monarch-shell-settings"
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.keyboardFocus: win.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    aboveWindows: true
+    focusable: true
+
+    anchors { left: true; right: true; top: true; bottom: true }
+    mask: Region { item: card }
+
+    property int section: 0
+
+    FocusScope {
+        id: card
+        anchors.centerIn: parent
+        width: 760
+        height: Math.min(620, win.height - 96)
+        z: 1
+        focus: win.visible
+        Keys.onEscapePressed: ShellState.hide("settings")
+
+        Component.onCompleted: if (win.visible) card.forceActiveFocus()
+
+        Connections {
+            target: win
+            function onVisibleChanged() { if (win.visible) card.forceActiveFocus() }
+        }
+
+        MaterialShape {
+            anchors.fill: parent
+            stretch: true
+            shape: "rounded"
+            cornerRadius: Theme.radiusL + 4
+            color: Theme.bodyFill
+            borderColor: Theme.borderSubtle
+            borderWidth: 1
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: Theme.unit * 3
+            spacing: Theme.unit * 4
+
+            // Sections.
+            ColumnLayout {
+                Layout.preferredWidth: 150
+                Layout.fillHeight: true
+                spacing: Theme.unit
+
+                Text {
+                    text: "SETTINGS"
+                    color: Theme.accent
+                    font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 2 }
+                    Layout.bottomMargin: Theme.unit * 2
+                }
+
+                Repeater {
+                    model: ["Appearance", "Frame", "Desktop", "Connectivity"]
+                    delegate: Item {
+                        id: sectionButton
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 36
+                        required property int index
+                        required property string modelData
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.radiusS
+                            color: sectionButton.index === win.section
+                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
+                                : "transparent"
+                            Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : 140 } }
+                        }
+                        Text {
+                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            text: sectionButton.modelData
+                            color: sectionButton.index === win.section ? Theme.accent : Theme.muted
+                            font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.section = sectionButton.index
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+
+                Text {
+                    text: "monarch-shell"
+                    color: Theme.muted
+                    font { family: Theme.fontMono; pixelSize: 10 }
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 1
+                Layout.fillHeight: true
+                color: Theme.borderSubtle
+            }
+
+            StackLayout {
+                id: pages
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                currentIndex: win.section
+
+                // Appearance ------------------------------------------------
+                ColumnLayout {
+                    spacing: Theme.unit
+
+                    Text {
+                        text: "THEME"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.bottomMargin: Theme.unit
+                    }
+                    RowLayout {
+                        spacing: Theme.unit * 2
+                        Layout.bottomMargin: Theme.unit
+                        IconButton {
+                            glyph: "\uf1fc"
+                            label: "Monarch"
+                            tint: Theme.fg
+                            selected: !Theme.glass
+                            onClicked: Settings.set("theme", "monarch")
+                        }
+                        IconButton {
+                            glyph: "\uf0c8"
+                            label: "Glass"
+                            tint: Theme.fg
+                            selected: Theme.glass
+                            onClicked: Settings.set("theme", "glass")
+                        }
+                    }
+
+                    Text {
+                        text: "ACCENT"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.topMargin: Theme.unit
+                        Layout.bottomMargin: Theme.unit
+                    }
+                    RowLayout {
+                        spacing: Theme.unit * 2
+                        Layout.bottomMargin: Theme.unit
+                        Repeater {
+                            model: [
+                                { color: "#9bb4ff" },
+                                { color: "#38bdf8" },
+                                { color: "#facc15" },
+                                { color: "#ff6b7a" },
+                                { color: "#7ee0a2" },
+                                { color: "#c084fc" }
+                            ]
+                            delegate: Item {
+                                width: 30
+                                height: 30
+                                required property var modelData
+                                MaterialShape {
+                                    anchors.fill: parent
+                                    shape: "circle"
+                                    color: modelData.color
+                                    borderWidth: modelData.color === Settings.data.accent ? 2 : 0
+                                    borderColor: Theme.fg
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Settings.set("accent", modelData.color)
+                                }
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                    }
+                    Text {
+                        text: "Accent is used when Matugen colours are unavailable."
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+                        Layout.bottomMargin: Theme.unit * 2
+                    }
+
+                    Text {
+                        text: "SURFACE & MOTION"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.topMargin: Theme.unit
+                        Layout.bottomMargin: Theme.unit
+                    }
+                    SettingsSlider {
+                        label: "Transparency"
+                        value: Settings.data.shellTransparency || 0
+                        from: 0
+                        to: 1
+                        percent: true
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("shellTransparency", v) }
+                    }
+                    SettingsToggle {
+                        label: "Reduce motion"
+                        detail: "Disable springs and fades"
+                        checked: Settings.data.reduceMotion
+                        Layout.fillWidth: true
+                        onToggled: Settings.set("reduceMotion", !Settings.data.reduceMotion)
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+
+                // Frame ------------------------------------------------------
+                ColumnLayout {
+                    spacing: Theme.unit
+
+                    Text {
+                        text: "FRAME GEOMETRY"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.bottomMargin: Theme.unit
+                    }
+                    SettingsSlider {
+                        label: "Thickness"
+                        value: Settings.data.frameThickness
+                        from: 4
+                        to: 40
+                        suffix: "px"
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("frameThickness", v) }
+                    }
+                    SettingsSlider {
+                        label: "Corner rounding"
+                        value: Settings.data.frameRounding
+                        from: 0
+                        to: 120
+                        suffix: "px"
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("frameRounding", v) }
+                    }
+                    SettingsSlider {
+                        label: "Panel gap"
+                        value: Settings.data.gap
+                        from: 0
+                        to: 120
+                        suffix: "px"
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("gap", v) }
+                    }
+                    SettingsSlider {
+                        label: "Melt flare"
+                        value: Settings.data.flare
+                        from: 0
+                        to: 120
+                        suffix: "px"
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("flare", v) }
+                    }
+                    Text {
+                        text: "Changes apply to every monitor immediately."
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+                        Layout.topMargin: Theme.unit
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+
+                // Desktop ----------------------------------------------------
+                ColumnLayout {
+                    spacing: Theme.unit
+
+                    Text {
+                        text: "DESKTOP"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.bottomMargin: Theme.unit
+                    }
+                    SettingsToggle {
+                        label: "Material shapes"
+                        detail: "Morphing shapes instead of plain rectangles"
+                        checked: Settings.data.materialShapes
+                        Layout.fillWidth: true
+                        onToggled: Settings.set("materialShapes", !Settings.data.materialShapes)
+                    }
+                    SettingsToggle {
+                        label: "Hide contour"
+                        detail: "Keep the inner accent line hidden at rest"
+                        checked: Settings.data.hideContour
+                        Layout.fillWidth: true
+                        onToggled: Settings.set("hideContour", !Settings.data.hideContour)
+                    }
+                    IconButton {
+                        glyph: DesktopWidgetState.editMode ? "\uf00c" : "\uf0c8"
+                        label: "edit desktop widgets"
+                        tint: Theme.fg
+                        selected: DesktopWidgetState.editMode
+                        Layout.fillWidth: true
+                        Layout.topMargin: Theme.unit * 2
+                        onClicked: {
+                            ShellState.closeAll()
+                            DesktopWidgetState.toggleEdit()
+                        }
+                    }
+                    IconButton {
+                        glyph: "\uf03e"
+                        label: "open wallpaper chooser"
+                        tint: Theme.fg
+                        Layout.fillWidth: true
+                        onClicked: ShellState.show("side")
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+
+                // Connectivity ----------------------------------------------
+                ColumnLayout {
+                    spacing: Theme.unit
+
+                    Text {
+                        text: "CONNECTIVITY & AUDIO"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.bottomMargin: Theme.unit
+                    }
+                    SettingsToggle {
+                        label: "Wi-Fi"
+                        detail: SystemService.wifiOn
+                            ? (SystemService.wifiSsid || "connected") : "disabled"
+                        checked: SystemService.wifiOn
+                        Layout.fillWidth: true
+                        onToggled: SystemService.toggleWifi()
+                    }
+                    SettingsToggle {
+                        label: "Bluetooth"
+                        detail: SystemService.btAdapter
+                            ? (SystemService.bluetoothOn ? "on" : "off") : "no adapter found"
+                        checked: SystemService.bluetoothOn
+                        enabled: SystemService.btAdapter !== null
+                        Layout.fillWidth: true
+                        onToggled: SystemService.toggleBluetooth()
+                    }
+                    SettingsToggle {
+                        label: "Sound"
+                        detail: SystemService.muted
+                            ? "muted" : Math.round(SystemService.volume * 100) + "%"
+                        checked: !SystemService.muted
+                        Layout.fillWidth: true
+                        onToggled: SystemService.toggleMute()
+                    }
+                    SettingsSlider {
+                        label: "Volume"
+                        value: SystemService.volume
+                        from: 0
+                        to: 1
+                        percent: true
+                        Layout.fillWidth: true
+                        onMoved: function(v) { SystemService.setVolume(v) }
+                    }
+                    IconButton {
+                        glyph: "\uf11c"
+                        label: "keyboard: " + SystemService.kbCode
+                        tint: Theme.fg
+                        Layout.fillWidth: true
+                        Layout.topMargin: Theme.unit * 2
+                        onClicked: SystemService.cycleLayout()
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+            }
+        }
+
+        IconButton {
+            anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 8 }
+            glyph: "\uf00d"
+            tint: Theme.muted
+            onClicked: ShellState.hide("settings")
+        }
+    }
+}

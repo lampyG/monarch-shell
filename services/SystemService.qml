@@ -4,8 +4,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
+import Quickshell.Bluetooth
 
-// All system access lives here: audio, Wi-Fi state and keyboard layout.
+// All system access lives here: audio, Wi-Fi, Bluetooth and keyboard layout.
 // Widgets only read properties and call functions.
 Singleton {
     id: root
@@ -39,6 +40,15 @@ Singleton {
     }
 
     function toggleWifi() { runner.exec(["nmcli", "radio", "wifi", "toggle"]) }
+
+    // BlueZ adapter from Quickshell's Bluetooth singleton. `enabled` is a
+    // writable property, so toggling it needs no external process.
+    readonly property var btAdapter: Bluetooth.defaultAdapter
+    readonly property bool bluetoothOn: btAdapter ? btAdapter.enabled : false
+    function toggleBluetooth() {
+        if (btAdapter) btAdapter.enabled = !btAdapter.enabled
+    }
+
     function cycleLayout() { runner.exec(["hyprctl", "switchxkblayout", "all", "next"]) }
     function exec(command) { runner.exec(command) }
 

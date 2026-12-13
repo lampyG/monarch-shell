@@ -7,4 +7,6 @@ DesktopWidgetWindow 1.0 DesktopWidgetWindow.qml
 EditButton 1.0 EditButton.qml
 Tray 1.0 Tray.qml
 VolumeSlider 1.0 VolumeSlider.qml
+SettingsToggle 1.0 SettingsToggle.qml
+SettingsSlider 1.0 SettingsSlider.qml
 MaterialShape 1.0 MaterialShape.qml
