@@ -34,7 +34,9 @@ Singleton {
         var needle = root.search.trim().toLowerCase()
         return root.allFiles.filter(function(path) {
             if (prefix && path.indexOf(prefix) !== 0) return false
-            if (needle && path.toLowerCase().indexOf(needle) < 0) return false
+            // Match against the path inside Wallpapers/, not the full path, so a
+            // search like "home" or a username doesn't match every file.
+            if (needle && path.slice(root.folder.length + 1).toLowerCase().indexOf(needle) < 0) return false
             return true
         })
     }
@@ -104,7 +106,12 @@ Singleton {
         }
     }
 
-    Process { id: setter }
+    Process {
+        id: setter
+        onExited: function(code) {
+            if (code !== 0) console.warn("monarch-shell: wp-picker exited with code", code)
+        }
+    }
 
     IpcHandler {
         target: "wallpapers"

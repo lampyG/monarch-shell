@@ -16,6 +16,10 @@ Singleton {
         return isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback
     }
 
+    // Keep in sync with Motion.curves (theme/Motion.qml).
+    readonly property var popupCurves: ["default", "jelly", "soft", "snappy", "fast",
+        "smooth", "easeInOut", "overshoot", "bounce", "linear"]
+
     function set(key, value) {
         if (key === "frameThickness" || key === "thickness") data.frameThickness = clamp(value, 4, 40, 12)
         else if (key === "frameRounding" || key === "rounding") data.frameRounding = clamp(value, 0, 120, 34)
@@ -30,6 +34,11 @@ Singleton {
             if (/^#[0-9a-fA-F]{6}$/.test(String(value))) data.accent = String(value)
             else console.warn("monarch-shell: ignoring invalid accent colour:", value)
         }
+        else if (key === "popupCurve") {
+            if (popupCurves.indexOf(String(value)) >= 0) data.popupCurve = String(value)
+            else console.warn("monarch-shell: ignoring unknown popup curve:", value)
+        }
+        else if (key === "popupDuration") data.popupDuration = clamp(value, 120, 900, 380)
         else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
         else {
             console.warn("monarch-shell: unknown setting:", key)
@@ -61,6 +70,8 @@ Singleton {
             property real shellTransparency: 0.0
             property string accent: "#9bb4ff"
             property string theme: "monarch"
+            property string popupCurve: "default"
+            property real popupDuration: 380
         }
     }
     Timer { id: saveTimer; interval: 40; onTriggered: store.writeAdapter() }

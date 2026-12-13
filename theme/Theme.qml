@@ -81,4 +81,8 @@ Singleton {
     readonly property int durFast: 120
     readonly property int durNormal: 220
     readonly property int durSlow: 360
+    // Popup open/close curve (see Motion.curves) and the duration used by the
+    // easing curves; springs ignore the duration.
+    readonly property string popupCurve: Settings.data.popupCurve
+    readonly property int popupDuration: Math.round(Settings.data.popupDuration)
 }

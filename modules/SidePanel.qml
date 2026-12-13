@@ -2,12 +2,15 @@ import QtQuick
 import Quickshell
 import qs.theme
 import qs.core
+import qs.components
 import qs.services
 
 // Left surface: vertical wallpaper scroller for the shell's Wallpapers folder.
-// The item nearest the centre is larger and brighter, neighbours shrink and
-// darken. Click applies it to this monitor. Search and colour swatches filter
-// the list; the list wraps around so scrolling never hits an end.
+// Five rows are always drawn around the current index (no scrolling viewport,
+// so nothing can drift when search or the colour filter changes the list).
+// Moving one step offsets the rows by a whole step and animates that offset
+// back to zero, which gives a smooth slide that wraps forever.
+// Click applies a wallpaper to this monitor, wheel moves through the list.
 Item {
     id: panel
     required property var screen
@@ -15,16 +18,85 @@ Item {
     anchors.fill: parent
 
     readonly property string monitor: panel.screen.name || ""
-    readonly property real itemHeight: 168
-    readonly property real itemStep: itemHeight + 8   // height + spacing
-    readonly property int loopRepetitions: 3
-    property var loopValues: []
-    property bool scrollAnimating: false
+    readonly property int count: WallpaperService.files.length
+    property int currentIndex: 0
+    readonly property real rowSpacing: 8
+    readonly property real rowStep: rowHeight + rowSpacing
+    // Fractional slide in rows; 0 at rest, animates toward 0 after each step.
+    property real slideOffset: 0
+
+    // Rows drawn on each side of the centre. Rows beyond the visible ones exist
+    // so their images are already loaded when they slide in.
+    readonly property int span: 3
+    readonly property int winLo: -Math.min(span, Math.floor((count - 1) / 2))
+    readonly property int winHi: Math.min(span, Math.ceil((count - 1) / 2))
+    // Files around the current index. The model is keyed by file, so a row (and
+    // its already-loaded image) stays attached to its file as the window moves
+    // instead of being re-pointed at a new one on every step.
+    readonly property var windowPaths: {
+        var out = []
+        if (!panel.count) return out
+        for (var o = panel.winLo; o <= panel.winHi; o++)
+            out.push(WallpaperService.files[panel.mod(panel.currentIndex + o)])
+        return out
+    }
+
+    // Touchpads send many small deltas; step once per full wheel notch (120).
+    property real wheelAcc: 0
+    function wheelStep(delta) {
+        panel.wheelAcc += delta
+        while (panel.wheelAcc <= -120) { panel.wheelAcc += 120; panel.select(1) }
+        while (panel.wheelAcc >= 120) { panel.wheelAcc -= 120; panel.select(-1) }
+    }
+    readonly property real rowHeight: Math.max(60, Math.min(168, (stage.height - rowSpacing * 2) / 3))
 
     onActiveChanged: {
         if (active) {
-            Qt.callLater(panel.centerOnCurrent)
+            panel.resetList()
             searchInput.forceActiveFocus()
+        }
+    }
+
+    function mod(i) { return ((i % panel.count) + panel.count) % panel.count }
+
+    function resetList() {
+        slideAnim.stop()
+        panel.slideOffset = 0
+        if (!panel.count) {
+            panel.currentIndex = 0
+            return
+        }
+        var cur = WallpaperService.currentFor(panel.monitor)
+        var i = WallpaperService.files.indexOf(cur)
+        panel.currentIndex = i >= 0 ? i : 0
+        panel.ensureVideos()
+    }
+
+    function select(step) {
+        if (!panel.count) return
+        panel.currentIndex = panel.mod(panel.currentIndex + step)
+        // Rows now show items `step` further on, so start them `step` rows
+        // away from rest and glide back. Adding to the running value keeps
+        // fast wheel scrolling continuous.
+        panel.slideOffset = Math.max(-1.5, Math.min(1.5, panel.slideOffset + step))
+        slideAnim.restart()
+        panel.ensureVideos()
+    }
+
+    NumberAnimation {
+        id: slideAnim
+        target: panel
+        property: "slideOffset"
+        to: 0
+        duration: Theme.reduceMotion ? 0 : Theme.durNormal
+        easing.type: Easing.OutCubic
+    }
+
+    function ensureVideos() {
+        if (!panel.count) return
+        for (var d = -panel.span; d <= panel.span; d++) {
+            var path = WallpaperService.files[panel.mod(panel.currentIndex + d)]
+            if (panel.isVideo(path)) ThumbnailService.ensure(path)
         }
     }
 
@@ -40,107 +112,9 @@ Item {
         return "file://" + pieces.join("/")
     }
 
-    function repeat(values, times) {
-        var out = []
-        if (!values || !values.length) return out
-        for (var k = 0; k < times; k++)
-            for (var i = 0; i < values.length; i++) out.push(values[i])
-        return out
-    }
-
-    // Nearest equivalent index in the middle copy, so wrapping is invisible.
-    function middleIndexFor(sourceIndex) {
-        var len = WallpaperService.files.length
-        if (!len) return 0
-        var target = len + ((sourceIndex % len) + len) % len
-        var current = Math.round(list.centerIndex)
-        while (target - current > len / 2) target -= len
-        while (current - target > len / 2) target += len
-        return target
-    }
-
-    function scrollToIndex(index, animate) {
-        var y = index * panel.itemStep - (list.height - panel.itemHeight) / 2
-        if (!animate || Theme.reduceMotion) {
-            panel.scrollAnimating = false
-            scrollAnimation.stop()
-            list.contentY = y
-            panel.wrapContentY()
-            panel.ensureVisible()
-            return
-        }
-        panel.scrollAnimating = true
-        scrollAnimation.stop()
-        scrollAnimation.from = list.contentY
-        scrollAnimation.to = y
-        scrollAnimation.start()
-    }
-
-    function scrollToSource(sourceIndex) {
-        panel.scrollToIndex(panel.middleIndexFor(sourceIndex), true)
-    }
-
-    function scrollOne(direction) {
-        var len = WallpaperService.files.length
-        if (!len) return
-        var next = panel.sourceIndex(Math.round(list.centerIndex) + direction)
-        panel.scrollToSource(next)
-    }
-
-    function wrapContentY() {
-        var len = WallpaperService.files.length
-        var copyHeight = len * panel.itemStep
-        if (copyHeight <= 0) return
-        if (list.contentY < copyHeight * 0.5) {
-            list.contentY += copyHeight
-            return
-        }
-        if (list.contentY > copyHeight * 1.5) list.contentY -= copyHeight
-    }
-
-    PropertyAnimation {
-        id: scrollAnimation
-        target: list
-        property: "contentY"
-        duration: Theme.reduceMotion ? 0 : Theme.durNormal
-        easing.type: Easing.OutCubic
-        onFinished: {
-            panel.scrollAnimating = false
-            panel.wrapContentY()
-            panel.ensureVisible()
-        }
-    }
-
-    function sourceIndex(i) {
-        var len = WallpaperService.files.length
-        if (!len) return 0
-        return ((i % len) + len) % len
-    }
-
-    function syncLoop() { panel.loopValues = panel.repeat(WallpaperService.files, panel.loopRepetitions) }
-
-    function centerOnCurrent() {
-        var files = WallpaperService.files
-        if (!files || !files.length) return
-        var cur = WallpaperService.currentFor(panel.monitor)
-        var index = files.indexOf(cur)
-        if (index < 0) index = 0
-        panel.scrollToIndex(files.length + index, false)
-    }
-
-    function ensureVisible() {
-        var files = WallpaperService.files
-        if (!files || !files.length) return
-        var start = Math.floor(list.centerIndex) - 3
-        var end = Math.ceil(list.centerIndex) + 3
-        for (var i = start; i <= end; i++) {
-            var source = files[panel.sourceIndex(i)]
-            if (panel.isVideo(source)) ThumbnailService.ensure(source)
-        }
-    }
-
-    ListView {
-        id: list
+    Item {
+        id: stage
+        clip: true
         anchors {
             left: parent.left
             right: parent.right
@@ -148,74 +122,73 @@ Item {
             bottom: controls.top
             bottomMargin: Theme.unit
         }
-        clip: true
-        spacing: 8
-        snapMode: ListView.SnapOneItem
-        interactive: false           // wheel scrolling handled by scrollOne()
-        keyNavigationEnabled: false
-        model: ScriptModel { values: panel.loopValues }
 
-        // Which cell is at the viewport centre (fractional, for smooth scaling).
-        readonly property real centerIndex: (contentY + list.height / 2 - panel.itemHeight / 2) / panel.itemStep
-        readonly property int windowIndex: Math.round(centerIndex)
-
-        onContentYChanged: {
-            if (!panel.scrollAnimating) panel.wrapContentY()
-            panel.ensureVisible()
-        }
-        onHeightChanged: panel.ensureVisible()
-
-        delegate: Item {
-            id: cell
-            width: list.width
-            height: panel.itemHeight
-            required property string modelData
-            required property int index
-
-            // Exactly three delegates are active: previous, current, next.
-            visible: Math.abs(index - list.windowIndex) <= 1
-            readonly property real off: index - list.centerIndex
-            readonly property real away: Math.min(Math.abs(off), 2)
-            readonly property bool isVideo: panel.isVideo(modelData)
-            readonly property bool isCurrent: modelData === WallpaperService.currentFor(panel.monitor)
-
-            scale: Math.max(0.55, 1 - away * 0.16)
-            opacity: Math.max(0.5, 1 - away * 0.34)
-            z: -away
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radiusM
-                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
-                border.width: cell.isCurrent ? 2 : 1
-                border.color: cell.isCurrent ? Theme.accent : Theme.borderSubtle
-                clip: true
-
-                Image {
-                    id: thumb
-                    anchors.fill: parent
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    mipmap: true
-                    source: cell.isVideo
-                        ? (ThumbnailService.done.indexOf(cell.modelData) >= 0
-                            ? panel.fileUrl(ThumbnailService.fileFor(cell.modelData)) : "")
-                        : panel.fileUrl(cell.modelData)
-                }
+        MouseArea {
+            anchors.fill: parent
+            onWheel: function(wheel) {
+                panel.wheelStep(wheel.angleDelta.y)
+                wheel.accepted = true
             }
+        }
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: {
-                    panel.scrollToSource(panel.sourceIndex(index))
-                    WallpaperService.setWallpaper(panel.monitor, modelData)
+        Repeater {
+            model: ScriptModel { values: panel.windowPaths }
+            delegate: Item {
+                id: row
+                required property string modelData
+                required property int index
+                readonly property string path: modelData
+                readonly property int offset: index + panel.winLo
+                // Distance from the centre in rows, fractional while sliding.
+                readonly property real dist: offset + panel.slideOffset
+                readonly property real away: Math.min(Math.abs(dist), 2)
+
+                width: stage.width
+                height: panel.rowHeight
+                y: (stage.height - height) / 2 + dist * panel.rowStep
+                visible: Math.abs(dist) < 2.5
+                scale: Math.max(0.55, 1 - away * 0.16)
+                opacity: Math.max(0.35, 1 - away * 0.34)
+                z: -away
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Theme.radiusM
+                    color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
+                    border.width: row.path === WallpaperService.currentFor(panel.monitor) ? 2 : 1
+                    border.color: row.path === WallpaperService.currentFor(panel.monitor)
+                        ? Theme.accent : Theme.borderSubtle
+                    clip: true
+
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectFit
+                        asynchronous: true
+                        cache: true
+                        mipmap: true
+                        // Decode at thumbnail size, not full resolution, so a
+                        // 4K wallpaper doesn't take a moment to load each time.
+                        sourceSize: Qt.size(960, 540)
+                        source: panel.isVideo(row.path)
+                            ? (ThumbnailService.done.indexOf(row.path) >= 0
+                                ? panel.fileUrl(ThumbnailService.fileFor(row.path)) : "")
+                            : panel.fileUrl(row.path)
+                    }
                 }
-                onWheel: function(wheel) {
-                    if (wheel.angleDelta.y === 0) return
-                    // One physical scroll tick = one wallpaper; never free-scroll.
-                    panel.scrollOne(wheel.angleDelta.y < 0 ? 1 : -1)
-                    wheel.accepted = true
+
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        // Glide the clicked row to the centre, then apply it.
+                        if (row.offset !== 0) panel.select(row.offset)
+                        WallpaperService.setWallpaper(panel.monitor, row.path)
+                    }
+                    onWheel: function(wheel) {
+                        panel.wheelStep(wheel.angleDelta.y)
+                        wheel.accepted = true
+                    }
                 }
             }
         }
@@ -228,7 +201,7 @@ Item {
             topMargin: Theme.unit * 4
         }
         width: parent.width - Theme.unit * 6
-        visible: WallpaperService.files.length === 0
+        visible: panel.count === 0
         text: "No wallpapers found in\n" + WallpaperService.folder
         color: Theme.muted
         horizontalAlignment: Text.AlignHCenter
@@ -300,12 +273,13 @@ Item {
                     readonly property bool isAll: modelData.name === ""
                     readonly property bool selected: WallpaperService.colorFilter === modelData.name
 
-                    Rectangle {
+                    // Idle swatches are circles; the selected one morphs into a flower.
+                    MaterialShape {
                         anchors.fill: parent
-                        radius: width / 2
+                        shape: swatch.selected ? "flower" : "circle"
                         color: swatch.isAll ? "transparent" : modelData.color
-                        border.width: swatch.isAll ? 1 : (swatch.selected ? 2 : 0)
-                        border.color: swatch.isAll
+                        borderWidth: swatch.isAll ? (swatch.selected ? 2 : 1) : (swatch.selected ? 2 : 0)
+                        borderColor: swatch.isAll
                             ? (swatch.selected ? Theme.accent : Theme.muted) : Theme.fg
                         opacity: swatch.selected || swatch.isAll ? 1 : 0.8
                         Behavior on opacity { NumberAnimation { duration: Theme.reduceMotion ? 0 : 140 } }
@@ -322,13 +296,7 @@ Item {
 
     Connections {
         target: WallpaperService
-        function onFilesChanged() {
-            panel.syncLoop()
-            Qt.callLater(panel.centerOnCurrent)
-        }
+        function onFilesChanged() { panel.resetList() }
     }
-    Component.onCompleted: {
-        panel.syncLoop()
-        Qt.callLater(panel.centerOnCurrent)
-    }
+    Component.onCompleted: panel.resetList()
 }

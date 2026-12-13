@@ -10,3 +10,4 @@ VolumeSlider 1.0 VolumeSlider.qml
 SettingsToggle 1.0 SettingsToggle.qml
 SettingsSlider 1.0 SettingsSlider.qml
 MaterialShape 1.0 MaterialShape.qml
+SettingsChoice 1.0 SettingsChoice.qml

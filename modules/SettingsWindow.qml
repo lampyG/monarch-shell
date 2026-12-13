@@ -226,6 +226,37 @@ PanelWindow {
                         Layout.fillWidth: true
                         onToggled: Settings.set("reduceMotion", !Settings.data.reduceMotion)
                     }
+
+                    Text {
+                        text: "POPUP CURVE"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.topMargin: Theme.unit
+                    }
+                    SettingsChoice {
+                        options: Motion.curves
+                        current: Settings.data.popupCurve
+                        Layout.fillWidth: true
+                        onPicked: function(key) { Settings.set("popupCurve", key) }
+                    }
+                    Text {
+                        text: Motion.isSpringCurve(Settings.data.popupCurve)
+                            ? "Springs ignore duration; \"Per popup\" keeps each popup's own feel."
+                            : "Fixed-duration easing curve."
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+                    }
+                    SettingsSlider {
+                        label: "Popup duration (easing curves)"
+                        value: Settings.data.popupDuration
+                        from: 120
+                        to: 900
+                        suffix: "ms"
+                        enabled: !Motion.isSpringCurve(Settings.data.popupCurve)
+                        opacity: enabled ? 1 : 0.4
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("popupDuration", v) }
+                    }
                     Item { Layout.fillHeight: true }
                 }
 
