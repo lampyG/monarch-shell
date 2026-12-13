@@ -3,16 +3,48 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// A small in-shell daemon around `wp-picker`: scans the wallpaper folder,
-// remembers the current wallpaper per monitor, and applies a new one.
+// Scans the shell's Wallpapers folder, remembers the current wallpaper per
+// monitor, and applies new ones through wp-picker. Subfolders are colour
+// names; a colour swatch filters the list to that subfolder.
 Singleton {
     id: root
-    property var files: []
-    // Defaults to ~/Wallpapers; wp-picker's own state file overrides it.
-    readonly property string home: Quickshell.env("HOME") || ""
-    property string folder: root.home + "/Wallpapers"
 
-    function refresh() { scanner.running = false; scanner.running = true }
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property string folder: Quickshell.shellPath("Wallpapers")
+
+    // Folder names under Wallpapers/. The first entry clears the filter.
+    readonly property var colors: [
+        { name: "", label: "All", color: "transparent" },
+        { name: "red", label: "Red", color: "#f87171" },
+        { name: "orange", label: "Orange", color: "#fb923c" },
+        { name: "yellow", label: "Yellow", color: "#facc15" },
+        { name: "green", label: "Green", color: "#4ade80" },
+        { name: "blue", label: "Blue", color: "#60a5fa" },
+        { name: "purple", label: "Purple", color: "#c084fc" },
+        { name: "pink", label: "Pink", color: "#f472b6" },
+        { name: "neutral", label: "Neutral", color: "#a1a1aa" }
+    ]
+
+    property string colorFilter: ""
+    property string search: ""
+
+    property var allFiles: []
+    readonly property var files: {
+        var prefix = root.colorFilter ? root.folder + "/" + root.colorFilter + "/" : ""
+        var needle = root.search.trim().toLowerCase()
+        return root.allFiles.filter(function(path) {
+            if (prefix && path.indexOf(prefix) !== 0) return false
+            if (needle && path.toLowerCase().indexOf(needle) < 0) return false
+            return true
+        })
+    }
+
+    function setColor(name) {
+        root.colorFilter = root.colorFilter === name ? "" : name
+    }
+    function clearColor() { root.colorFilter = "" }
+    function setSearch(text) { root.search = text || "" }
+    function refresh() { scanner.restart() }
 
     function parse(text) {
         var out = []
@@ -25,7 +57,7 @@ Singleton {
                 out.push(root.folder + "/" + name)
         }
         out.sort(function(a, b) { return a.localeCompare(b) })
-        root.files = out
+        root.allFiles = out
     }
 
     function currentFor(monitor) {
@@ -53,30 +85,22 @@ Singleton {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: {
-            var configured = wpState.adapter.folder
-            if (configured && configured !== root.folder) {
-                root.folder = configured
-                root.refresh()
-            }
-        }
         onLoadFailed: function(error) {
             if (error !== FileViewError.FileNotFound)
                 console.warn("monarch-shell: wp-picker state read failed:", error)
         }
         adapter: JsonAdapter {
-            property string folder: ""
             property var wallpapers: ({})
         }
     }
 
     Process {
         id: scanner
-        command: ["find", root.folder, "-maxdepth", "1", "-type", "f", "-printf", "%f\n"]
+        command: ["find", root.folder, "-type", "f", "-printf", "%P\n"]
         running: true
         stdout: StdioCollector { onStreamFinished: root.parse(text) }
         onExited: function(code) {
-            if (code !== 0) console.warn("monarch-shell: wallpaper scan failed", code)
+            if (code > 1) console.warn("monarch-shell: wallpaper scan failed", code)
         }
     }
 
@@ -85,5 +109,7 @@ Singleton {
     IpcHandler {
         target: "wallpapers"
         function refresh() { root.refresh() }
+        function color(name: string) { root.setColor(name) }
+        function search(text: string) { root.setSearch(text) }
     }
 }

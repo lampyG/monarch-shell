@@ -1,13 +1,13 @@
 import QtQuick
 import Quickshell
 import qs.theme
+import qs.core
 import qs.services
 
-// Left surface: text-free vertical 3D wallpaper scroller for `wp-picker`.
-// Only thumbnails; the item nearest the centre is larger and brighter,
-// neighbours shrink and darken. Click applies it to this monitor.
-// The list is three copies long; contentY wraps to stay in the middle copy,
-// so scrolling never hits an end.
+// Left surface: vertical wallpaper scroller for the shell's Wallpapers folder.
+// The item nearest the centre is larger and brighter, neighbours shrink and
+// darken. Click applies it to this monitor. Search and colour swatches filter
+// the list; the list wraps around so scrolling never hits an end.
 Item {
     id: panel
     required property var screen
@@ -18,11 +18,15 @@ Item {
     readonly property real itemHeight: 168
     readonly property real itemStep: itemHeight + 8   // height + spacing
     readonly property int loopRepetitions: 3
-    readonly property real visibleSlots: 3
     property var loopValues: []
     property bool scrollAnimating: false
 
-    onActiveChanged: if (active) Qt.callLater(panel.centerOnCurrent)
+    onActiveChanged: {
+        if (active) {
+            Qt.callLater(panel.centerOnCurrent)
+            searchInput.forceActiveFocus()
+        }
+    }
 
     function isVideo(path) { return /\.(mp4|mkv|webm|mov|avi|gif)$/i.test(path) }
 
@@ -137,9 +141,13 @@ Item {
 
     ListView {
         id: list
-        anchors.centerIn: parent
-        width: parent.width
-        height: Math.min(parent.height, panel.itemStep * panel.visibleSlots)
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: parent.top
+            bottom: controls.top
+            bottomMargin: Theme.unit
+        }
         clip: true
         spacing: 8
         snapMode: ListView.SnapOneItem
@@ -208,6 +216,105 @@ Item {
                     // One physical scroll tick = one wallpaper; never free-scroll.
                     panel.scrollOne(wheel.angleDelta.y < 0 ? 1 : -1)
                     wheel.accepted = true
+                }
+            }
+        }
+    }
+
+    Text {
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            top: parent.top
+            topMargin: Theme.unit * 4
+        }
+        width: parent.width - Theme.unit * 6
+        visible: WallpaperService.files.length === 0
+        text: "No wallpapers found in\n" + WallpaperService.folder
+        color: Theme.muted
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+    }
+
+    Column {
+        id: controls
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+            margins: Theme.unit * 2
+        }
+        spacing: Theme.unit * 2
+
+        Rectangle {
+            width: parent.width
+            height: 40
+            radius: Theme.radiusS
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.7)
+            border.width: 1
+            border.color: Theme.borderSubtle
+
+            Text {
+                anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                text: "\uf002"
+                color: Theme.muted
+                font { family: Theme.fontIcon; pixelSize: 15 }
+            }
+            TextInput {
+                id: searchInput
+                anchors {
+                    left: parent.left
+                    leftMargin: 32
+                    right: parent.right
+                    rightMargin: 10
+                    verticalCenter: parent.verticalCenter
+                }
+                color: Theme.fg
+                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                onTextChanged: WallpaperService.setSearch(text)
+                Keys.onEscapePressed: {
+                    if (text) text = ""
+                    else ShellState.hide("side")
+                }
+            }
+            Text {
+                anchors { left: searchInput.left; verticalCenter: parent.verticalCenter }
+                text: "Search wallpapers"
+                visible: searchInput.text === ""
+                color: Theme.muted
+                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+            }
+        }
+
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 10
+
+            Repeater {
+                model: WallpaperService.colors
+                delegate: Item {
+                    id: swatch
+                    width: 26
+                    height: 26
+                    required property var modelData
+                    readonly property bool isAll: modelData.name === ""
+                    readonly property bool selected: WallpaperService.colorFilter === modelData.name
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: width / 2
+                        color: swatch.isAll ? "transparent" : modelData.color
+                        border.width: swatch.isAll ? 1 : (swatch.selected ? 2 : 0)
+                        border.color: swatch.isAll
+                            ? (swatch.selected ? Theme.accent : Theme.muted) : Theme.fg
+                        opacity: swatch.selected || swatch.isAll ? 1 : 0.8
+                        Behavior on opacity { NumberAnimation { duration: Theme.reduceMotion ? 0 : 140 } }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: WallpaperService.setColor(modelData.name)
+                    }
                 }
             }
         }

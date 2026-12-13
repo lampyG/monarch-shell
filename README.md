@@ -13,8 +13,10 @@ session lock.
 - Top bar: launcher button, Hyprland workspaces (一..九), window title, clock,
   tray, Wi-Fi, volume (scroll the icon to change it) and keyboard layout. It
   auto-hides; hover or call it over IPC.
-- Wallpaper panel (left): scroll through wallpapers from `wp-picker`, click one
-  to apply it to that monitor. Video wallpapers get thumbnails via ffmpeg.
+- Wallpaper panel (left): scroll through wallpapers in the shell's `Wallpapers`
+  folder, click one to apply it to that monitor. There's a search field and a
+  row of colour swatches that filter by subfolder. Video wallpapers get
+  thumbnails via ffmpeg.
 - Quick access (bottom right): Wi-Fi, Bluetooth, volume, media controls, the
   shell switches and a button that opens Settings.
 - Settings: a standalone window with Appearance, Frame, Desktop and
@@ -37,10 +39,21 @@ session lock.
 - Optional: `ffmpeg` (video wallpaper thumbnails), `hyprlock` (`>lock`),
   `wp-picker` (wallpaper panel), Matugen (dynamic colours), `qsb` (rebuild shaders)
 
-The wallpaper panel calls `wp-picker --set FILE --monitor NAME` and reads
-`~/.config/wp-picker/state.json`. It scans the `folder` from that file, defaulting
-to `~/Wallpapers`. Without `wp-picker` the rest of the shell works, but the
-wallpaper panel can't apply anything.
+Wallpapers live in the shell's `Wallpapers/` folder (next to `shell.qml`).
+Create one subfolder per colour and drop the matching files in:
+
+```
+Wallpapers/
+  red/  orange/  yellow/  green/  blue/
+  purple/  pink/  neutral/
+```
+
+Files in the root or in other subfolders still show under "All"; picking a
+swatch limits the list to that subfolder. Search matches the file path. The
+panel calls `wp-picker --set FILE --monitor NAME` to apply a wallpaper and reads
+`~/.config/wp-picker/state.json` for the current wallpaper per monitor.
+Without `wp-picker` the rest of the shell works, but the wallpaper panel can't
+apply anything.
 
 ## Install and run
 
@@ -68,6 +81,8 @@ qs -c monarch-shell ipc call monarch-shell showSettings
 qs -c monarch-shell ipc call monarch-shell hideSettings
 qs -c monarch-shell ipc call monarch-shell closeAll
 qs -c monarch-shell ipc call wallpapers refresh
+qs -c monarch-shell ipc call wallpapers color blue   # "" clears the filter
+qs -c monarch-shell ipc call wallpapers search sunset
 qs -c monarch-shell ipc call widget-editor toggle   # also: enter save cancel reset
 qs -c monarch-shell ipc call widget-editor add clock
 ```
