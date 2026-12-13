@@ -39,8 +39,8 @@ session lock.
 - Optional: `ffmpeg` (video wallpaper thumbnails), `hyprlock` (`>lock`),
   `wp-picker` (wallpaper panel), Matugen (dynamic colours), `qsb` (rebuild shaders)
 
-Wallpapers live in the shell's `Wallpapers/` folder (next to `shell.qml`).
-Create one subfolder per colour and drop the matching files in:
+Wallpapers are not included in the repo. Create a `Wallpapers/` folder next to
+`shell.qml`, then one subfolder per colour and drop the matching files in:
 
 ```
 Wallpapers/
