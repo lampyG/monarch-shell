@@ -13,6 +13,8 @@ Singleton {
     // wf-recorder is actually running, so Stop never targets the wrong PID.
     readonly property bool selecting: slurpProc.running
     readonly property bool recording: rec.running
+    // "record audio" captures the system output (default sink monitor), not
+    // the default input — a microphone normally has no system sound on it.
     property bool audio: false
     property int elapsed: 0
     property string lastFile: ""
@@ -67,7 +69,7 @@ Singleton {
         }
         root.lastFile = root._nextFile()
         var script = "mkdir -p \"$1\"; exec wf-recorder -o \"$2\" "
-            + (root.audio ? "--audio " : "") + "-f \"$3\""
+            + (root.audio ? "--audio=@DEFAULT_SINK@.monitor " : "") + "-f \"$3\""
         rec.command = ["sh", "-c", script, "sh", root.outDir, output, root.lastFile]
         rec.running = true
     }
@@ -77,7 +79,7 @@ Singleton {
         if (!g) return   // slurp was cancelled; nothing to record
         root.lastFile = root._nextFile()
         var script = "mkdir -p \"$1\"; exec wf-recorder -g \"$2\" "
-            + (root.audio ? "--audio " : "") + "-f \"$3\""
+            + (root.audio ? "--audio=@DEFAULT_SINK@.monitor " : "") + "-f \"$3\""
         rec.command = ["sh", "-c", script, "sh", root.outDir, g, root.lastFile]
         rec.running = true
     }
@@ -87,6 +89,7 @@ Singleton {
         function screen() { root.startScreen() }
         function region() { root.startRegion() }
         function stop() { root.stop() }
+        function audio() { root.toggleAudio() }
     }
 
     Timer {
