@@ -71,7 +71,7 @@ PanelWindow {
     }
 
     readonly property real contourHidden:
-        (Settings.data.hideContour || popupCount > 0) ? 1.0 : 0.0
+        Settings.data.hideContour ? 1.0 : 0.0
 
     mask: Region {
         regions: [

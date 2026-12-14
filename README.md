@@ -160,7 +160,7 @@ Settings app or edit the file directly; changes are picked up live.
 | `accent` | Fallback accent (`#rrggbb`) when Matugen colours are unavailable. |
 | `shellTransparency` | 0 = opaque, 1 = fully transparent shell backgrounds. Text, contour and widgets stay visible. |
 | `reduceMotion` | Disable springs and fades. |
-| `hideContour` | Hide the inner accent line at rest. It always hides while a popup is open. |
+| `hideContour` | Hide the accent line that outlines the frame and popups. |
 | `materialShapes` | Morphing Material shapes; `false` uses plain rounded rectangles. |
 | `theme` | `monarch` (default) or `glass`. |
 

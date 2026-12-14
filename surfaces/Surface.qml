@@ -62,8 +62,13 @@ Item {
     // A small negative overshoot is kept so closing slides fully off-screen
     // instead of parking a visible bump at the edge.
     readonly property real t: Math.max(-0.3, motion.value)
+    // How far past the screen edge the body parks when closed. It must clear
+    // the shader's smooth-union reach (max(flare, 32 px dock blend)) plus the
+    // frame band, otherwise the blend still bulges the frame into a "hill"
+    // until the body is culled at t <= 0 and the hill pops away.
+    readonly property real hideMargin: Math.max(Theme.flare, 32) + Theme.frameThickness + 8
     readonly property real nearEdge: root.t <= 0.6
-        ? (-root.across - 8 + (root.across * 0.6 + 8) * (root.t / 0.6))
+        ? (-root.across - root.hideMargin + (root.across * 0.6 + root.hideMargin) * (root.t / 0.6))
         : (-root.across * 0.4 + (root.gap + root.across * 0.4) * ((root.t - 0.6) / 0.4))
     readonly property real link: Math.max(0, Math.min(1, 1 - (root.t - 0.6) / 0.4))
     readonly property real k: root.link * Theme.flare * Math.min(1, root.along / (Theme.flare * 1.5))

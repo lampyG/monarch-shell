@@ -334,7 +334,7 @@ PanelWindow {
                     }
                     SettingsToggle {
                         label: "Hide contour"
-                        detail: "Keep the inner accent line hidden at rest"
+                        detail: "Hide the accent line around the frame and popups"
                         checked: Settings.data.hideContour
                         Layout.fillWidth: true
                         onToggled: Settings.set("hideContour", !Settings.data.hideContour)

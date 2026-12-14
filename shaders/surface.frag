@@ -12,10 +12,10 @@ layout(std140, binding = 0) uniform buf {
     vec2 res;
     float frameThickness;
     float frameRounding;
-    float contourHidden;    // 1 when any popup on this screen is open
+    float contourHidden;    // 1 when "Hide contour" is enabled
     vec4 frameFill;
     vec4 bodyFill;
-    vec4 edgeFill;      // specular line on the inner edge of the frame
+    vec4 edgeFill;      // accent line along the edge of the merged shape
     vec4 b0;
     vec4 b1;
     vec4 b2;
@@ -44,6 +44,14 @@ float bodyDist(vec4 box, vec4 meta, vec2 p) {
     return sdRoundBox(p - (box.xy + box.zw * 0.5), box.zw * 0.5, meta.x);
 }
 
+// 1 while a panel touches the frame, fading to 0 once it is 16 px away.
+float docked(vec4 box, vec4 meta) {
+    if (box.z <= 0.5 || box.w <= 0.5 || meta.w <= 0.001) return 0.0;
+    vec2 farSide = res - box.xy - box.zw;
+    float space = min(min(box.x, box.y), min(farSide.x, farSide.y)) - frameThickness;
+    return 1.0 - smoothstep(0.0, 16.0, space);
+}
+
 void main() {
     vec2 p = qt_TexCoord0 * res;
     vec2 halfRes = res * 0.5;
@@ -64,7 +72,11 @@ void main() {
     dBodies = min(dBodies, bodyDist(b3, m3, p));
 
     float k = max(max(m0.z, m1.z), max(m2.z, m3.z));
-    float d = smin(dFrame, dBodies, max(k, 0.001));
+    // A panel touching the frame (the top bar) keeps a soft blend, so the
+    // contour curves around it instead of pinching at its corners.
+    float dock = max(max(docked(b0, m0), docked(b1, m1)),
+                     max(docked(b2, m2), docked(b3, m3)));
+    float d = smin(dFrame, dBodies, max(max(k, 32.0 * dock), 0.001));
 
     float aa = max(fwidth(d), 0.001);
     float coverage = clamp(0.5 - d / aa, 0.0, 1.0);
@@ -73,10 +85,13 @@ void main() {
     float bodyMix = smoothstep(-2.0, 2.0, dFrame - dBodies);
     vec4 fill = mix(frameFill, bodyFill, bodyMix);
 
-    // A thin specular line on the inner edge. Any popup hides the whole
-    // contour; at rest it uses the original melt-aware accent.
-    float innerLine = 1.0 - smoothstep(0.0, 1.5, abs(inner));
-    float accent = innerLine * (1.0 - bodyMix) * 0.85;
+    // The contour follows the merged frame + panel shape, so it curves and
+    // stretches with the neck. Dividing by the field's slope keeps the line
+    // the same width where the blend would otherwise smear it.
+    float pixel = max(abs(dFdx(p.x)), 0.0001);
+    float slope = length(vec2(dFdx(d), dFdy(d))) / pixel;
+    float edgeDist = abs(d) / clamp(slope, 0.5, 1.0);
+    float accent = (1.0 - smoothstep(0.0, 1.5, edgeDist)) * 0.85;
     accent *= 1.0 - clamp(contourHidden, 0.0, 1.0);
     fill = mix(fill, edgeFill, accent);
 
