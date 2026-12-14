@@ -14,6 +14,7 @@ Item {
     anchors.fill: parent
 
     signal closeRequested()
+    signal lockRequested()
 
     ListModel { id: commands }
 
@@ -90,7 +91,7 @@ Item {
         } else if (r.id === "reload") {
             Quickshell.reload(false)
         } else if (r.id === "lock") {
-            SystemService.exec(["hyprlock"])
+            launcher.lockRequested()
         }
     }
 

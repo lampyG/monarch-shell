@@ -36,8 +36,8 @@ session lock.
 - Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font; fallbacks are fine
 - `nmcli` (Wi-Fi), BlueZ (Bluetooth), PipeWire (audio), `hyprctl` (layout switching)
 - `grim` for lock screen backgrounds
-- Optional: `ffmpeg` (video wallpaper thumbnails), `hyprlock` (`>lock`),
-  Matugen (dynamic colours), `qsb` (rebuild shaders)
+- Optional: `ffmpeg` (video wallpaper thumbnails), Matugen (dynamic colours),
+  `qsb` (rebuild shaders)
 - `tools/wp-picker` is bundled; run `./install.sh` to put it on your PATH
 
 Three sample wallpapers ship in `Wallpapers/` (one each in `blue/`, `neutral/`
@@ -119,11 +119,15 @@ end)
 
 ## Lock screen
 
-The `monarch-ls` session lock is built into the shell. It starts unlocked:
+The `monarch-ls` session lock is built into the shell. It starts unlocked.
+Use `>lock` in the launcher, or call it over IPC:
 
 ```sh
 qs -c monarch-shell ipc call monarch-ls lock
 ```
+
+Unlocking always goes through PAM on the lock screen; neither entry point
+unlocks the session.
 
 Suggested bind:
 
@@ -253,8 +257,8 @@ register it in `modules/widgets/qmldir`, and add an entry to
 ## Known limitations
 
 - Max four surfaces per monitor (shader limit).
-- No notification center. `>lock` runs `hyprlock`; the integrated session lock
-  is a separate IPC call (`monarch-ls lock`).
+- No notification center. Locking is handled by the integrated `monarch-ls`
+  session lock (`>lock` or `monarch-ls lock` over IPC).
 - A Quickshell built against a different Qt minor version than the system may
   log a warning; rebuild the package if you see crashes.
 - Monitor hotplug and keyboard-only flows have had limited testing. Verified on

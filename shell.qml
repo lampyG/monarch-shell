@@ -66,6 +66,7 @@ Scope {
                         Launcher {
                             active: launcherSurface.open
                             onCloseRequested: launcherSurface.requestClose()
+                            onLockRequested: shell.lockScreen()
                         }
                     }
                 ]
