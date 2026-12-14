@@ -58,14 +58,14 @@ Scope {
                         edge: "bottom"
                         feel: "jelly"
                         bodyWidth: 440
-                        bodyHeight: 360
+                        bodyHeight: 410
                         centerRatio: 0.75
                         glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.quickOpen
                         onActivated: ShellState.toggle("quick")
                         onCloseRequested: ShellState.hide("quick")
 
-                        QuickPanel {}
+                        QuickPanel { screen: modelData }
                     },
                     Surface {
                         id: launcherSurface

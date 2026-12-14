@@ -12,6 +12,7 @@ import qs.services
 Item {
     id: quick
     anchors.fill: parent
+    property var screen: null   // the monitor this panel is on, for recordings
 
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
 
@@ -158,6 +159,49 @@ Item {
                 selected: Settings.data.reduceMotion
                 tint: Theme.muted
                 onClicked: Settings.set("reduceMotion", !Settings.data.reduceMotion)
+            }
+            // Screen recording. Idle: pick region / full screen; recording: one stop button.
+            IconButton {
+                Layout.fillWidth: true
+                visible: !RecorderService.recording
+                glyph: "\uf125"
+                label: "record region"
+                tint: Theme.muted
+                onClicked: {
+                    ShellState.closeAll()
+                    RecorderService.startRegion()
+                }
+            }
+            IconButton {
+                Layout.fillWidth: true
+                visible: !RecorderService.recording
+                glyph: "\uf108"
+                label: "record screen"
+                tint: Theme.muted
+                onClicked: {
+                    ShellState.closeAll()
+                    RecorderService.startScreen(quick.screen ? quick.screen.name : "")
+                }
+            }
+            IconButton {
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                visible: !RecorderService.recording
+                glyph: "\uf130"
+                label: RecorderService.audio ? "record audio: on" : "record audio: off"
+                selected: RecorderService.audio
+                tint: Theme.muted
+                onClicked: RecorderService.toggleAudio()
+            }
+            IconButton {
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                visible: RecorderService.recording
+                glyph: "\uf04d"
+                label: "stop recording  " + RecorderService.elapsedText
+                selected: true
+                tint: "#ff5555"
+                onClicked: RecorderService.stop()
             }
             IconButton {
                 Layout.columnSpan: 2

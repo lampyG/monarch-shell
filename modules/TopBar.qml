@@ -97,6 +97,45 @@ Item {
 
         Item { Layout.fillWidth: true }
 
+        // Recording indicator: pulsing dot + timer; click to stop.
+        // The wrapper is an Item so the inner Row can centre its own children
+        // and the MouseArea can cover the whole indicator.
+        Item {
+            visible: RecorderService.recording
+            Layout.alignment: Qt.AlignVCenter
+            width: recRow.implicitWidth
+            height: recRow.implicitHeight
+
+            Row {
+                id: recRow
+                anchors.centerIn: parent
+                spacing: 6
+                Rectangle {
+                    width: 8; height: 8; radius: 4
+                    y: (parent.height - height) / 2
+                    color: "#ff5555"
+                    SequentialAnimation on opacity {
+                        running: RecorderService.recording
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.25; duration: 600 }
+                        NumberAnimation { to: 1.0; duration: 600 }
+                    }
+                }
+                Text {
+                    y: (parent.height - height) / 2
+                    text: RecorderService.elapsedText
+                    color: Theme.fg
+                    font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: RecorderService.stop()
+            }
+        }
+
         // Status-notifier tray.
         Tray {
             Layout.alignment: Qt.AlignVCenter
