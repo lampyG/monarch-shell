@@ -1,6 +1,10 @@
 # Personal wallpaper library (sorted into colour folders)
 Wallpapers/
 
+# Private config snapshots — never commit these
+personal/
+PERSONAL.md
+
 # Editor / tooling
 .qmlls.ini
 *.swp
