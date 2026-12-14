@@ -62,10 +62,12 @@ apply anything.
 `./install.sh` links `tools/wp-picker` into `~/.local/bin/wp-picker` (override
 with `BIN_DIR=/some/path ./install.sh`) and sets the picker's default folder to
 this checkout's `Wallpapers/`. It is safe to re-run and backs up any existing
-binary and wallpaper state. For autostart, add to `hyprland.conf`:
+binary and wallpaper state. For autostart, add to `hyprland.lua`:
 
-```ini
-exec-once = ~/.local/bin/wp-picker --restore
+```lua
+hl.on("hyprland.start", function()
+    hl.exec_cmd("~/.local/bin/wp-picker --restore")
+end)
 ```
 
 ## Install and run
@@ -102,14 +104,17 @@ qs -c monarch-shell ipc call widget-editor toggle   # also: enter save cancel re
 qs -c monarch-shell ipc call widget-editor add clock
 ```
 
-Example for `hyprland.conf`:
+Example for `hyprland.lua`:
 
-```ini
-bind = SUPER, SPACE,  exec, qs -c monarch-shell ipc call monarch-shell toggleLauncher
-bind = SUPER, W,      exec, qs -c monarch-shell ipc call monarch-shell toggleSide
-bind = SUPER, ESCAPE, exec, qs -c monarch-shell ipc call monarch-shell toggleQuick
-bind = SUPER, COMMA,  exec, qs -c monarch-shell ipc call monarch-shell toggleSettings
-exec-once = qs -c monarch-shell
+```lua
+hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleLauncher"))
+hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleSide"))
+hl.bind("SUPER + ESCAPE", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleQuick"))
+hl.bind("SUPER + COMMA", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleSettings"))
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("qs -c monarch-shell")
+end)
 ```
 
 ## Lock screen
@@ -122,8 +127,8 @@ qs -c monarch-shell ipc call monarch-ls lock
 
 Suggested bind:
 
-```ini
-bind = SUPER, L, exec, qs -c monarch-shell ipc call monarch-ls lock
+```lua
+hl.bind("SUPER + L", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-ls lock"))
 ```
 
 It screenshots each monitor with `grim`, locks the Wayland session and blurs
@@ -189,13 +194,20 @@ captures.
 ### Compositor blur (optional)
 
 Layer namespace: `monarch-shell-surface`. Syntax depends on your Hyprland
-version; check the wiki and run `hyprctl configerrors` after editing. Older
-releases:
+version; check the wiki and run `hyprctl configerrors` after editing:
 
-```ini
-layerrule = blur, monarch-shell-surface
-layerrule = ignorealpha 0.3, monarch-shell-surface
+```lua
+hl.layer_rule({
+    name = "monarch-shell-blur",
+    match = { namespace = "monarch-shell-surface" },
+    blur = true,
+    ignore_alpha = 0.3,
+})
 ```
+
+On older releases using a plain-text config, the equivalent rules are
+`layerrule = blur, monarch-shell-surface` and
+`layerrule = ignorealpha 0.3, monarch-shell-surface`.
 
 ## Project layout
 
