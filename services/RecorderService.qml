@@ -102,7 +102,10 @@ Singleton {
     // signalled on its own PID; no orphaned selector after Stop.
     Process {
         id: slurpProc
-        command: ["slurp"]
+        // Quickshell gives children an open stdin pipe. slurp reads stdin and
+        // blocks on it before drawing anything, so close it explicitly.
+        command: ["sh", "-c", "exec slurp < /dev/null"]
+        stdinEnabled: false
         stdout: StdioCollector { onStreamFinished: root._beginRegion(text) }
         onExited: function(code) { if (code !== 0) root._wantRegion = false }
     }
