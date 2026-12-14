@@ -165,16 +165,20 @@ Item {
                 Layout.fillWidth: true
                 visible: !RecorderService.recording
                 glyph: "\uf125"
-                label: "record region"
-                tint: Theme.muted
+                label: RecorderService.selecting ? "cancel selection" : "record region"
+                tint: RecorderService.selecting ? Theme.accent : Theme.muted
                 onClicked: {
+                    if (RecorderService.selecting) {
+                        RecorderService.stop()
+                        return
+                    }
                     ShellState.closeAll()
                     RecorderService.startRegion()
                 }
             }
             IconButton {
                 Layout.fillWidth: true
-                visible: !RecorderService.recording
+                visible: !RecorderService.recording && !RecorderService.selecting
                 glyph: "\uf108"
                 label: "record screen"
                 tint: Theme.muted
@@ -186,7 +190,7 @@ Item {
             IconButton {
                 Layout.columnSpan: 2
                 Layout.fillWidth: true
-                visible: !RecorderService.recording
+                visible: !RecorderService.recording && !RecorderService.selecting
                 glyph: "\uf130"
                 label: RecorderService.audio ? "record audio: on" : "record audio: off"
                 selected: RecorderService.audio

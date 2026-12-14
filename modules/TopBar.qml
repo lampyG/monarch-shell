@@ -97,11 +97,12 @@ Item {
 
         Item { Layout.fillWidth: true }
 
-        // Recording indicator: pulsing dot + timer; click to stop.
+        // Recording indicator: pulsing dot + timer; click to stop. While slurp
+        // is picking a region it shows a steady accent dot + "select region".
         // The wrapper is an Item so the inner Row can centre its own children
         // and the MouseArea can cover the whole indicator.
         Item {
-            visible: RecorderService.recording
+            visible: RecorderService.selecting || RecorderService.recording
             Layout.alignment: Qt.AlignVCenter
             width: recRow.implicitWidth
             height: recRow.implicitHeight
@@ -111,19 +112,21 @@ Item {
                 anchors.centerIn: parent
                 spacing: 6
                 Rectangle {
+                    id: recDot
                     width: 8; height: 8; radius: 4
                     y: (parent.height - height) / 2
-                    color: "#ff5555"
+                    color: RecorderService.recording ? "#ff5555" : Theme.accent
                     SequentialAnimation on opacity {
                         running: RecorderService.recording
                         loops: Animation.Infinite
                         NumberAnimation { to: 0.25; duration: 600 }
                         NumberAnimation { to: 1.0; duration: 600 }
+                        onRunningChanged: { if (!running) recDot.opacity = 1 }
                     }
                 }
                 Text {
                     y: (parent.height - height) / 2
-                    text: RecorderService.elapsedText
+                    text: RecorderService.selecting ? "select region" : RecorderService.elapsedText
                     color: Theme.fg
                     font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
                 }

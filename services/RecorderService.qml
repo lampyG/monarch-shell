@@ -5,10 +5,13 @@ import Quickshell.Hyprland
 import Quickshell.Io
 
 // Screen recording through wf-recorder (+ slurp for region select).
-// Panels only read `recording` / `elapsedText` and call the functions.
+// Panels only read `selecting` / `recording` / `elapsedText` and call functions.
 Singleton {
     id: root
 
+    // `selecting` is the slurp phase; `recording` only becomes true once
+    // wf-recorder is actually running, so Stop never targets the wrong PID.
+    readonly property bool selecting: slurpProc.running
     readonly property bool recording: rec.running
     property bool audio: false
     property int elapsed: 0
@@ -24,43 +27,58 @@ Singleton {
 
     // Short delay so a closing popup is gone before the first frame is taken.
     function startScreen(monitor) {
+        if (root.recording || root.selecting) return
         root._wantRegion = false
         root._monitor = monitor || ""
         delay.restart()
     }
     function startRegion() {
+        if (root.recording || root.selecting) return
         root._wantRegion = true
         root._monitor = ""
         delay.restart()
     }
     function stop() {
-        if (!rec.running || rec.processId <= 0) return
-        // Signal only our own wf-recorder; it finalizes the file on SIGINT.
-        stopper.command = ["kill", "-INT", String(rec.processId)]
-        stopper.running = true
+        if (root.selecting) return _signal(slurpProc.processId)
+        if (root.recording) _signal(rec.processId)
     }
     function toggleAudio() { root.audio = !root.audio }
 
+    function _signal(pid) {
+        if (pid <= 0) return
+        killer.command = ["kill", "-INT", String(pid)]
+        killer.running = true
+    }
+
+    function _nextFile() {
+        return root.outDir + "/rec_"
+            + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".mkv"
+    }
+
     function _begin() {
-        if (rec.running) return
+        if (root.recording || root.selecting) return
         // wf-recorder needs an output for a full-screen capture on multi-monitor
-        // setups; region captures already carry their own geometry.
-        var monitor = root._wantRegion ? "" : (root._monitor ||
-            (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""))
-        if (!root._wantRegion && !monitor) {
+        // setups; region captures carry their own geometry instead.
+        var output = root._monitor ||
+            (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")
+        if (!output) {
             console.warn("monarch-shell: no output to record on")
             return
         }
-        root.lastFile = root.outDir + "/rec_"
-            + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".mkv"
-        // A cancelled slurp exits non-zero, so we never fall back to full screen.
-        var script = "mkdir -p \"$1\"; "
-            + (root._wantRegion ? "G=\"$(slurp)\" || exit 0; " : "")
-            + "exec wf-recorder "
-            + (root._wantRegion ? "-g \"$G\" " : "-o \"$3\" ")
-            + (root.audio ? "--audio " : "")
-            + "-f \"$2\""
-        rec.command = ["sh", "-c", script, "sh", root.outDir, root.lastFile, monitor]
+        root.lastFile = root._nextFile()
+        var script = "mkdir -p \"$1\"; exec wf-recorder -o \"$2\" "
+            + (root.audio ? "--audio " : "") + "-f \"$3\""
+        rec.command = ["sh", "-c", script, "sh", root.outDir, output, root.lastFile]
+        rec.running = true
+    }
+
+    function _beginRegion(geometry) {
+        var g = String(geometry || "").trim()
+        if (!g) return   // slurp was cancelled; nothing to record
+        root.lastFile = root._nextFile()
+        var script = "mkdir -p \"$1\"; exec wf-recorder -g \"$2\" "
+            + (root.audio ? "--audio " : "") + "-f \"$3\""
+        rec.command = ["sh", "-c", script, "sh", root.outDir, g, root.lastFile]
         rec.running = true
     }
 
@@ -71,15 +89,30 @@ Singleton {
         function stop() { root.stop() }
     }
 
-    Timer { id: delay; interval: 650; onTriggered: root._begin() }
+    Timer {
+        id: delay
+        interval: 650
+        onTriggered: {
+            if (root._wantRegion) slurpProc.running = true
+            else root._begin()
+        }
+    }
+
+    // Slurp is its own process so its output is captured directly and it can be
+    // signalled on its own PID; no orphaned selector after Stop.
+    Process {
+        id: slurpProc
+        command: ["slurp"]
+        stdout: StdioCollector { onStreamFinished: root._beginRegion(text) }
+        onExited: function(code) { if (code !== 0) root._wantRegion = false }
+    }
 
     Process {
         id: rec
         onRunningChanged: root.elapsed = 0
     }
 
-    // wf-recorder only finalizes the file when it receives SIGINT.
-    Process { id: stopper }
+    Process { id: killer }
 
     Timer {
         interval: 1000
