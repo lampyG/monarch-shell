@@ -20,8 +20,11 @@ Item {
     property real contentFadeStart: 0.6   // lower = content appears earlier while opening
     property bool requestedOpen: false      // driven by ShellState / parent
     property bool hoverOpen: false         // internal hover reveal
+    property bool popupEnabled: true       // off = cannot be opened at all
+    property bool hoverReveal: true        // open when the pointer touches its edge
+    property bool autoClose: true          // hover-opened panels close when the pointer leaves
     property Item glassBackdrop: null
-    readonly property bool open: root.requestedOpen || root.hoverOpen
+    readonly property bool open: root.popupEnabled && (root.requestedOpen || root.hoverOpen)
 
     signal activated()
     signal closeRequested()
@@ -95,10 +98,16 @@ Item {
           : (root.edge === "left" ? 0 : root.width - root.strip)
         y: root.isHorizontal ? (root.edge === "top" ? 0 : root.height - root.strip)
           : root.centerAlong - root.stripLength / 2
-        width: root.isHorizontal ? root.stripLength : root.strip
-        height: root.isHorizontal ? root.strip : root.stripLength
-        onEntered: root.hoverOpen = true
-        onClicked: root.activated()
+        // A disabled popup gives up its strip so it no longer eats input.
+        width: root.popupEnabled ? (root.isHorizontal ? root.stripLength : root.strip) : 0
+        height: root.popupEnabled ? (root.isHorizontal ? root.strip : root.stripLength) : 0
+        enabled: root.popupEnabled
+        onEntered: if (root.hoverReveal) root.hoverOpen = true
+        onClicked: {
+            // Without auto-close a hover-opened panel needs a way to shut.
+            if (!root.autoClose && root.hoverOpen && !root.requestedOpen) root.requestClose()
+            else root.activated()
+        }
     }
 
     // Content fades in only while the neck is snapping (the second half).
@@ -145,7 +154,7 @@ Item {
         id: closeTimer
         interval: 300
         onTriggered: {
-            if (!root.hovered) root.hoverOpen = false
+            if (!root.hovered && root.autoClose) root.hoverOpen = false
         }
     }
 

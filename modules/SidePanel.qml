@@ -220,6 +220,7 @@ Item {
         spacing: Theme.unit * 2
 
         Rectangle {
+            visible: PopupConfig.blockOn("side", "search")
             width: parent.width
             height: 40
             radius: Theme.radiusS
@@ -260,6 +261,7 @@ Item {
         }
 
         Row {
+            visible: PopupConfig.blockOn("side", "colors")
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 10
 

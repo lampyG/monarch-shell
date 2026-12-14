@@ -7,21 +7,60 @@ import qs.core
 import qs.services
 
 // Bottom surface: one-tap access to the things you change all the time —
-// Wi-Fi, Bluetooth, sound, media and the shell switches. Deeper configuration
-// lives in the standalone Settings window.
+// Wi-Fi, Bluetooth, sound, media and the shell switches. Which blocks appear,
+// and in what order, is set in the popup editor. Deeper configuration lives in
+// the standalone Settings window.
 Item {
     id: quick
     anchors.fill: parent
     property var screen: null   // the monitor this panel is on, for recordings
 
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
+    readonly property var order: PopupConfig.visibleBlocks("quick")
+
+    function componentFor(key) {
+        if (key === "wifi") return wifiBlock
+        if (key === "bluetooth") return bluetoothBlock
+        if (key === "volume") return volumeBlock
+        if (key === "media") return mediaBlock
+        if (key === "switches") return switchesBlock
+        return null
+    }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Theme.unit * 2
         spacing: Theme.unit
 
-        // Connectivity.
+        Repeater {
+            model: quick.order
+            delegate: ColumnLayout {
+                id: slot
+                required property string modelData
+                required property int index
+                readonly property var info: PopupConfig.blockDef("quick", modelData)
+                Layout.fillWidth: true
+                spacing: Theme.unit
+
+                Rectangle {
+                    visible: slot.index > 0 && slot.info && slot.info.divider === true
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: Theme.borderSubtle
+                }
+                Loader {
+                    Layout.fillWidth: true
+                    sourceComponent: quick.componentFor(slot.modelData)
+                }
+            }
+        }
+
+        Item { Layout.fillHeight: true }
+    }
+
+    // Connectivity.
+    Component {
+        id: wifiBlock
         RowLayout {
             spacing: Theme.unit * 2
             IconButton {
@@ -39,7 +78,10 @@ Item {
                 font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
             }
         }
+    }
 
+    Component {
+        id: bluetoothBlock
         RowLayout {
             spacing: Theme.unit * 2
             IconButton {
@@ -56,7 +98,10 @@ Item {
                 font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
             }
         }
+    }
 
+    Component {
+        id: volumeBlock
         RowLayout {
             spacing: Theme.unit * 2
             IconButton {
@@ -76,13 +121,10 @@ Item {
                 Layout.preferredWidth: 36
             }
         }
+    }
 
-        Rectangle {
-            Layout.fillWidth: true
-            height: 1
-            color: Theme.borderSubtle
-        }
-
+    Component {
+        id: mediaBlock
         RowLayout {
             spacing: Theme.unit * 2
             IconButton { glyph: "\uf060"; tint: Theme.muted; onClicked: if (quick.player) quick.player.previous() }
@@ -111,16 +153,12 @@ Item {
                 }
             }
         }
+    }
 
-        Rectangle {
-            Layout.fillWidth: true
-            height: 1
-            color: Theme.borderSubtle
-        }
-
-        // Shell switches.
+    // Shell switches.
+    Component {
+        id: switchesBlock
         GridLayout {
-            Layout.fillWidth: true
             columns: 2
             columnSpacing: Theme.unit
             rowSpacing: Theme.unit
@@ -143,6 +181,15 @@ Item {
                     ShellState.closeAll()
                     DesktopWidgetState.toggleEdit()
                 }
+            }
+            IconButton {
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                glyph: "\uf2d0"
+                label: "edit popups"
+                selected: PopupEditState.editMode
+                tint: Theme.muted
+                onClicked: PopupEditState.toggle()
             }
             IconButton {
                 Layout.fillWidth: true

@@ -22,6 +22,9 @@ Item {
     }
     readonly property string title: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : ""
 
+    // Width the clock takes from the middle of the bar (0 when it is hidden).
+    readonly property real clockW: clockText.visible ? clockText.width : 0
+
     readonly property var numerals: ["一", "二", "三", "四", "五", "六", "七", "八", "九"]
 
     // LEFT — launcher, workspaces, focused window.
@@ -29,11 +32,12 @@ Item {
         id: leftRow
         x: Theme.unit
         y: Theme.unit
-        width: Math.max(0, (bar.width - clockText.width) / 2 - Theme.unit * 2)
+        width: Math.max(0, (bar.width - bar.clockW) / 2 - Theme.unit * 2)
         height: Math.max(0, bar.height - Theme.unit * 2)
         spacing: Theme.unit
 
         IconButton {
+            visible: PopupConfig.blockOn("top", "launcher")
             glyph: "\uf013"
             tint: Theme.muted
             Layout.alignment: Qt.AlignVCenter
@@ -41,6 +45,7 @@ Item {
         }
 
         Row {
+            visible: PopupConfig.blockOn("top", "workspaces")
             spacing: 2
             Layout.alignment: Qt.AlignVCenter
             Repeater {
@@ -77,6 +82,7 @@ Item {
 
         Text {
             id: titleText
+            visible: PopupConfig.blockOn("top", "title")
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             text: bar.title
@@ -89,9 +95,9 @@ Item {
     // RIGHT — status tray + controls, packed at the right edge.
     RowLayout {
         id: rightRow
-        x: (bar.width + clockText.width) / 2 + Theme.unit
+        x: (bar.width + bar.clockW) / 2 + Theme.unit
         y: Theme.unit
-        width: Math.max(0, bar.width - (bar.width + clockText.width) / 2 - Theme.unit * 2)
+        width: Math.max(0, bar.width - (bar.width + bar.clockW) / 2 - Theme.unit * 2)
         height: Math.max(0, bar.height - Theme.unit * 2)
         spacing: Theme.unit
 
@@ -141,11 +147,13 @@ Item {
 
         // Status-notifier tray.
         Tray {
+            visible: PopupConfig.blockOn("top", "tray")
             Layout.alignment: Qt.AlignVCenter
             barWindow: bar.barWindow
         }
 
         IconButton {
+            visible: PopupConfig.blockOn("top", "wifi")
             glyph: "\uf1eb"
             label: SystemService.wifiOn && SystemService.wifiSsid ? SystemService.wifiSsid : ""
             tint: SystemService.wifiOn ? Theme.fg : Theme.muted
@@ -154,6 +162,7 @@ Item {
         }
 
         IconButton {
+            visible: PopupConfig.blockOn("top", "volume")
             glyph: SystemService.muted ? "\uf026" : "\uf028"
             Layout.alignment: Qt.AlignVCenter
             onClicked: ShellState.show("quick")
@@ -170,6 +179,7 @@ Item {
 
         // Layout badge: each language gets its own shape so a switch is obvious.
         Item {
+            visible: PopupConfig.blockOn("top", "layout")
             Layout.alignment: Qt.AlignVCenter
             width: 30
             height: 30
@@ -199,6 +209,7 @@ Item {
 
     Text {
         id: clockText
+        visible: PopupConfig.blockOn("top", "clock")
         anchors.centerIn: parent
         z: 1
         text: Qt.formatTime(clock.date, "HH:mm")

@@ -352,6 +352,14 @@ PanelWindow {
                         }
                     }
                     IconButton {
+                        glyph: "\uf2d0"
+                        label: "edit popups"
+                        tint: Theme.fg
+                        selected: PopupEditState.editMode
+                        Layout.fillWidth: true
+                        onClicked: PopupEditState.toggle()
+                    }
+                    IconButton {
                         glyph: "\uf03e"
                         label: "open wallpaper chooser"
                         tint: Theme.fg

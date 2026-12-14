@@ -6,3 +6,6 @@ SettingsWindow 1.0 SettingsWindow.qml
 Launcher 1.0 Launcher.qml
 DesktopWidgetLayer 1.0 DesktopWidgetLayer.qml
 DesktopWidgetEditor 1.0 DesktopWidgetEditor.qml
+PopupEditor 1.0 PopupEditor.qml
+PopupGhost 1.0 PopupGhost.qml
+PopupInspector 1.0 PopupInspector.qml

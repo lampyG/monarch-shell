@@ -15,6 +15,11 @@ Singleton {
     // The settings window is a standalone app, so opening any panel closes it
     // and opening settings closes the floating panels.
     function show(name) {
+        // Panels stay shut while the popup editor is open; settings leaves it.
+        if (PopupEditState.editMode) {
+            if (name !== "settings") return
+            PopupEditState.exit()
+        }
         if (name === "settings") closeAll()
         else settingsOpen = false
 
@@ -34,6 +39,10 @@ Singleton {
     }
 
     function toggle(name) {
+        if (PopupEditState.editMode) {
+            if (name !== "settings") return
+            PopupEditState.exit()
+        }
         if (name === "settings") {
             if (settingsOpen) settingsOpen = false
             else show("settings")
@@ -64,5 +73,8 @@ Singleton {
         function showSettings() { state.show("settings") }
         function hideSettings() { state.hide("settings") }
         function closeAll() { state.closeAll() }
+        function togglePopupEdit() { PopupEditState.toggle() }
+        function editPopups() { PopupEditState.enter() }
+        function donePopupEdit() { PopupEditState.exit() }
     }
 }

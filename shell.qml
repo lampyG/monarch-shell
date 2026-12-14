@@ -24,13 +24,8 @@ Scope {
                 screen: modelData
 
                 surfaces: [
-                    Surface {
-                        edge: "top"
-                        feel: "fast"
-                        bodyWidth: Math.min(1200, parent.width - Theme.screenMargin * 2)
-                        bodyHeight: Theme.barHeight
-                        centerRatio: 0.5
-                        gap: Theme.frameThickness   // docked against the frame
+                    PopupSurface {
+                        popupId: "top"
                         hoverWidth: 420
                         contentFadeStart: 0.3
                         glassBackdrop: surfaceField.screenCapture
@@ -40,13 +35,9 @@ Scope {
 
                         TopBar { screen: modelData; barWindow: surfaceField }
                     },
-                    Surface {
+                    PopupSurface {
                         id: sideSurface
-                        edge: "left"
-                        feel: "jelly"
-                        bodyWidth: 400
-                        bodyHeight: Math.min(640, parent.height - 120)
-                        centerRatio: 0.5
+                        popupId: "side"
                         glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.sideOpen
                         onActivated: ShellState.toggle("side")
@@ -54,12 +45,8 @@ Scope {
 
                         SidePanel { screen: modelData; active: sideSurface.open }
                     },
-                    Surface {
-                        edge: "bottom"
-                        feel: "jelly"
-                        bodyWidth: 440
-                        bodyHeight: 410
-                        centerRatio: 0.75
+                    PopupSurface {
+                        popupId: "quick"
                         glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.quickOpen
                         onActivated: ShellState.toggle("quick")
@@ -67,13 +54,9 @@ Scope {
 
                         QuickPanel { screen: modelData }
                     },
-                    Surface {
+                    PopupSurface {
                         id: launcherSurface
-                        edge: "bottom"
-                        feel: "fast"
-                        bodyWidth: 600
-                        bodyHeight: 440
-                        centerRatio: 0.5
+                        popupId: "launcher"
                         contentFadeStart: 0.3
                         glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.launcherOpen
@@ -93,6 +76,10 @@ Scope {
 
             FrameReserve { screenInfo: modelData }
             DesktopWidgetLayer { screenInfo: modelData }
+            PopupEditor {
+                screenInfo: modelData
+                isPrimary: Quickshell.screens.length > 0 && modelData === Quickshell.screens[0]
+            }
         }
     }
 

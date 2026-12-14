@@ -2,3 +2,4 @@ module qs.surfaces
 SurfaceField 1.0 SurfaceField.qml
 Surface 1.0 Surface.qml
 FrameReserve 1.0 FrameReserve.qml
+PopupSurface 1.0 PopupSurface.qml

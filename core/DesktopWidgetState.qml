@@ -114,6 +114,7 @@ Singleton {
 
     function enterEdit() {
         if (editMode) return
+        if (PopupEditState.editMode) PopupEditState.exit()
         draft = clone(instances)
         editMode = true
         browserOpen = false
