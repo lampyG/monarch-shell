@@ -1,5 +1,14 @@
-# Personal wallpaper library (sorted into colour folders)
-Wallpapers/
+# Only the bundled sample wallpapers are tracked; the rest is personal.
+Wallpapers/*
+!Wallpapers/blue/
+!Wallpapers/neutral/
+!Wallpapers/green/
+Wallpapers/blue/*
+!Wallpapers/blue/a_blue_sky_over_a_mountain_range.png
+Wallpapers/neutral/*
+!Wallpapers/neutral/a_black_and_white_logo.png
+Wallpapers/green/*
+!Wallpapers/green/green_arch.png
 
 # Private config snapshots — never commit these
 personal/

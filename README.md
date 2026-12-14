@@ -40,8 +40,9 @@ session lock.
   Matugen (dynamic colours), `qsb` (rebuild shaders)
 - `tools/wp-picker` is bundled; run `./install.sh` to put it on your PATH
 
-Wallpapers are not included in the repo. Create a `Wallpapers/` folder next to
-`shell.qml`, then one subfolder per colour and drop the matching files in:
+Three sample wallpapers ship in `Wallpapers/` (one each in `blue/`, `neutral/`
+and `green/`). Add your own by creating one subfolder per colour and dropping
+the matching files in:
 
 ```
 Wallpapers/
