@@ -1,0 +1,1216 @@
+#!/usr/bin/env python3
+"""
+wp-picker - wallpaper picker with AUTOMATIC backend selection.
+
+Backend is chosen from the file type and the running session:
+
+  Hyprland : image -> hyprpaper   | video/gif -> mpvpaper
+  KDE      : image -> plasma-apply-wallpaperimage | video -> first frame (needs ffmpeg)
+  other    : image -> awww/swww or swaybg | video/gif -> mpvpaper
+
+The GUI is a QML (PySide6 / QtQuick) horizontal coverflow carousel with live
+blur and cached thumbnails.  It keeps its own config in ~/.config/wp-picker
+(it never touches your Hyprland config or ~/.config/hypr/hyprpaper.conf).
+
+Usage:
+  wp-picker                 open the picker (QML carousel)
+  wp-picker --set FILE      apply a file directly (default screen: HDMI)
+  wp-picker --set FILE --monitor eDP-1   (or: all)
+  wp-picker --restore       re-apply the last wallpapers of every screen (use for autostart)
+  wp-picker --info          show detected session and available tools
+
+Deps: pyside6; optional: hyprpaper, mpvpaper, ffmpeg, matugen
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+VID_EXT = {".mp4", ".mkv", ".webm", ".mov", ".avi", ".gif"}
+ALL = "*"  # every screen
+
+HOME = Path.home()
+CONF_DIR = HOME / ".config" / "wp-picker"
+CACHE_DIR = HOME / ".cache" / "wp-picker"
+STATE_FILE = CONF_DIR / "state.json"
+HYPRPAPER_CONF = CONF_DIR / "hyprpaper.conf"
+COLORS_FILE = CONF_DIR / "colors.json"  # written by matugen (see template below)
+
+FALLBACK_COLORS = {  # used until matugen has generated a palette
+    "surface": "#0b1020",
+    "on_surface": "#dfe6ff",
+    "surface_container": "#141b33",
+    "surface_container_high": "#1d2750",
+    "outline_variant": "#2a3560",
+    "secondary_container": "#24306a",
+    "on_secondary_container": "#dfe6ff",
+}
+
+# thumbnail size (16:9) used by the QML carousel
+THUMB_W, THUMB_H = 480, 270
+
+
+def load_palette():
+    """Matugen colors from ~/.config/wp-picker/colors.json, with fallbacks."""
+    pal = dict(FALLBACK_COLORS)
+    try:
+        data = json.loads(COLORS_FILE.read_text())
+        pal.update({k: v for k, v in data.items() if isinstance(v, str) and v.startswith("#")})
+    except Exception:
+        pass
+    return pal
+
+
+# --------------------------------------------------------------------------
+# state
+# --------------------------------------------------------------------------
+def load_state():
+    try:
+        return json.loads(STATE_FILE.read_text())
+    except Exception:
+        return {}
+
+
+def save_state(**kw):
+    state = load_state()
+    state.update(kw)
+    CONF_DIR.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state, indent=2))
+
+
+# --------------------------------------------------------------------------
+# backend helpers
+# --------------------------------------------------------------------------
+def have(cmd):
+    return shutil.which(cmd) is not None
+
+
+def run(cmd, capture=False):
+    return subprocess.run(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE if capture else subprocess.DEVNULL,
+        stderr=subprocess.STDOUT if capture else subprocess.DEVNULL,
+        text=True,
+    )
+
+
+def spawn(cmd):
+    subprocess.Popen(
+        cmd,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def detect_session():
+    desk = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or "hyprland" in desk:
+        return "hyprland"
+    if "kde" in desk or os.environ.get("KDE_FULL_SESSION"):
+        return "kde"
+    return "generic"
+
+
+def kind_of(path):
+    ext = Path(path).suffix.lower()
+    if ext in VID_EXT:
+        return "video"
+    if ext in IMG_EXT:
+        return "image"
+    return None
+
+
+def apply_matugen(path):
+    """Generate Matugen colors, then reload Noctalia's custom palette."""
+    if not have("matugen"):
+        return "Matugen skipped (matugen is not installed)"
+
+    try:
+        result = run(
+            ["matugen", "image", "--source-color-index", "0", str(path)],
+            capture=True,
+        )
+        if result.returncode != 0:
+            detail = (result.stdout or "").strip().splitlines()
+            return "Matugen failed" + (f": {detail[-1]}" if detail else "")
+
+        status = ["Matugen palette updated"]
+
+        # Noctalia v5.6.0 exposes these IPC commands:
+        # color-scheme-set reloads the selected custom palette from disk;
+        # templates-apply reapplies Noctalia's configured theme templates.
+        palette_file = HOME / ".config" / "noctalia" / "palettes" / "Matugen.json"
+        if not palette_file.is_file():
+            status.append("Noctalia skipped (Matugen.json was not generated)")
+            return " | ".join(status)
+
+        if not have("noctalia"):
+            status.append("Noctalia reload skipped (noctalia command not found)")
+            return " | ".join(status)
+
+        reload_result = run(
+            ["noctalia", "msg", "color-scheme-set", "custom", "Matugen"],
+            capture=True,
+        )
+        if reload_result.returncode != 0:
+            detail = (reload_result.stdout or "").strip().splitlines()
+            status.append(
+                "Noctalia palette reload failed"
+                + (f": {detail[-1]}" if detail else "")
+            )
+            return " | ".join(status)
+
+        templates_result = run(
+            ["noctalia", "msg", "templates-apply"],
+            capture=True,
+        )
+        if templates_result.returncode == 0:
+            status.append("Noctalia Matugen palette reloaded")
+        else:
+            detail = (templates_result.stdout or "").strip().splitlines()
+            status.append(
+                "Noctalia palette selected; template apply failed"
+                + (f": {detail[-1]}" if detail else "")
+            )
+
+        return " | ".join(status)
+    except Exception as e:
+        return f"Matugen failed: {e}"
+
+
+# ---- screens -------------------------------------------------------------
+def monitors():
+    """Connected screen names (Hyprland only, [] elsewhere)."""
+    if detect_session() != "hyprland" or not have("hyprctl"):
+        return []
+    try:
+        out = run(["hyprctl", "monitors", "-j"], capture=True).stdout
+        return [m["name"] for m in json.loads(out)]
+    except Exception:
+        return []
+
+
+def default_monitor(mons):
+    """HDMI is the default screen; otherwise the first one."""
+    for m in mons:
+        if m.upper().startswith("HDMI"):
+            return m
+    return mons[0] if mons else None
+
+
+# ---- helpers -------------------------------------------------------------
+def stop_mpvpaper(mon=None):
+    """Stop mpvpaper on one screen, or on all screens when mon is None."""
+    if mon:
+        run(["pkill", "-f", f"^mpvpaper .* {mon} "])
+        run(["pkill", "-f", "^mpvpaper .* [*] "])  # old instance covering every screen
+    else:
+        run(["pkill", "-x", "mpvpaper"])
+
+
+def first_frame(video):
+    """Extract a frame from a video into the cache; returns the jpg path."""
+    if not have("ffmpeg"):
+        raise RuntimeError("ffmpeg is needed to extract a frame from videos")
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    key = hashlib.md5(f"{video}{os.path.getmtime(video)}".encode()).hexdigest()
+    out = CACHE_DIR / f"frame_{key}.jpg"
+    if not out.exists():
+        run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(video),
+             "-frames:v", "1", "-q:v", "2", str(out)])
+    if not out.exists():
+        raise RuntimeError("could not extract a frame from the video")
+    return out
+
+
+# ---- video ---------------------------------------------------------------
+MPV_OPTS = "no-audio loop hwdec=auto panscan=1.0"
+
+
+def apply_video_mpvpaper(path, targets, everything):
+    if not have("mpvpaper"):
+        raise RuntimeError("mpvpaper is not installed (needed for videos)")
+    stop_mpvpaper(None if everything else targets[0])
+    time.sleep(0.2)
+    for t in targets:
+        spawn(["mpvpaper", "-o", MPV_OPTS, t or "*", str(path)])
+    return "mpvpaper"
+
+
+# ---- hyprpaper -----------------------------------------------------------
+def _hyprpaper_is_new():
+    """hyprpaper >= 0.8 uses the new `wallpaper { }` config syntax."""
+    try:
+        out = run(["hyprpaper", "--version"], capture=True).stdout or ""
+        m = re.search(r"(\d+)\.(\d+)", out)
+        if m:
+            return (int(m.group(1)), int(m.group(2))) >= (0, 8)
+    except Exception:
+        pass
+    return True
+
+
+def _hyprpaper_conf_text(walls):
+    walls = {m: p for m, p in walls.items() if kind_of(p) == "image"}
+    if _hyprpaper_is_new():
+        return "".join(
+            f"wallpaper {{\n    monitor = {m}\n    path = {p}\n    fit_mode = cover\n}}\n"
+            for m, p in walls.items()
+        )
+    lines = [f"preload = {p}" for p in sorted(set(walls.values()))]
+    lines += [f"wallpaper = {m},{p}" for m, p in walls.items()]
+    lines.append("splash = false")
+    return "\n".join(lines) + "\n"
+
+
+def _restart_hyprpaper(walls):
+    run(["pkill", "-x", "hyprpaper"])
+    time.sleep(0.3)
+    CONF_DIR.mkdir(parents=True, exist_ok=True)
+    HYPRPAPER_CONF.write_text(_hyprpaper_conf_text(walls))
+    spawn(["hyprpaper", "-c", str(HYPRPAPER_CONF)])
+
+
+def apply_image_hyprpaper(path, targets, everything, walls):
+    if not have("hyprpaper"):
+        raise RuntimeError("hyprpaper is not installed")
+    stop_mpvpaper(None if everything else targets[0])
+    if run(["pgrep", "-x", "hyprpaper"]).returncode != 0:
+        _restart_hyprpaper(walls)
+        return "hyprpaper"
+    ok = True
+    for t in targets:
+        run(["hyprctl", "hyprpaper", "preload", str(path)])  # ignored on newer versions
+        r = run(["hyprctl", "hyprpaper", "wallpaper", f"{t or ''},{path}"], capture=True)
+        out = (r.stdout or "").strip().lower()
+        if r.returncode != 0 or (out and "ok" not in out):
+            ok = False
+    if not ok:
+        _restart_hyprpaper(walls)  # IPC refused it: restart with our own config
+    return "hyprpaper"
+
+
+# ---- KDE -----------------------------------------------------------------
+def apply_image_kde(path):
+    if not have("plasma-apply-wallpaperimage"):
+        raise RuntimeError("plasma-apply-wallpaperimage not found")
+    stop_mpvpaper()
+    run(["plasma-apply-wallpaperimage", str(path)])
+    return "plasma-apply-wallpaperimage"
+
+
+# ---- generic wlroots -----------------------------------------------------
+def apply_image_generic(path, targets, everything):
+    stop_mpvpaper(None if everything else targets[0])
+    out_args = [] if everything or not targets[0] else ["-o", targets[0]]
+    for b in ("awww", "swww"):
+        if have(b):
+            cmd = [b, "img"] + out_args + [str(path)]
+            if run(cmd).returncode != 0:
+                spawn([f"{b}-daemon"])
+                time.sleep(1)
+                run(cmd)
+            return b
+    if have("swaybg"):
+        run(["pkill", "-x", "swaybg"])
+        spawn(["swaybg", "-m", "fill", "-i", str(path)])
+        return "swaybg"
+    raise RuntimeError("no image backend found (install hyprpaper, swww/awww or swaybg)")
+
+
+# ---- dispatcher ----------------------------------------------------------
+def apply(path, monitor=None):
+    """
+    Apply a wallpaper; the backend is picked automatically.
+    monitor: a screen name, ALL for every screen, or None for the default (HDMI).
+    Returns a human-readable status string.
+    """
+    path = Path(path).expanduser().resolve()
+    if not path.is_file():
+        raise RuntimeError(f"file not found: {path}")
+    kind = kind_of(path)
+    if kind is None:
+        raise RuntimeError(f"unsupported file type: {path.suffix}")
+    session = detect_session()
+    mons = monitors()
+
+    if monitor in (None, ""):
+        monitor = default_monitor(mons) or ALL
+    everything = monitor == ALL
+    if everything:
+        targets = mons or [None]
+    else:
+        if mons and monitor not in mons:
+            raise RuntimeError(f"screen '{monitor}' not found (connected: {', '.join(mons)})")
+        targets = [monitor]
+
+    walls = dict(load_state().get("wallpapers", {}))
+    for t in targets:
+        walls[t or ""] = str(path)
+
+    if kind == "video":
+        if session == "kde":
+            backend = apply_image_kde(first_frame(path)) + " (video frame only on KDE)"
+        else:
+            backend = apply_video_mpvpaper(path, targets, everything)
+    else:
+        if session == "hyprland" and have("hyprpaper"):
+            backend = apply_image_hyprpaper(path, targets, everything, walls)
+        elif session == "kde":
+            backend = apply_image_kde(path)
+        else:
+            backend = apply_image_generic(path, targets, everything)
+
+    # Matugen needs a still image. For videos/GIFs, reuse the extracted frame.
+    try:
+        palette_source = first_frame(path) if kind == "video" else path
+        matugen_status = apply_matugen(palette_source)
+    except Exception as e:
+        matugen_status = f"Matugen skipped: {e}"
+
+    save_state(wallpapers=walls)
+    screen = "all screens" if everything else monitor
+    return f"{path.name}  ->  {backend}  [{screen}]  |  {matugen_status}"
+
+
+def info():
+    session = detect_session()
+    mons = monitors()
+    print(f"session : {session}")
+    print(f"screens : {', '.join(mons) or 'n/a'}  (default: {default_monitor(mons) or 'all'})")
+    for tool in ("hyprpaper", "mpvpaper", "plasma-apply-wallpaperimage",
+                 "awww", "swww", "swaybg", "ffmpeg"):
+        print(f"{tool:30}{'yes' if have(tool) else 'no'}")
+
+
+# --------------------------------------------------------------------------
+# QML GUI
+# --------------------------------------------------------------------------
+QML = r"""
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Effects
+
+ApplicationWindow {
+    id: win
+    width: 1280
+    height: 760
+    minimumWidth: 1280
+    minimumHeight: 760
+    maximumWidth: 1280
+    maximumHeight: 760
+    visible: true
+    title: "wp-picker"
+    flags: Qt.Window | Qt.FramelessWindowHint
+    color: "transparent"
+
+    readonly property color surface: picker.surfaceColor
+    readonly property color fg: picker.onSurfaceColor
+    readonly property color container: picker.containerColor
+    readonly property color containerHigh: picker.containerHighColor
+    readonly property color outline: picker.outlineColor
+    readonly property color accent: picker.accentColor
+    readonly property color accentFg: picker.onAccentColor
+
+    Keys.onPressed: function (e) {
+        if (e.key === Qt.Key_Escape) { win.close(); e.accepted = true; }
+    }
+
+    component Field: TextField {
+        implicitHeight: 38
+        leftPadding: 12
+        rightPadding: 12
+        color: win.fg
+        selectedTextColor: win.fg
+        selectionColor: win.accent
+        placeholderTextColor: Qt.alpha(win.fg, 0.45)
+        background: Rectangle {
+            radius: 12
+            color: win.container
+            border.color: win.outline
+            border.width: 1
+        }
+    }
+
+    component Btn: Button {
+        implicitHeight: 38
+        padding: 14
+        background: Rectangle {
+            radius: 12
+            color: parent.hovered || parent.down ? win.containerHigh : win.container
+            border.color: win.outline
+            border.width: 1
+        }
+        contentItem: Text {
+            text: parent.text
+            color: win.fg
+            font.weight: Font.Medium
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    // ---- rounded shell --------------------------------------------------
+    Rectangle {
+        id: shell
+        anchors.fill: parent
+        radius: 18
+        color: win.surface
+        // layer.enabled makes the rounded rect clip its blurred children
+        layer.enabled: true
+        layer.samples: 4
+
+        // ---- pre-blurred wallpaper behind everything --------------------
+        Image {
+            id: bg
+            anchors.fill: parent
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: false
+            source: view.currentItem ? view.currentItem.blurUrl : ""
+            visible: source.toString().length > 0
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: win.surface
+            opacity: 0.62
+        }
+
+        // ---- top bar ----------------------------------------------------
+        RowLayout {
+            id: topbar
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 18
+            spacing: 10
+            height: 38
+
+            Text {
+                text: "wp-picker"
+                color: win.fg
+                font.pixelSize: 17
+                font.bold: true
+                Layout.rightMargin: 6
+            }
+
+            Field {
+                id: search
+                Layout.fillWidth: true
+                placeholderText: "Search wallpapers..."
+                onTextChanged: picker.setFilter(text)
+            }
+
+            ComboBox {
+                id: screenBox
+                Layout.preferredWidth: 150
+                implicitHeight: 38
+                model: picker.screens
+                currentIndex: picker.screenIndex
+                onActivated: picker.setScreen(currentText === "All screens" ? "*" : currentText)
+                background: Rectangle {
+                    radius: 12
+                    color: win.container
+                    border.color: win.outline
+                    border.width: 1
+                }
+                contentItem: Text {
+                    text: screenBox.displayText
+                    color: win.fg
+                    verticalAlignment: Text.AlignVCenter
+                    leftPadding: 12
+                    elide: Text.ElideRight
+                }
+            }
+
+            Btn { text: "Folder"; onClicked: picker.chooseFolder() }
+            Btn {
+                text: "✕"
+                padding: 12
+                onClicked: win.close()
+            }
+        }
+
+        // ---- carousel ---------------------------------------------------
+        PathView {
+            id: view
+            anchors.top: topbar.bottom
+            anchors.bottom: bottombar.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.topMargin: 14
+            anchors.bottomMargin: 10
+
+            property real cardW: Math.min(470, width * 0.42)
+            property real cardH: cardW * 9 / 16
+            property real reach: Math.min(700, width * 0.56)
+
+            model: wallpaperModel
+            currentIndex: picker.initialIndex
+            pathItemCount: 9
+            preferredHighlightBegin: 0.5
+            preferredHighlightEnd: 0.5
+            highlightRangeMode: PathView.StrictlyEnforceRange
+            snapMode: PathView.SnapOneItem
+            flickDeceleration: 450
+            maximumFlickVelocity: 900
+            focus: true
+            clip: true
+
+            Keys.onLeftPressed: view.decrementCurrentIndex()
+            Keys.onRightPressed: view.incrementCurrentIndex()
+            Keys.onReturnPressed: picker.apply(view.currentIndex)
+            Keys.onEnterPressed: picker.apply(view.currentIndex)
+            Keys.onSpacePressed: picker.apply(view.currentIndex)
+            Keys.onEscapePressed: win.close()
+
+            // click empty carousel space to regain keyboard focus
+            MouseArea {
+                anchors.fill: parent
+                z: -1
+                onClicked: view.forceActiveFocus()
+            }
+
+            path: Path {
+                startX: view.width / 2 - view.reach
+                startY: view.height / 2 + 70
+                PathAttribute { name: "z"; value: 0 }
+                PathAttribute { name: "itemScale"; value: 0.55 }
+                PathAttribute { name: "itemOpacity"; value: 0.28 }
+                PathQuad {
+                    x: view.width / 2
+                    y: view.height / 2
+                    controlX: view.width / 2 - view.reach * 0.5
+                    controlY: view.height / 2 - 40
+                }
+                PathAttribute { name: "z"; value: 100 }
+                PathAttribute { name: "itemScale"; value: 1.0 }
+                PathAttribute { name: "itemOpacity"; value: 1.0 }
+                PathQuad {
+                    x: view.width / 2 + view.reach
+                    y: view.height / 2 + 70
+                    controlX: view.width / 2 + view.reach * 0.5
+                    controlY: view.height / 2 - 40
+                }
+                PathAttribute { name: "z"; value: 0 }
+                PathAttribute { name: "itemScale"; value: 0.55 }
+                PathAttribute { name: "itemOpacity"; value: 0.28 }
+            }
+
+            delegate: Item {
+                width: view.cardW
+                height: view.cardH + 52
+                z: PathView.z || 0
+                scale: PathView.itemScale || 1
+                opacity: PathView.itemOpacity || 1
+
+                property int distance: Math.abs(index - view.currentIndex)
+                property string thumbUrl: model.thumb ? Qt.resolvedUrl(model.thumb) : ""
+                property string blurUrl: model.blur ? Qt.resolvedUrl(model.blur)
+                                                    : (model.thumb ? Qt.resolvedUrl(model.thumb) : "")
+                property string nameText: model.name || ""
+
+                Item {
+                    id: card
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: view.cardW
+                    height: view.cardH
+
+                    Rectangle {
+                        id: frame
+                        anchors.fill: parent
+                        radius: 14
+                        color: win.container
+                        border.color: index === view.currentIndex ? win.accent : win.outline
+                        border.width: index === view.currentIndex ? 2 : 1
+                    }
+
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: false
+                        source: thumbUrl
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: frame.radius
+                        color: "transparent"
+                        border.color: Qt.alpha(win.fg, 0.10)
+                        border.width: 1
+                    }
+
+                    Rectangle {
+                        visible: model.isVideo
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: 10
+                        radius: 8
+                        color: "#b0000000"
+                        width: 78
+                        height: 24
+                        Text {
+                            anchors.centerIn: parent
+                            text: "▶ VIDEO"
+                            color: "white"
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                    }
+
+                    BusyIndicator {
+                        anchors.centerIn: parent
+                        running: !model.thumb
+                        visible: running
+                        width: 34
+                        height: 34
+                    }
+                }
+
+                // blur every item that is not the focused one
+                MultiEffect {
+                    anchors.fill: card
+                    source: card
+                    blurEnabled: distance > 0
+                    blur: Math.min(1, distance * 0.42)
+                    blurMax: 32
+                    visible: blurEnabled
+                }
+
+                MouseArea {
+                    anchors.fill: card
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (index !== view.currentIndex) {
+                            view.currentIndex = index
+                            view.forceActiveFocus()
+                        } else {
+                            picker.apply(index)
+                        }
+                    }
+                    onDoubleClicked: picker.apply(index)
+                }
+
+                Text {
+                    anchors.top: card.bottom
+                    anchors.topMargin: 8
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width - 10
+                    text: nameText
+                    color: index === view.currentIndex ? win.fg : Qt.alpha(win.fg, 0.6)
+                    font.pixelSize: 13
+                    font.bold: index === view.currentIndex
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideMiddle
+                }
+            }
+        }
+
+        // ---- bottom status bar ------------------------------------------
+        RowLayout {
+            id: bottombar
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 18
+            spacing: 12
+            height: 40
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    text: picker.status
+                    color: win.fg
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+                Text {
+                    text: "← → browse   ·   Enter / double-click apply   ·   Esc close"
+                    color: Qt.alpha(win.fg, 0.5)
+                    font.pixelSize: 11
+                }
+            }
+
+            Btn {
+                text: "Apply"
+                onClicked: picker.apply(view.currentIndex)
+            }
+        }
+
+        // empty folder / nothing to show
+        Text {
+            anchors.centerIn: parent
+            visible: wallpaperModel.count === 0
+            text: "No wallpapers found\nUse “Folder” to pick a directory"
+            color: Qt.alpha(win.fg, 0.7)
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: 16
+            lineHeight: 1.6
+        }
+    }
+}
+"""
+
+
+def run_gui():
+    try:
+        from PySide6.QtCore import (
+            QAbstractListModel, QByteArray, QModelIndex, QObject, Property,
+            QRunnable, QThreadPool, Qt, Signal, Slot,
+        )
+        from PySide6.QtGui import QColor, QGuiApplication, QImage, QImageReader, QPainter, QPainterPath
+        from PySide6.QtWidgets import QApplication, QFileDialog
+        from PySide6.QtQml import QQmlApplicationEngine
+    except ImportError:
+        sys.exit("PySide6 is missing. Arch/CachyOS: sudo pacman -S pyside6")
+
+    # rounded, translucent frameless window (ApplicationWindow color: "transparent")
+
+    # ---- thumbnails ------------------------------------------------------
+    def thumb_path(path):
+        try:
+            key = hashlib.md5(f"{path}{os.path.getmtime(path)}".encode()).hexdigest()
+            return CACHE_DIR / f"thumb2_{key}.png"
+        except Exception:
+            return CACHE_DIR / "thumb2_invalid.png"
+
+    def blur_path(path):
+        try:
+            key = hashlib.md5(f"{path}{os.path.getmtime(path)}".encode()).hexdigest()
+            return CACHE_DIR / f"blur2_{key}.jpg"
+        except Exception:
+            return CACHE_DIR / "blur2_invalid.jpg"
+
+    def make_blur(thumb_file, out):
+        """Heavily blur a thumbnail into a cheap full-window background."""
+        if out.exists() and out.stat().st_size > 0:
+            return str(out)
+        if not have("ffmpeg") or not thumb_file:
+            return ""
+        r = run(["ffmpeg", "-y", "-loglevel", "error", "-i", thumb_file,
+                 "-vf", "scale=960:-2,gblur=sigma=24,eq=saturation=0.55",
+                 "-q:v", "6", str(out)])
+        return str(out) if r.returncode == 0 and out.exists() else ""
+
+    def make_thumb(path):
+        """Create a rounded thumbnail + blurred background; return (thumb, blur)."""
+        out = thumb_path(path)
+        blur = blur_path(path)
+        if out.exists() and out.stat().st_size > 0:
+            return str(out), make_blur(str(out), blur)
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = None
+        try:
+            p = Path(path)
+            if kind_of(p) == "image":
+                reader = QImageReader(str(p))
+                reader.setAutoTransform(True)
+                sz = reader.size()
+                if sz.isValid():
+                    from PySide6.QtCore import QSize
+                    reader.setScaledSize(sz.scaled(QSize(THUMB_W, THUMB_H),
+                                                   Qt.AspectRatioMode.KeepAspectRatio))
+                src = reader.read()
+            else:
+                if not have("ffmpeg"):
+                    return "", ""
+                key = hashlib.md5(f"raw{p}{p.stat().st_mtime}".encode()).hexdigest()
+                tmp = CACHE_DIR / f"raw_{key}.jpg"
+                r = run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(p),
+                         "-frames:v", "1", "-vf", f"scale={THUMB_W}:-2",
+                         "-q:v", "4", str(tmp)])
+                if r.returncode != 0 or not tmp.exists():
+                    return "", ""
+                src = QImage(str(tmp))
+
+            if src.isNull():
+                return "", ""
+
+            canvas = QImage(THUMB_W, THUMB_H, QImage.Format.Format_ARGB32)
+            canvas.fill(QColor(0, 0, 0, 0))
+            painter = QPainter(canvas)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+            path_shape = QPainterPath()
+            path_shape.addRoundedRect(0, 0, THUMB_W, THUMB_H, 16, 16)
+            painter.setClipPath(path_shape)
+            # center-crop to the thumbnail box
+            if src.width() * THUMB_H > src.height() * THUMB_W:
+                h = src.height()
+                w = int(h * THUMB_W / THUMB_H)
+                src = src.copy((src.width() - w) // 2, 0, w, h)
+            elif src.height() * THUMB_W > src.width() * THUMB_H:
+                w = src.width()
+                h = int(w * THUMB_H / THUMB_W)
+                src = src.copy(0, (src.height() - h) // 2, w, h)
+            painter.drawImage(canvas.rect(), src)
+            painter.end()
+            if not canvas.save(str(out), "PNG"):
+                return "", ""
+            return str(out), make_blur(str(out), blur)
+        except Exception:
+            return "", ""
+        finally:
+            if tmp is not None:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+
+    # ---- list model exposed to QML ---------------------------------------
+    class WallpaperModel(QAbstractListModel):
+        PathRole = Qt.ItemDataRole.UserRole + 1
+        NameRole = PathRole + 1
+        ThumbRole = PathRole + 2
+        VideoRole = PathRole + 3
+        BlurRole = PathRole + 4
+
+        def __init__(self, parent=None):
+            super().__init__(parent)
+            self._items = []
+
+        def roleNames(self):
+            return {
+                self.PathRole: QByteArray(b"path"),
+                self.NameRole: QByteArray(b"name"),
+                self.ThumbRole: QByteArray(b"thumb"),
+                self.VideoRole: QByteArray(b"isVideo"),
+                self.BlurRole: QByteArray(b"blur"),
+            }
+
+        def rowCount(self, parent=QModelIndex()):
+            return 0 if parent.isValid() else len(self._items)
+
+        def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+            if not index.isValid() or not 0 <= index.row() < len(self._items):
+                return None
+            item = self._items[index.row()]
+            if role == self.PathRole:
+                return item["path"]
+            if role == self.NameRole:
+                return item["name"]
+            if role == self.ThumbRole:
+                return item["thumb"]
+            if role == self.VideoRole:
+                return item["video"]
+            if role == self.BlurRole:
+                return item["blur"]
+            if role == Qt.ItemDataRole.DisplayRole:
+                return item["name"]
+            return None
+
+        def set_items(self, items):
+            self.beginResetModel()
+            self._items = items
+            self.endResetModel()
+
+        def set_assets(self, path, thumb, blur):
+            for i, item in enumerate(self._items):
+                if item["path"] == path:
+                    item["thumb"] = thumb
+                    item["blur"] = blur
+                    idx = self.index(i)
+                    self.dataChanged.emit(idx, idx, [self.ThumbRole, self.BlurRole])
+                    return
+
+        def path_at(self, row):
+            if 0 <= row < len(self._items):
+                return self._items[row]["path"]
+            return ""
+
+    # ---- background thumbnail jobs ---------------------------------------
+    class ThumbSignals(QObject):
+        done = Signal(str, str, str)
+
+    class ThumbJob(QRunnable):
+        def __init__(self, path, signals):
+            super().__init__()
+            self.path = path
+            self.signals = signals
+
+        def run(self):
+            thumb, blur = make_thumb(self.path)
+            self.signals.done.emit(self.path, thumb, blur)
+
+    # ---- controller exposed to QML as `picker` ----------------------------
+    class Controller(QObject):
+        statusChanged = Signal()
+        paletteChanged = Signal()
+        folderChanged = Signal()
+
+        def __init__(self, model, parent=None):
+            super().__init__(parent)
+            self.model = model
+            state = load_state()
+            default = HOME / "Pictures" / "Wallpapers"
+            if not default.is_dir():
+                default = HOME / "Pictures"
+            if not default.is_dir():
+                default = HOME
+
+            self._folder = Path(state.get("folder", default))
+            self._status = ""
+            self._palette = load_palette()
+            self._filter = ""
+            self._all_files = []
+            self._initial_index = 0
+
+            mons = monitors()
+            self._screens = ["All screens"] + mons
+            dm = default_monitor(mons)
+            self._screen = dm if dm else ALL
+            self._screen_index = self._screens.index(dm) if dm in self._screens else 0
+
+            self.pool = QThreadPool()
+            self.pool.setMaxThreadCount(4)
+            self.signals = ThumbSignals()
+            self.signals.done.connect(self.on_thumb)
+
+            self.load_folder(self._folder)
+
+        def _set_status(self, text):
+            self._status = text
+            self.statusChanged.emit()
+
+        status = Property(str, lambda self: self._status, notify=statusChanged)
+        folder = Property(str, lambda self: str(self._folder), notify=folderChanged)
+        palette = Property("QVariantMap", lambda self: self._palette, notify=paletteChanged)
+
+        # QColor-typed properties: QML cannot convert a Python dict value
+        # from a QVariantMap directly into a `color`.
+        surfaceColor = Property(QColor, lambda self: QColor(self._palette["surface"]),
+                                notify=paletteChanged)
+        onSurfaceColor = Property(QColor, lambda self: QColor(self._palette["on_surface"]),
+                                  notify=paletteChanged)
+        containerColor = Property(QColor, lambda self: QColor(self._palette["surface_container"]),
+                                  notify=paletteChanged)
+        containerHighColor = Property(
+            QColor, lambda self: QColor(self._palette["surface_container_high"]),
+            notify=paletteChanged)
+        outlineColor = Property(QColor, lambda self: QColor(self._palette["outline_variant"]),
+                                notify=paletteChanged)
+        accentColor = Property(QColor, lambda self: QColor(self._palette["secondary_container"]),
+                               notify=paletteChanged)
+        onAccentColor = Property(
+            QColor, lambda self: QColor(self._palette["on_secondary_container"]),
+            notify=paletteChanged)
+
+        screens = Property("QStringList", lambda self: self._screens, constant=True)
+        screenIndex = Property(int, lambda self: self._screen_index, constant=True)
+        initialIndex = Property(int, lambda self: self._initial_index, constant=True)
+
+        def load_folder(self, folder):
+            self._folder = folder
+            save_state(folder=str(folder))
+            self.folderChanged.emit()
+            if not folder.is_dir():
+                self.model.set_items([])
+                self._set_status(f"Folder not found: {folder}  (use Folder...)")
+                return
+            self._all_files = sorted(
+                (p for p in folder.rglob("*") if p.is_file() and kind_of(p)),
+                key=lambda p: str(p).lower(),
+            )
+            self.apply_filter()
+
+        def apply_filter(self):
+            t = self._filter
+            items = []
+            shown = []
+            for p in self._all_files:
+                if t and t not in p.name.lower():
+                    continue
+                tp = thumb_path(p)
+                thumb = str(tp) if tp.exists() and tp.stat().st_size > 0 else ""
+                bp = blur_path(p)
+                blur = str(bp) if bp.exists() and bp.stat().st_size > 0 else ""
+                items.append({
+                    "path": str(p),
+                    "name": p.name,
+                    "thumb": thumb,
+                    "blur": blur,
+                    "video": kind_of(p) == "video",
+                })
+                if not thumb or not blur:
+                    shown.append(str(p))
+
+            # remember the wallpaper currently applied to the default screen
+            walls = load_state().get("wallpapers", {})
+            current = walls.get(self._screen if self._screen != ALL else "")
+            target = current or walls.get(default_monitor(monitors()) or "", "")
+            self._initial_index = 0
+            for i, item in enumerate(items):
+                if item["path"] == target:
+                    self._initial_index = i
+                    break
+
+            self.model.set_items(items)
+            n = len(items)
+            label = f"{n} wallpaper{'s' if n != 1 else ''}"
+            if t:
+                label += f" matching “{t}”"
+            self._set_status(f"{label} in {self._folder}")
+
+            for path in shown:
+                self.pool.start(ThumbJob(path, self.signals))
+
+        @Slot(str)
+        def setFilter(self, text):
+            self._filter = text.strip().lower()
+            self.apply_filter()
+
+        @Slot(str)
+        def setScreen(self, value):
+            self._screen = ALL if value in ("", "All screens", "*") else value
+            self.apply_filter()
+
+        @Slot()
+        def chooseFolder(self):
+            d = QFileDialog.getExistingDirectory(None, "Wallpaper folder", str(self._folder))
+            if d:
+                self.load_folder(Path(d))
+
+        @Slot(str, str, str)
+        def on_thumb(self, path, thumb, blur):
+            if thumb or blur:
+                self.model.set_assets(path, thumb, blur)
+
+        @Slot(int)
+        def apply(self, row):
+            path = self.model.path_at(row)
+            if not path:
+                return
+            self._set_status("Applying " + Path(path).name + " ...")
+            QGuiApplication.processEvents()
+            try:
+                result = apply_path(path, self._screen)
+                self._palette = load_palette()
+                self.paletteChanged.emit()
+                self._set_status("Applied: " + result)
+            except Exception as e:
+                self._set_status(f"Error: {e}")
+
+    # rename to avoid shadowing the class method's global lookup confusion
+    apply_path = apply
+
+    app = QApplication(sys.argv)
+    app.setDesktopFileName("wp-picker")  # stable window class for rules
+
+    model = WallpaperModel()
+    controller = Controller(model)
+
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("wallpaperModel", model)
+    engine.rootContext().setContextProperty("picker", controller)
+    engine.loadData(QML.encode("utf-8"))
+
+    if not engine.rootObjects():
+        sys.exit("wp-picker: failed to load the QML interface")
+
+    sys.exit(app.exec())
+
+
+def wait_for_session(timeout=15):
+    """At login the compositor/monitors may not be ready yet, so wait a bit."""
+    if detect_session() == "hyprland":
+        end = time.time() + timeout
+        while time.time() < end:
+            if monitors():
+                return
+            time.sleep(0.5)
+    else:
+        time.sleep(2)
+
+
+def restore():
+    st = load_state()
+    walls = st.get("wallpapers") or ({"": st["current"]} if st.get("current") else {})
+    if not walls:
+        return print("nothing to restore yet")
+    wait_for_session()
+
+    # Hyprland: start hyprpaper ONCE with every screen's image (no flicker/restarts)
+    if detect_session() == "hyprland" and have("hyprpaper"):
+        imgs = {m: p for m, p in walls.items()
+                if kind_of(p) == "image" and Path(p).is_file()}
+        if imgs:
+            _restart_hyprpaper(imgs)
+            print(f"restored {len(imgs)} image wallpaper(s) via hyprpaper")
+        for m, p in walls.items():
+            if kind_of(p) == "video" and Path(p).is_file():
+                try:
+                    apply_video_mpvpaper(p, [m or None], not m)
+                    print(f"restored video on {m or 'all screens'}")
+                except Exception as e:
+                    print(f"skip {m or 'all'}: {e}")
+        return
+
+    # other sessions: just re-apply each one
+    for mon, p in walls.items():
+        try:
+            print(apply(p, mon or ALL))
+        except Exception as e:
+            print(f"skip {mon or 'all'}: {e}")
+
+
+def install_autostart():
+    d = HOME / ".config" / "autostart"
+    d.mkdir(parents=True, exist_ok=True)
+    script = Path(__file__).resolve()
+    f = d / "wp-picker-restore.desktop"
+    f.write_text(
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=wp-picker restore\n"
+        f'Exec=python3 "{script}" --restore\n'
+        "NoDisplay=true\n"
+        "X-GNOME-Autostart-enabled=true\n"
+    )
+    print(f"autostart written: {f}")
+    if detect_session() == "hyprland":
+        print("Hyprland does NOT read this folder. Add this to your Hyprland autostart instead:")
+        print(f'  exec-once = python3 "{script}" --restore')
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Wallpaper picker with automatic backend")
+    ap.add_argument("--set", metavar="FILE", help="apply a wallpaper and exit")
+    ap.add_argument("--monitor", metavar="NAME", help="screen for --set (name or 'all'; default: HDMI)")
+    ap.add_argument("--restore", action="store_true", help="re-apply the last wallpaper")
+    ap.add_argument("--info", action="store_true", help="show session and available tools")
+    ap.add_argument("--install-autostart", action="store_true",
+                    help="restore the wallpaper automaticly at login")
+    args = ap.parse_args()
+
+    if args.info:
+        return info()
+    try:
+        if args.set:
+            mon = ALL if (args.monitor or "").lower() == "all" else args.monitor
+            return print(apply(args.set, mon))
+        if args.install_autostart:
+            return install_autostart()
+        if args.restore:
+            return restore()
+    except Exception as e:
+        sys.exit(f"error: {e}")
+    run_gui()
+
+
+if __name__ == "__main__":
+    main()
