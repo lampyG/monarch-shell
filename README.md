@@ -37,7 +37,8 @@ session lock.
 - `nmcli` (Wi-Fi), BlueZ (Bluetooth), PipeWire (audio), `hyprctl` (layout switching)
 - `grim` for lock screen backgrounds
 - Optional: `ffmpeg` (video wallpaper thumbnails), `hyprlock` (`>lock`),
-  `wp-picker` (wallpaper panel), Matugen (dynamic colours), `qsb` (rebuild shaders)
+  Matugen (dynamic colours), `qsb` (rebuild shaders)
+- `tools/wp-picker` is bundled; run `./install.sh` to put it on your PATH
 
 Wallpapers are not included in the repo. Create a `Wallpapers/` folder next to
 `shell.qml`, then one subfolder per colour and drop the matching files in:
@@ -55,10 +56,23 @@ panel calls `wp-picker --set FILE --monitor NAME` to apply a wallpaper and reads
 Without `wp-picker` the rest of the shell works, but the wallpaper panel can't
 apply anything.
 
+### Wallpaper picker
+
+`./install.sh` links `tools/wp-picker` into `~/.local/bin/wp-picker` (override
+with `BIN_DIR=/some/path ./install.sh`) and sets the picker's default folder to
+this checkout's `Wallpapers/`. It is safe to re-run and backs up any existing
+binary and wallpaper state. For autostart, add to `hyprland.conf`:
+
+```ini
+exec-once = ~/.local/bin/wp-picker --restore
+```
+
 ## Install and run
 
 ```bash
 git clone https://github.com/lampyG/monarch-shell ~/.config/quickshell/monarch-shell
+cd ~/.config/quickshell/monarch-shell
+./install.sh
 qs -c monarch-shell
 ```
 
@@ -186,6 +200,8 @@ layerrule = ignorealpha 0.3, monarch-shell-surface
 
 ```
 shell.qml        entry point; one SurfaceField + FrameReserve per monitor
+install.sh       install the bundled wp-picker onto PATH
+tools/           bundled wp-picker (Python/PySide6 wallpaper picker)
 theme/           Theme, Motion (design tokens; read Settings)
 animations/      Spring, Fade
 shaders/         surface.frag (frame + up to 4 bodies), liquidglass.frag (+ .qsb)
