@@ -11,14 +11,14 @@ session lock.
   adjustable. The middle is click-through and four strips reserve space so
   windows don't cover it.
 - Top bar: launcher button, Hyprland workspaces (一..九), window title, clock,
-  tray, Wi-Fi, volume (scroll the icon to change it) and keyboard layout. It
-  auto-hides; hover or call it over IPC.
+  tray, battery percentage, Wi-Fi, volume (scroll the icon to change it) and
+  keyboard layout. It auto-hides; hover or call it over IPC.
 - Wallpaper panel (left): scroll through wallpapers in the shell's `Wallpapers`
   folder, click one to apply it to that monitor. There's a search field and a
   row of colour swatches that filter by subfolder. Video wallpapers get
   thumbnails via ffmpeg.
-- Quick access (bottom right): Wi-Fi, Bluetooth, volume, media controls, the
-  shell switches and a button that opens Settings.
+- Quick access (bottom right): Wi-Fi, Bluetooth, volume, battery percentage,
+  media controls, the shell switches and a button that opens Settings.
 - Settings: a standalone window with Appearance, Frame, Desktop and
   Connectivity sections. Open it from the quick panel, `>settings` in the
   launcher, or IPC. Only the card takes input, so the rest of the desktop stays

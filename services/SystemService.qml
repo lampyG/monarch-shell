@@ -4,9 +4,10 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import Quickshell.Bluetooth
 
-// All system access lives here: audio, Wi-Fi, Bluetooth and keyboard layout.
+// All system access lives here: audio, Wi-Fi, Bluetooth, battery and keyboard layout.
 // Widgets only read properties and call functions.
 Singleton {
     id: root
@@ -26,6 +27,21 @@ Singleton {
     function toggleMute() {
         if (sink && sink.audio) sink.audio.muted = !sink.audio.muted
     }
+
+    // UPower's aggregate device; it is null on machines without a battery.
+    readonly property var battery: UPower.displayDevice
+    readonly property bool batteryAvailable: battery !== null && battery !== undefined
+        && battery.percentage > 0
+    // UPower reports a 0..1 fraction, not 0..100.
+    readonly property int batteryPercent: battery ? Math.round(battery.percentage * 100) : 0
+    readonly property bool batteryCharging: battery && (
+        battery.state === UPowerDeviceState.Charging
+        || battery.state === UPowerDeviceState.FullyCharged)
+    readonly property string batteryGlyph: batteryCharging ? "\uf1e6"
+        : batteryPercent >= 75 ? "\uf240"
+        : batteryPercent >= 50 ? "\uf241"
+        : batteryPercent >= 25 ? "\uf242"
+        : batteryPercent >= 10 ? "\uf243" : "\uf244"
 
     property bool wifiOn: true
     property string wifiSsid: ""

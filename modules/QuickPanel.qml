@@ -22,6 +22,7 @@ Item {
         if (key === "wifi") return wifiBlock
         if (key === "bluetooth") return bluetoothBlock
         if (key === "volume") return volumeBlock
+        if (key === "battery") return batteryBlock
         if (key === "media") return mediaBlock
         if (key === "switches") return switchesBlock
         return null
@@ -119,6 +120,41 @@ Item {
                 color: Theme.muted
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
                 Layout.preferredWidth: 36
+            }
+        }
+    }
+
+    Component {
+        id: batteryBlock
+        RowLayout {
+            spacing: Theme.unit * 2
+            IconButton {
+                glyph: SystemService.batteryGlyph
+                tint: SystemService.batteryPercent <= 15 && !SystemService.batteryCharging
+                    ? Theme.danger : Theme.fg
+            }
+            Text {
+                text: SystemService.batteryAvailable
+                    ? SystemService.batteryPercent + "%" +
+                        (SystemService.batteryCharging ? " · charging" : "")
+                    : "no battery"
+                color: SystemService.batteryAvailable ? Theme.fg : Theme.muted
+                font { family: Theme.fontMono; pixelSize: Theme.sizeBody }
+                Layout.fillWidth: true
+            }
+            Rectangle {
+                visible: SystemService.batteryAvailable
+                Layout.preferredWidth: 56
+                Layout.preferredHeight: 5
+                radius: 2
+                color: Qt.rgba(1, 1, 1, 0.1)
+                Rectangle {
+                    width: parent.width * SystemService.batteryPercent / 100
+                    height: parent.height
+                    radius: parent.radius
+                    color: SystemService.batteryPercent <= 15
+                        ? Theme.danger : Theme.accent
+                }
             }
         }
     }

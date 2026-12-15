@@ -153,6 +153,16 @@ Item {
         }
 
         IconButton {
+            visible: PopupConfig.blockOn("top", "battery") && SystemService.batteryAvailable
+            glyph: SystemService.batteryGlyph
+            label: SystemService.batteryPercent + "%"
+            tint: SystemService.batteryPercent <= 15 && !SystemService.batteryCharging
+                ? Theme.danger : Theme.fg
+            Layout.alignment: Qt.AlignVCenter
+            onClicked: ShellState.show("quick")
+        }
+
+        IconButton {
             visible: PopupConfig.blockOn("top", "wifi")
             glyph: "\uf1eb"
             label: SystemService.wifiOn && SystemService.wifiSsid ? SystemService.wifiSsid : ""

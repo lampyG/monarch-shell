@@ -29,6 +29,7 @@ Singleton {
                 { key: "tray",       label: "System tray",     glyph: "\uf1e6" },
                 { key: "wifi",       label: "Wi-Fi",           glyph: "\uf1eb" },
                 { key: "volume",     label: "Volume",          glyph: "\uf028" },
+                { key: "battery",    label: "Battery",         glyph: "\uf240" },
                 { key: "layout",     label: "Keyboard layout", glyph: "\uf11c" }
             ]
         },
@@ -51,6 +52,7 @@ Singleton {
                 { key: "wifi",      label: "Wi-Fi",           glyph: "\uf1eb" },
                 { key: "bluetooth", label: "Bluetooth",       glyph: "\uf23a" },
                 { key: "volume",    label: "Volume",          glyph: "\uf028" },
+                { key: "battery",   label: "Battery",         glyph: "\uf240" },
                 { key: "media",     label: "Media player",    glyph: "\uf04b", divider: true },
                 { key: "switches",  label: "Shell switches",  glyph: "\uf205", divider: true }
             ]
