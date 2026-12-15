@@ -49,6 +49,16 @@ Singleton {
             height: 120
         },
         {
+            id: "audio-visualizer",
+            name: "Audio Visualizer",
+            description: "Live cava spectrum: bars, mirrored wave or pulsing shape.",
+            glyph: "\uf001",
+            category: "Media",
+            component: Qt.resolvedUrl("../modules/widgets/AudioVisualizerWidget.qml"),
+            width: 320,
+            height: 140
+        },
+        {
             id: "system",
             name: "System",
             description: "Wi-Fi, volume and keyboard layout.",

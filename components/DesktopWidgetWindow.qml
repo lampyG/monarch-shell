@@ -83,6 +83,8 @@ PanelWindow {
         source: WidgetRegistry.component(window.widgetId)
         onLoaded: {
             if (item && "editMode" in item) item.editMode = false
+            // Widgets with per-instance settings need their id to read them.
+            if (item && "instanceId" in item) item.instanceId = window.instanceId
         }
     }
 }

@@ -247,6 +247,22 @@ PanelWindow {
                     onClicked: DesktopWidgetState.cycleShape(proxy.modelData)
                 }
 
+                // Audio visualizer look: bars -> wave -> pulse.
+                EditButton {
+                    anchors { top: parent.top; right: parent.right; topMargin: 4; rightMargin: 148 }
+                    glyph: "\uf0c4"
+                    label: "look"
+                    visible: proxy.widgetId === "audio-visualizer"
+                    z: 5
+                    onClicked: {
+                        var modes = ["bars", "wave", "pulse"]
+                        var index = modes.indexOf(
+                            DesktopWidgetState.setting(proxy.modelData, "mode", "bars"))
+                        DesktopWidgetState.setSetting(proxy.modelData, "mode",
+                            modes[(index + 1) % modes.length])
+                    }
+                }
+
                 EditButton {
                     anchors { top: parent.top; right: parent.right; margins: 4 }
                     glyph: "\uf00d"

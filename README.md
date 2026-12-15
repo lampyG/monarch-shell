@@ -25,8 +25,9 @@ session lock.
   clickable. `Esc` or the close button dismisses it.
 - Launcher (bottom centre): app search, plus `>` commands — `>wallpaper`,
   `>settings`, `>media`, `>reload`, `>lock`.
-- Desktop widgets: clock, anime clock, date, media and system, placed with an
-  on-screen editor. Layout survives restarts.
+- Desktop widgets: clock, anime clock, date, media, system and a cava audio
+  visualizer (bars, wave or pulse look), placed with an on-screen editor.
+  Layout survives restarts.
 - Themes: `monarch` (uses Matugen colours when available) and `glass`
   (translucent, with a refraction shader).
 
@@ -36,8 +37,8 @@ session lock.
 - Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font; fallbacks are fine
 - `nmcli` (Wi-Fi), BlueZ (Bluetooth), PipeWire (audio), `hyprctl` (layout switching)
 - `grim` for lock screen backgrounds
-- Optional: `ffmpeg` (video wallpaper thumbnails), Matugen (dynamic colours),
-  `qsb` (rebuild shaders)
+- Optional: `ffmpeg` (video wallpaper thumbnails), `cava` (audio visualizer
+  widget), Matugen (dynamic colours), `qsb` (rebuild shaders)
 - `tools/wp-picker` is bundled; run `./install.sh` to put it on your PATH
 
 Three sample wallpapers ship in `Wallpapers/` (one each in `blue/`, `neutral/`

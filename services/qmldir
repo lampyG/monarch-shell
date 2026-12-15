@@ -3,3 +3,4 @@ singleton WallpaperService 1.0 WallpaperService.qml
 singleton SystemService 1.0 SystemService.qml
 singleton ThumbnailService 1.0 ThumbnailService.qml
 singleton RecorderService 1.0 RecorderService.qml
+singleton AudioVisualizerService 1.0 AudioVisualizerService.qml

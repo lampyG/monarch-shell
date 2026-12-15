@@ -4,3 +4,4 @@ DateWidget 1.0 DateWidget.qml
 MediaWidget 1.0 MediaWidget.qml
 SystemWidget 1.0 SystemWidget.qml
 AnimeClockWidget 1.0 AnimeClockWidget.qml
+AudioVisualizerWidget 1.0 AudioVisualizerWidget.qml
