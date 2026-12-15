@@ -263,6 +263,22 @@ PanelWindow {
                     }
                 }
 
+                // Wave direction: 90 degrees per click (up -> left -> down -> right).
+                EditButton {
+                    anchors { top: parent.top; right: parent.right; topMargin: 4; rightMargin: 204 }
+                    glyph: "\uf01e"
+                    label: "flip"
+                    visible: proxy.widgetId === "audio-visualizer"
+                    z: 5
+                    onClicked: {
+                        var dirs = ["up", "left", "down", "right"]
+                        var index = dirs.indexOf(
+                            DesktopWidgetState.setting(proxy.modelData, "flip", "up"))
+                        DesktopWidgetState.setSetting(proxy.modelData, "flip",
+                            dirs[(index + 1) % dirs.length])
+                    }
+                }
+
                 EditButton {
                     anchors { top: parent.top; right: parent.right; margins: 4 }
                     glyph: "\uf00d"

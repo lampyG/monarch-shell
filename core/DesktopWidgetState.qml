@@ -43,12 +43,25 @@ Singleton {
         return Math.max(min, Math.min(max, value))
     }
 
+    // Definitions may override the global size caps (the visualizer can grow
+    // to the edge of the screen instead of stopping at the default maximum).
+    function limitsFor(widgetId) {
+        var def = WidgetRegistry.definition(widgetId)
+        return {
+            minW: def && def.minWidth > 0 ? def.minWidth : minW,
+            maxW: def && def.maxWidth > 0 ? def.maxWidth : maxW,
+            minH: def && def.minHeight > 0 ? def.minHeight : minH,
+            maxH: def && def.maxHeight > 0 ? def.maxHeight : maxH
+        }
+    }
+
     function normalize(raw) {
         if (!raw || typeof raw !== "object") return null
         var def = WidgetRegistry.definition(raw.widgetId)
         if (!def) return null
-        var w = clamp(Number(raw.w) || def.width, minW, maxW)
-        var h = clamp(Number(raw.h) || def.height, minH, maxH)
+        var lim = limitsFor(raw.widgetId)
+        var w = clamp(Number(raw.w) || def.width, lim.minW, lim.maxW)
+        var h = clamp(Number(raw.h) || def.height, lim.minH, lim.maxH)
         var settings = raw.settings && typeof raw.settings === "object"
             ? clone(raw.settings) : {}
         if (settings.background !== false) settings.background = true
@@ -258,8 +271,9 @@ Singleton {
         if (!item) return
         var availW = screenWidth - item.x * screenWidth
         var availH = screenHeight - item.y * screenHeight
-        item.w = clamp(w, minW, Math.max(minW, Math.min(maxW, availW)))
-        item.h = clamp(h, minH, Math.max(minH, Math.min(maxH, availH)))
+        var lim = limitsFor(item.widgetId)
+        item.w = clamp(w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, availW)))
+        item.h = clamp(h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, availH)))
         touch()
     }
 

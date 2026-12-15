@@ -51,12 +51,15 @@ Singleton {
         {
             id: "audio-visualizer",
             name: "Audio Visualizer",
-            description: "Live cava spectrum: bars, mirrored wave or pulsing shape.",
+            description: "Live cava spectrum: Monstercat bars, one-sided wave or pulsing shape. Resize freely.",
             glyph: "\uf001",
             category: "Media",
             component: Qt.resolvedUrl("../modules/widgets/AudioVisualizerWidget.qml"),
             width: 320,
-            height: 140
+            height: 140,
+            // Only the screen itself limits this widget's size.
+            maxWidth: 8192,
+            maxHeight: 8192
         },
         {
             id: "system",

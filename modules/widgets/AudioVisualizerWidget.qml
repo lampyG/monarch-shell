@@ -17,6 +17,12 @@ Item {
         var m = DesktopWidgetState.setting(widget.instanceId, "mode", "bars")
         return widget.modes.indexOf(m) >= 0 ? m : "bars"
     }
+    // Wave direction: up (default), down, left or right. Cycled in the editor.
+    readonly property var orientations: ["up", "left", "down", "right"]
+    readonly property string flip: {
+        var f = DesktopWidgetState.setting(widget.instanceId, "flip", "up")
+        return widget.orientations.indexOf(f) >= 0 ? f : "up"
+    }
     readonly property var bars: AudioVisualizerService.bars
     readonly property color accent: Theme.accent
 
@@ -47,10 +53,12 @@ Item {
         visible: widget.mode === "bars"
         anchors.fill: parent
 
-        readonly property real barW: Math.max(3, Math.min(14, width / 36))
-        readonly property real gapW: Math.max(2, barW * 0.4)
-        readonly property int count: Math.max(8, Math.min(64,
-            Math.floor((width + gapW) / (barW + gapW))))
+        // Scale with the widget instead of capping bar count: it can be resized
+        // as large as the screen and the spectrum still fills the whole width.
+        readonly property real barW: Math.max(3, width / 56)
+        readonly property real gapW: barW * 0.4
+        readonly property int count: Math.max(8,
+            Math.floor((width + gapW) / (barW + gapW)))
         readonly property real usedW: count * (barW + gapW) - gapW
         readonly property var values: widget.resample(widget.bars, count)
 
@@ -60,13 +68,18 @@ Item {
                 required property int index
                 readonly property real v: barsView.values[index] || 0
                 width: barsView.barW
+                // Monstercat style: mirror each bar around the centre line.
                 height: Math.max(barsView.barW, v * barsView.height)
                 x: (barsView.width - barsView.usedW) / 2 + index * (barsView.barW + barsView.gapW)
-                y: barsView.height - height
+                y: (barsView.height - height) / 2
                 radius: width / 2
                 gradient: Gradient {
                     GradientStop {
                         position: 0
+                        color: Qt.rgba(widget.accent.r, widget.accent.g, widget.accent.b, 0.35)
+                    }
+                    GradientStop {
+                        position: 0.5
                         color: Qt.rgba(widget.accent.r, widget.accent.g, widget.accent.b, 1)
                     }
                     GradientStop {
@@ -85,50 +98,64 @@ Item {
         anchors.fill: parent
         antialiasing: true
 
-        readonly property var values: widget.resample(widget.bars, 48)
+        // Local mirror of the setting so this Canvas gets a change handler.
+        property string flip: widget.flip
+        readonly property var values: widget.resample(widget.bars,
+            Math.max(24, Math.min(192, Math.floor(width / 8))))
         onValuesChanged: if (visible) requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         onVisibleChanged: if (visible) requestPaint()
+        onFlipChanged: if (visible) requestPaint()
 
         onPaint: {
             var ctx = getContext("2d")
             ctx.reset()
             var w = width, h = height
+            var flip = waveView.flip
+
+            // Sideways directions reuse the same drawing in rotated space.
+            if (flip === "left") {
+                ctx.translate(0, h)
+                ctx.rotate(-Math.PI / 2)
+                w = height
+                h = width
+            } else if (flip === "right") {
+                ctx.translate(w, 0)
+                ctx.rotate(Math.PI / 2)
+                w = height
+                h = width
+            }
+
             var n = values.length
             if (w < 4 || n < 3) return
-            var mid = h / 2
-            var amp = h * 0.46
             var step = w / (n - 1)
+            var amp = h * 0.9
             var a = widget.accent
+            var down = flip === "down"
+            var baseline = down ? 0 : h
 
-            // Edges taper to a point so the ribbon reads as one wave.
-            function y(i, sign) {
+            // One side only: the curve rises (or falls) from the baseline.
+            // Tapered ends make the shape read as a single ribbon.
+            function edge(i) {
                 var taper = Math.pow(Math.sin(Math.PI * i / (n - 1)), 0.6)
-                return mid - sign * Math.max(1.5, values[i] * amp) * taper
-            }
-            function trace(sign, reverse) {
-                var first = reverse ? n - 1 : 0
-                var dir = reverse ? -1 : 1
-                for (var k = 0; k < n - 1; k++) {
-                    var i = first + dir * k
-                    var j = i + dir
-                    var px = i * step, py = y(i, sign)
-                    var qx = j * step, qy = y(j, sign)
-                    if (k === 0 && !reverse) ctx.moveTo(px, py)
-                    ctx.quadraticCurveTo(px, py, (px + qx) / 2, (py + qy) / 2)
-                }
-                ctx.lineTo((reverse ? 0 : n - 1) * step, y(reverse ? 0 : n - 1, sign))
+                var v = Math.max(1.5, values[i] * amp) * taper
+                return down ? v : h - v
             }
 
             ctx.beginPath()
-            trace(1, false)
-            trace(-1, true)
+            ctx.moveTo(0, baseline)
+            for (var i = 0; i < n; i++) ctx.lineTo(i * step, edge(i))
+            ctx.lineTo(w, baseline)
             ctx.closePath()
             var fill = ctx.createLinearGradient(0, 0, 0, h)
-            fill.addColorStop(0, Qt.rgba(a.r, a.g, a.b, 0.5))
-            fill.addColorStop(0.5, Qt.rgba(a.r, a.g, a.b, 0.2))
-            fill.addColorStop(1, Qt.rgba(a.r, a.g, a.b, 0.5))
+            if (down) {
+                fill.addColorStop(0, Qt.rgba(a.r, a.g, a.b, 0.9))
+                fill.addColorStop(1, Qt.rgba(a.r, a.g, a.b, 0.15))
+            } else {
+                fill.addColorStop(0, Qt.rgba(a.r, a.g, a.b, 0.15))
+                fill.addColorStop(1, Qt.rgba(a.r, a.g, a.b, 0.9))
+            }
             ctx.fillStyle = fill
             ctx.fill()
 
@@ -136,10 +163,8 @@ Item {
             ctx.lineJoin = "round"
             ctx.strokeStyle = Qt.rgba(a.r, a.g, a.b, 1)
             ctx.beginPath()
-            trace(1, false)
-            ctx.stroke()
-            ctx.beginPath()
-            trace(-1, false)
+            ctx.moveTo(0, edge(0))
+            for (var j = 1; j < n; j++) ctx.lineTo(j * step, edge(j))
             ctx.stroke()
         }
     }
