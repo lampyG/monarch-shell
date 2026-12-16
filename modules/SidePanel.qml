@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Effects
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import qs.theme
 import qs.core
@@ -165,9 +165,6 @@ Item {
                     Image {
                         id: thumb
                         anchors.fill: parent
-                        // Rendered through the masked effect below; hide the
-                        // raw square-cornered copy.
-                        opacity: 0
                         // Fill the whole card instead of letterboxing a 16:9
                         // image into a wider row with dark side bars.
                         fillMode: Image.PreserveAspectCrop
@@ -183,21 +180,18 @@ Item {
                             : panel.fileUrl(row.path)
                     }
 
-                    // Rectangle.clip ignores its radius, so mask the image to
-                    // the same rounded shape as the outline.
-                    Rectangle {
-                        id: thumbMask
-                        width: thumb.width
-                        height: thumb.height
-                        radius: Theme.radiusM
-                        color: "white"
-                        visible: false
-                    }
-                    MultiEffect {
+                    // Rectangle.clip ignores its radius, so mask a texture copy
+                    // of the image to the rounded card shape. hideSource keeps
+                    // the raw square-cornered image off screen.
+                    OpacityMask {
                         anchors.fill: parent
                         source: thumb
-                        maskEnabled: true
-                        maskSource: thumbMask
+                        maskSource: Rectangle {
+                            width: thumb.width
+                            height: thumb.height
+                            radius: Theme.radiusM
+                            color: "white"
+                        }
                     }
 
                     // Draw the outline above the image — a Rectangle's own
