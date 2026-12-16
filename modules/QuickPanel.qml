@@ -87,16 +87,18 @@ Item {
             spacing: Theme.unit * 2
             IconButton {
                 glyph: "\uf23a"
-                label: SystemService.bluetoothOn ? "Bluetooth" : "Bluetooth off"
+                label: "Bluetooth"
                 tint: SystemService.bluetoothOn ? Theme.fg : Theme.muted
                 selected: SystemService.bluetoothOn
                 onClicked: SystemService.toggleBluetooth()
             }
             Text {
-                text: SystemService.bluetoothOn ? "on" : "off"
+                text: !SystemService.btAdapter ? "no adapter"
+                    : SystemService.bluetoothOn ? "on" : "off"
                 color: Theme.muted
                 Layout.fillWidth: true
                 font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                elide: Text.ElideRight
             }
         }
     }
