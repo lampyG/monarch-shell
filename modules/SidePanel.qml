@@ -138,6 +138,7 @@ Item {
                 required property string modelData
                 required property int index
                 readonly property string path: modelData
+                readonly property bool current: row.path === WallpaperService.currentFor(panel.monitor)
                 readonly property int offset: index + panel.winLo
                 // Distance from the centre in rows, fractional while sliding.
                 readonly property real dist: offset + panel.slideOffset
@@ -155,10 +156,7 @@ Item {
                     anchors.fill: parent
                     radius: Theme.radiusM
                     color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
-                    // Only the active wallpaper gets an outline; the others
-                    // are just the image, so neighbours don't look boxed in.
-                    border.width: row.path === WallpaperService.currentFor(panel.monitor) ? 2 : 0
-                    border.color: Theme.accent
+                    border.width: 0
                     clip: true
 
                     Image {
@@ -176,6 +174,17 @@ Item {
                             ? (ThumbnailService.done.indexOf(row.path) >= 0
                                 ? panel.fileUrl(ThumbnailService.fileFor(row.path)) : "")
                             : panel.fileUrl(row.path)
+                    }
+
+                    // Draw the outline above the image — a Rectangle's own
+                    // border sits under its children and would be hidden.
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: "transparent"
+                        border.width: row.current ? 2 : 1
+                        border.color: row.current ? Theme.accent : Theme.borderSubtle
+                        z: 2
                     }
                 }
 
