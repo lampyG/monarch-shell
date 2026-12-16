@@ -1,5 +1,4 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import qs.theme
 import qs.core
@@ -145,65 +144,40 @@ Item {
                 readonly property real dist: offset + panel.slideOffset
                 readonly property real away: Math.min(Math.abs(dist), 2)
 
-                width: stage.width
+                x: 2
+                width: stage.width - 4
                 height: panel.rowHeight
                 y: (stage.height - height) / 2 + dist * panel.rowStep
                 visible: Math.abs(dist) < 2.5
                 scale: Math.max(0.55, 1 - away * 0.16)
-                opacity: Math.max(0.35, 1 - away * 0.34)
+                // Fade out as the card nears the stage edge, so a sliding
+                // card dissolves instead of being sliced flat by the clip.
+                readonly property real edgeFade: Math.max(0, Math.min(1,
+                    (stage.height / 2 - Math.abs(dist) * panel.rowStep) / (panel.rowHeight * 0.5)))
+                opacity: Math.max(0.35, 1 - away * 0.34) * row.edgeFade
                 z: -away
 
-                Rectangle {
+                // Picture, rounded corners and outline are all drawn by one
+                // shader, so the edge is anti-aliased and nothing square
+                // can poke out past the corners.
+                RoundedImage {
                     anchors.fill: parent
                     radius: Theme.radiusM
-                    // No fill: a square-cornered backing rect would peek out
-                    // past the rounded image at the corners.
-                    color: "transparent"
-                    border.width: 0
-                    clip: true
-
-                    Image {
-                        id: thumb
-                        anchors.fill: parent
-                        // Fill the whole card instead of letterboxing a 16:9
-                        // image into a wider row with dark side bars.
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: true
-                        mipmap: true
-                        // Decode at thumbnail size, not full resolution, so a
-                        // 4K wallpaper doesn't take a moment to load each time.
-                        sourceSize: Qt.size(960, 540)
-                        source: panel.isVideo(row.path)
-                            ? (ThumbnailService.done.indexOf(row.path) >= 0
-                                ? panel.fileUrl(ThumbnailService.fileFor(row.path)) : "")
-                            : panel.fileUrl(row.path)
-                    }
-
-                    // Rectangle.clip ignores its radius, so mask a texture copy
-                    // of the image to the rounded card shape. hideSource keeps
-                    // the raw square-cornered image off screen.
-                    OpacityMask {
-                        anchors.fill: parent
-                        source: thumb
-                        maskSource: Rectangle {
-                            width: thumb.width
-                            height: thumb.height
-                            radius: Theme.radiusM
-                            color: "white"
-                        }
-                    }
-
-                    // Draw the outline above the image — a Rectangle's own
-                    // border sits under its children and would be hidden.
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: parent.radius
-                        color: "transparent"
-                        border.width: row.current ? 2 : 1
-                        border.color: row.current ? Theme.accent : Theme.borderSubtle
-                        z: 2
-                    }
+                    borderWidth: row.current ? 2 : 1
+                    borderColor: row.current ? Theme.accent : Theme.borderSubtle
+                    // Fill the whole card instead of letterboxing a 16:9
+                    // image into a wider row with dark side bars.
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: true
+                    mipmap: true
+                    // Decode at thumbnail size, not full resolution, so a
+                    // 4K wallpaper doesn't take a moment to load each time.
+                    sourceSize: Qt.size(960, 540)
+                    source: panel.isVideo(row.path)
+                        ? (ThumbnailService.done.indexOf(row.path) >= 0
+                            ? panel.fileUrl(ThumbnailService.fileFor(row.path)) : "")
+                        : panel.fileUrl(row.path)
                 }
 
                 MouseArea {
