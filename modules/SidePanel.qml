@@ -156,14 +156,18 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.radiusM
-                    color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
+                    // No fill: a square-cornered backing rect would peek out
+                    // past the rounded image at the corners.
+                    color: "transparent"
                     border.width: 0
                     clip: true
 
                     Image {
                         id: thumb
                         anchors.fill: parent
-                        // Rendered through the masked effect below.
+                        // Rendered through the masked effect below; hide the
+                        // raw square-cornered copy.
+                        opacity: 0
                         // Fill the whole card instead of letterboxing a 16:9
                         // image into a wider row with dark side bars.
                         fillMode: Image.PreserveAspectCrop
