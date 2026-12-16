@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import qs.theme
 import qs.core
@@ -160,7 +161,9 @@ Item {
                     clip: true
 
                     Image {
+                        id: thumb
                         anchors.fill: parent
+                        // Rendered through the masked effect below.
                         // Fill the whole card instead of letterboxing a 16:9
                         // image into a wider row with dark side bars.
                         fillMode: Image.PreserveAspectCrop
@@ -174,6 +177,23 @@ Item {
                             ? (ThumbnailService.done.indexOf(row.path) >= 0
                                 ? panel.fileUrl(ThumbnailService.fileFor(row.path)) : "")
                             : panel.fileUrl(row.path)
+                    }
+
+                    // Rectangle.clip ignores its radius, so mask the image to
+                    // the same rounded shape as the outline.
+                    Rectangle {
+                        id: thumbMask
+                        width: thumb.width
+                        height: thumb.height
+                        radius: Theme.radiusM
+                        color: "white"
+                        visible: false
+                    }
+                    MultiEffect {
+                        anchors.fill: parent
+                        source: thumb
+                        maskEnabled: true
+                        maskSource: thumbMask
                     }
 
                     // Draw the outline above the image — a Rectangle's own
