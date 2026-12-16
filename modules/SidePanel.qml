@@ -165,15 +165,13 @@ Item {
                     radius: Theme.radiusM
                     borderWidth: row.current ? 2 : 1
                     borderColor: row.current ? Theme.accent : Theme.borderSubtle
-                    // Fill the whole card instead of letterboxing a 16:9
-                    // image into a wider row with dark side bars.
-                    fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: true
                     mipmap: true
-                    // Decode at thumbnail size, not full resolution, so a
-                    // 4K wallpaper doesn't take a moment to load each time.
-                    sourceSize: Qt.size(960, 540)
+                    // Decoded at thumbnail width, not full resolution, so a
+                    // 4K wallpaper loads quickly. The shader crops it to
+                    // cover the card without changing its proportions.
+                    decodeWidth: 960
                     source: panel.isVideo(row.path)
                         ? (ThumbnailService.done.indexOf(row.path) >= 0
                             ? panel.fileUrl(ThumbnailService.fileFor(row.path)) : "")

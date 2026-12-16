@@ -11,6 +11,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 size;          // item size in logical pixels
     float radius;       // corner radius in logical pixels
     float borderWidth;  // inner outline width, 0 = none
+    float imageAspect;  // texture width / height
     vec4 borderColor;   // straight (non-premultiplied) colour
 };
 
@@ -29,7 +30,12 @@ void main() {
     float aa = max(fwidth(d), 0.0001);
 
     float cover = 1.0 - smoothstep(-aa, aa, d);
-    vec4 img = texture(source, qt_TexCoord0);
+    // Cover-crop: scale the picture uniformly to fill the card, centred.
+    float cardAspect = size.x / size.y;
+    vec2 uv = qt_TexCoord0 - 0.5;
+    if (cardAspect > imageAspect) uv.y *= imageAspect / cardAspect;
+    else uv.x *= cardAspect / imageAspect;
+    vec4 img = texture(source, uv + 0.5);
     // Texture is premultiplied; undo it so the outline mixes cleanly.
     vec3 rgb = img.a > 0.0 ? img.rgb / img.a : vec3(0.0);
 
