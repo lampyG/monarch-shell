@@ -138,7 +138,8 @@ hl.bind("SUPER + L", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-ls lo
 
 It screenshots each monitor with `grim`, locks the Wayland session and blurs
 each screen's own capture. Auth uses `pam/password.conf`. Unlocking removes the
-lock surfaces and the temporary images.
+lock surfaces and the temporary images. The lock screen's top strip has
+log out, suspend, restart and shut down controls; each needs two clicks.
 
 ## Settings
 

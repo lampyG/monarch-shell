@@ -184,6 +184,16 @@ Item {
 
                 PowerButton {
                     anchors.verticalCenter: parent.verticalCenter
+                    icon: "\uf08b"
+                    prompt: "Log out?"
+                    // Lua-config Hyprland first, then the classic dispatcher,
+                    // then logind as a last resort.
+                    command: ["sh", "-c",
+                        "hyprctl dispatch 'hl.dsp.exit()' || hyprctl dispatch exit "
+                        + "|| loginctl terminate-user \"$USER\""]
+                }
+                PowerButton {
+                    anchors.verticalCenter: parent.verticalCenter
                     icon: "\uf186"
                     prompt: "Suspend?"
                     command: ["systemctl", "suspend"]
