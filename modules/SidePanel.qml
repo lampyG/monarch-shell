@@ -155,14 +155,17 @@ Item {
                     anchors.fill: parent
                     radius: Theme.radiusM
                     color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.55)
-                    border.width: row.path === WallpaperService.currentFor(panel.monitor) ? 2 : 1
-                    border.color: row.path === WallpaperService.currentFor(panel.monitor)
-                        ? Theme.accent : Theme.borderSubtle
+                    // Only the active wallpaper gets an outline; the others
+                    // are just the image, so neighbours don't look boxed in.
+                    border.width: row.path === WallpaperService.currentFor(panel.monitor) ? 2 : 0
+                    border.color: Theme.accent
                     clip: true
 
                     Image {
                         anchors.fill: parent
-                        fillMode: Image.PreserveAspectFit
+                        // Fill the whole card instead of letterboxing a 16:9
+                        // image into a wider row with dark side bars.
+                        fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         cache: true
                         mipmap: true
