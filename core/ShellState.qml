@@ -28,11 +28,7 @@ Singleton {
         else if (name === "side") sideOpen = true
         else if (name === "quick") quickOpen = true
         else if (name === "launcher") launcherOpen = true
-        else if (name === "notifications") {
-            notificationsPeeking = false
-            peekTimer.stop()
-            notificationsOpen = true
-        }
+        else if (name === "notifications") notificationsOpen = true
         else if (name === "settings") settingsOpen = true
     }
 
@@ -60,39 +56,32 @@ Singleton {
         else if (name === "side") sideOpen = !sideOpen
         else if (name === "quick") quickOpen = !quickOpen
         else if (name === "launcher") launcherOpen = !launcherOpen
-        else if (name === "notifications") {
-            notificationsPeeking = false
-            peekTimer.stop()
-            notificationsOpen = !notificationsOpen
-        }
+        else if (name === "notifications") notificationsOpen = !notificationsOpen
     }
 
-    // Slide the notifications popup out when a notification arrives, then tuck
-    // it away again. Skipped while settings or the popup editor are in use, and
-    // it never closes a popup the user opened or touched themselves.
-    property bool notificationsPeeking: false
-    property int peekMs: 6000
+    // A small toast banner shows the newest notification on the primary
+    // monitor for a few seconds, then hides itself. The full notification
+    // centre is separate and stays available over IPC / the keybind.
+    property var toastNotification: null
+    property bool toastVisible: false
+    property int toastMs: 5000
 
-    function peekNotifications() {
+    function showToast(notification) {
         if (PopupEditState.editMode || settingsOpen) return
-        if (notificationsOpen && !notificationsPeeking) return
-        notificationsOpen = true
-        notificationsPeeking = true
-        peekTimer.restart()
+        toastNotification = notification
+        toastVisible = true
+        toastTimer.restart()
+    }
+
+    function hideToast() {
+        toastVisible = false
+        toastTimer.stop()
     }
 
     Timer {
-        id: peekTimer
-        interval: state.peekMs
-        onTriggered: {
-            if (state.notificationsPeeking) state.notificationsOpen = false
-            state.notificationsPeeking = false
-        }
-    }
-
-    onNotificationsOpenChanged: {
-        // Any manual open/close ends the peek so the timer can't undo it.
-        if (!notificationsOpen) { notificationsPeeking = false; peekTimer.stop() }
+        id: toastTimer
+        interval: state.toastMs
+        onTriggered: state.toastVisible = false
     }
 
     function closeAll() {
@@ -102,6 +91,7 @@ Singleton {
         launcherOpen = false
         notificationsOpen = false
         settingsOpen = false
+        hideToast()
     }
 
     IpcHandler {
@@ -113,7 +103,6 @@ Singleton {
         function toggleNotifications() { state.toggle("notifications") }
         function showNotifications() { state.show("notifications") }
         function hideNotifications() { state.hide("notifications") }
-        function peekNotifications() { state.peekNotifications() }
         function toggleSettings() { state.toggle("settings") }
         function showSettings() { state.show("settings") }
         function hideSettings() { state.hide("settings") }

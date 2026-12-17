@@ -25,9 +25,11 @@ and an integrated session lock.
   clickable. `Esc` or the close button dismisses it.
 - Launcher (bottom centre): app search, plus `>` commands — `>wallpaper`,
   `>settings`, `>media`, `>reload`, `>lock`.
-- Notifications (right): a notification centre with the current notifications,
-  actions and a clear button. It uses Quickshell's `NotificationServer`; stop
-  any other notification daemon (e.g. mako) so only one owns the D-Bus name.
+- Notifications: a small toast banner shows each incoming notification for a
+  few seconds on the monitor you are currently using. Click the banner to open
+  the full notification centre (right) with the current notifications, actions
+  and a clear button. It uses Quickshell's `NotificationServer`; stop any other
+  notification daemon (e.g. mako) so only one owns the D-Bus name.
 - Desktop widgets: clock, anime clock, date, media, system and a cava audio
   visualizer (bars, wave or pulse look), placed with an on-screen editor.
   Layout survives restarts.

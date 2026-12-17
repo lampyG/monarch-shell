@@ -5,6 +5,7 @@ QuickPanel 1.0 QuickPanel.qml
 SettingsWindow 1.0 SettingsWindow.qml
 Launcher 1.0 Launcher.qml
 Notifications 1.0 Notifications.qml
+NotificationToast 1.0 NotificationToast.qml
 DesktopWidgetLayer 1.0 DesktopWidgetLayer.qml
 DesktopWidgetEditor 1.0 DesktopWidgetEditor.qml
 PopupEditor 1.0 PopupEditor.qml

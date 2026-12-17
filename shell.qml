@@ -26,7 +26,7 @@ Scope {
         bodyMarkupSupported: false
         onNotification: function(notification) {
             notification.tracked = true
-            ShellState.peekNotifications()
+            ShellState.showToast(notification)
         }
     }
 
@@ -98,6 +98,9 @@ Scope {
                         }
                 ]
             }
+
+            // Small transient banner for incoming notifications (focused monitor).
+            NotificationToast { screenInfo: modelData }
 
             // Standalone settings app; a separate window, not a fourth surface.
             SettingsWindow { targetScreen: modelData }
