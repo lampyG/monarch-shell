@@ -2,6 +2,7 @@ import QtQuick
 import qs.theme
 import qs.animations
 import qs.components
+import qs.core
 
 // One morphing panel. It is non-visual geometry plus content: the actual
 // pixels are drawn by SurfaceField's shader, so bodies can melt into the frame
@@ -78,14 +79,45 @@ Item {
     readonly property real radius: Math.min(Theme.radiusL, root.along / 2, root.across / 2)
     readonly property real shaderAlpha: Math.max(0, Math.min(1, root.t / 0.25))
 
-    readonly property real bodyX: root.edge === "left" ? root.nearEdge
+    // Where the body sits without any wobble.
+    readonly property real restX: root.edge === "left" ? root.nearEdge
         : root.edge === "right" ? (root.width - root.across - root.nearEdge)
         : root.centerAlong - root.along / 2
-    readonly property real bodyY: root.edge === "top" ? root.nearEdge
+    readonly property real restY: root.edge === "top" ? root.nearEdge
         : root.edge === "bottom" ? (root.height - root.across - root.nearEdge)
         : root.centerAlong - root.along / 2
-    readonly property real bodyW: root.isHorizontal ? root.along : root.across
-    readonly property real bodyH: root.isHorizontal ? root.across : root.along
+    readonly property real restW: root.isHorizontal ? root.along : root.across
+    readonly property real restH: root.isHorizontal ? root.across : root.along
+
+    Jelly {
+        id: jelly
+        open: root.open
+        value: motion.value
+    }
+
+    // Squash and stretch. Capped in pixels so big panels don't deform wildly,
+    // and faded out near the parked position so nothing peeks past the edge.
+    readonly property real squish: jelly.squish * Settings.data.bounceStrength
+        * Math.max(0, Math.min(1, root.t / 0.25))
+    readonly property real alongScale: 1 + root.squish * Math.min(0.12, 56 / Math.max(1, root.along))
+    readonly property real acrossScale: 1 - root.squish * Math.min(0.14, 56 / Math.max(1, root.across))
+    readonly property real scaleX: root.isHorizontal ? root.alongScale : root.acrossScale
+    readonly property real scaleY: root.isHorizontal ? root.acrossScale : root.alongScale
+
+    // Scale around the middle of the side facing the screen edge, so the neck
+    // stays attached while the body wobbles.
+    readonly property real anchorX: root.edge === "left" ? root.restX
+        : root.edge === "right" ? root.restX + root.restW
+        : root.restX + root.restW / 2
+    readonly property real anchorY: root.edge === "top" ? root.restY
+        : root.edge === "bottom" ? root.restY + root.restH
+        : root.restY + root.restH / 2
+
+    // The deformed body, as drawn by the shader.
+    readonly property real bodyX: root.anchorX + (root.restX - root.anchorX) * root.scaleX
+    readonly property real bodyY: root.anchorY + (root.restY - root.anchorY) * root.scaleY
+    readonly property real bodyW: root.restW * root.scaleX
+    readonly property real bodyH: root.restH * root.scaleY
 
     z: root.open ? 10 : 0
 
@@ -118,10 +150,17 @@ Item {
     readonly property bool contentShowing: root.contentOpacity > 0.01
     Item {
         id: contentBox
-        x: root.bodyX + Theme.unit * 2
-        y: root.bodyY + Theme.unit * 2
-        width: Math.max(0, root.bodyW - Theme.unit * 4)
-        height: Math.max(0, root.bodyH - Theme.unit * 4)
+        // Laid out at rest size and scaled, so layouts don't reflow every frame.
+        x: root.restX + Theme.unit * 2
+        y: root.restY + Theme.unit * 2
+        width: Math.max(0, root.restW - Theme.unit * 4)
+        height: Math.max(0, root.restH - Theme.unit * 4)
+        transform: Scale {
+            origin.x: root.anchorX - contentBox.x
+            origin.y: root.anchorY - contentBox.y
+            xScale: root.scaleX
+            yScale: root.scaleY
+        }
         opacity: root.contentOpacity
         visible: opacity > 0.01
 

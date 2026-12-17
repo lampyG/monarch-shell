@@ -2,3 +2,4 @@ module qs.animations
 Spring 1.0 Spring.qml
 Fade 1.0 Fade.qml
 StaggeredReveal 1.0 StaggeredReveal.qml
+Jelly 1.0 Jelly.qml

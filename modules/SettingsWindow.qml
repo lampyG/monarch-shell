@@ -77,7 +77,7 @@ PanelWindow {
                 }
 
                 Repeater {
-                    model: ["Appearance", "Frame", "Desktop", "Connectivity"]
+                    model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce"]
                     delegate: Item {
                         id: sectionButton
                         Layout.fillWidth: true
@@ -420,6 +420,60 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.topMargin: Theme.unit * 2
                         onClicked: SystemService.cycleLayout()
+                    }
+                    Item { Layout.fillHeight: true }
+                }
+                // Bounce ----------------------------------------------------
+                ColumnLayout {
+                    spacing: Theme.unit
+
+                    Text {
+                        text: "POPUP BOUNCE"
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
+                        Layout.bottomMargin: Theme.unit
+                    }
+                    SettingsSlider {
+                        label: "Strength (0% turns it off)"
+                        value: Settings.data.bounceStrength
+                        from: 0
+                        to: 2
+                        percent: true
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("bounceStrength", v) }
+                    }
+                    SettingsSlider {
+                        label: "Wobble (how long it jiggles)"
+                        value: Settings.data.bounceWobble
+                        from: 0
+                        to: 1
+                        percent: true
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("bounceWobble", v) }
+                    }
+                    SettingsSlider {
+                        label: "Speed"
+                        value: Settings.data.bounceSpeed
+                        from: 0.5
+                        to: 2
+                        percent: true
+                        Layout.fillWidth: true
+                        onMoved: function(v) { Settings.set("bounceSpeed", v) }
+                    }
+                    IconButton {
+                        glyph: "\uf0e2"
+                        label: "Reset"
+                        tint: Theme.fg
+                        onClicked: {
+                            Settings.set("bounceStrength", 1)
+                            Settings.set("bounceWobble", 0.5)
+                            Settings.set("bounceSpeed", 1)
+                        }
+                    }
+                    Text {
+                        text: "Open any popup to try your changes. Reduce motion turns bounce off."
+                        color: Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
                     }
                     Item { Layout.fillHeight: true }
                 }

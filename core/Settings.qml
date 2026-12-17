@@ -39,6 +39,9 @@ Singleton {
             else console.warn("monarch-shell: ignoring unknown popup curve:", value)
         }
         else if (key === "popupDuration") data.popupDuration = clamp(value, 120, 900, 380)
+        else if (key === "bounceStrength") data.bounceStrength = clamp(value, 0, 2, 1)
+        else if (key === "bounceWobble") data.bounceWobble = clamp(value, 0, 1, 0.5)
+        else if (key === "bounceSpeed") data.bounceSpeed = clamp(value, 0.5, 2, 1)
         else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
         else {
             console.warn("monarch-shell: unknown setting:", key)
@@ -72,6 +75,9 @@ Singleton {
             property string theme: "monarch"
             property string popupCurve: "default"
             property real popupDuration: 380
+            property real bounceStrength: 1.0
+            property real bounceWobble: 0.5
+            property real bounceSpeed: 1.0
         }
     }
     Timer { id: saveTimer; interval: 40; onTriggered: store.writeAdapter() }
