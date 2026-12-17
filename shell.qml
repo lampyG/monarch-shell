@@ -42,6 +42,7 @@ Scope {
 
                 surfaces: [
                     PopupSurface {
+                        id: topSurface
                         popupId: "top"
                         hoverWidth: 420
                         contentFadeStart: 0.3
@@ -50,7 +51,11 @@ Scope {
                         onActivated: ShellState.toggle("top")
                         onCloseRequested: ShellState.hide("top")
 
-                        TopBar { screen: modelData; barWindow: surfaceField }
+                        TopBar {
+                            screen: modelData
+                            barWindow: surfaceField
+                            reveal: topSurface.contentShowing
+                        }
                     },
                     PopupSurface {
                         id: sideSurface
@@ -60,16 +65,24 @@ Scope {
                         onActivated: ShellState.toggle("side")
                         onCloseRequested: ShellState.hide("side")
 
-                        SidePanel { screen: modelData; active: sideSurface.open }
+                        SidePanel {
+                            screen: modelData
+                            active: sideSurface.open
+                            reveal: sideSurface.contentShowing
+                        }
                     },
                     PopupSurface {
+                        id: quickSurface
                         popupId: "quick"
                         glassBackdrop: surfaceField.screenCapture
                         requestedOpen: ShellState.quickOpen
                         onActivated: ShellState.toggle("quick")
                         onCloseRequested: ShellState.hide("quick")
 
-                        QuickPanel { screen: modelData }
+                        QuickPanel {
+                            screen: modelData
+                            reveal: quickSurface.contentShowing
+                        }
                     },
                     PopupSurface {
                         id: launcherSurface
@@ -82,6 +95,7 @@ Scope {
 
                         Launcher {
                             active: launcherSurface.open
+                            reveal: launcherSurface.contentShowing
                             onCloseRequested: launcherSurface.requestClose()
                             onLockRequested: shell.lockScreen()
                         }
@@ -94,7 +108,10 @@ Scope {
                             onActivated: ShellState.toggle("notifications")
                             onCloseRequested: ShellState.hide("notifications")
 
-                            Notifications { server: notificationServer }
+                            Notifications {
+                                server: notificationServer
+                                reveal: notificationsSurface.contentShowing
+                            }
                         }
                 ]
             }

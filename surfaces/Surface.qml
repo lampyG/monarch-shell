@@ -113,6 +113,9 @@ Item {
     // Content fades in only while the neck is snapping (the second half).
     readonly property real contentOpacity: Math.max(0, Math.min(1,
         (root.t - root.contentFadeStart) / (1 - root.contentFadeStart)))
+    // True exactly when content pixels start appearing. Popups use this to
+    // time their staggered entrance instead of guessing from `open`.
+    readonly property bool contentShowing: root.contentOpacity > 0.01
     Item {
         id: contentBox
         x: root.bodyX + Theme.unit * 2

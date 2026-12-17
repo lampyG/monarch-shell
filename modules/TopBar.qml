@@ -6,6 +6,7 @@ import qs.theme
 import qs.components
 import qs.core
 import qs.services
+import qs.animations
 
 // Content of the docked top surface: workspaces, title, tray, Wi-Fi,
 // volume, keyboard layout; clock is centered.
@@ -13,6 +14,7 @@ Item {
     id: bar
     required property var screen
     property var barWindow: null
+    property bool reveal: false
     anchors.fill: parent
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -30,6 +32,8 @@ Item {
     // LEFT — launcher, workspaces, focused window.
     RowLayout {
         id: leftRow
+        property real riseY: 0
+        transform: Translate { y: leftRow.riseY }
         x: Theme.unit
         y: Theme.unit
         width: Math.max(0, (bar.width - bar.clockW) / 2 - Theme.unit * 2)
@@ -95,6 +99,8 @@ Item {
     // RIGHT — status tray + controls, packed at the right edge.
     RowLayout {
         id: rightRow
+        property real riseY: 0
+        transform: Translate { y: rightRow.riseY }
         x: (bar.width + bar.clockW) / 2 + Theme.unit
         y: Theme.unit
         width: Math.max(0, bar.width - (bar.width + bar.clockW) / 2 - Theme.unit * 2)
@@ -219,11 +225,18 @@ Item {
 
     Text {
         id: clockText
+        property real riseY: 0
+        transform: Translate { y: clockText.riseY }
         visible: PopupConfig.blockOn("top", "clock")
         anchors.centerIn: parent
         z: 1
         text: Qt.formatTime(clock.date, "HH:mm")
         color: Theme.fg
         font { family: Theme.fontMono; pixelSize: Theme.sizeBody }
+    }
+
+    StaggeredReveal {
+        trigger: bar.reveal
+        targets: [leftRow, clockText, rightRow]
     }
 }

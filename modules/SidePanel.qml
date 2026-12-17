@@ -4,6 +4,7 @@ import qs.theme
 import qs.core
 import qs.components
 import qs.services
+import qs.animations
 
 // Left surface: vertical wallpaper scroller for the shell's Wallpapers folder.
 // Five rows are always drawn around the current index (no scrolling viewport,
@@ -15,6 +16,7 @@ Item {
     id: panel
     required property var screen
     property bool active: false
+    property bool reveal: false
     anchors.fill: parent
 
     readonly property string monitor: panel.screen.name || ""
@@ -114,6 +116,8 @@ Item {
 
     Item {
         id: stage
+        property real riseY: 0
+        transform: Translate { y: stage.riseY }
         clip: true
         anchors {
             left: parent.left
@@ -213,6 +217,8 @@ Item {
 
     Column {
         id: controls
+        property real riseY: 0
+        transform: Translate { y: controls.riseY }
         anchors {
             left: parent.left
             right: parent.right
@@ -303,4 +309,9 @@ Item {
         function onFilesChanged() { panel.resetList() }
     }
     Component.onCompleted: panel.resetList()
+
+    StaggeredReveal {
+        trigger: panel.reveal
+        targets: [stage, controls]
+    }
 }

@@ -4,6 +4,7 @@ import Quickshell.Services.Notifications
 import qs.theme
 import qs.core
 import qs.components
+import qs.animations
 
 // Contents of the notifications popup. The NotificationServer itself lives in
 // shell.qml and is passed in so the daemon registration survives shell reloads.
@@ -11,6 +12,7 @@ Item {
     id: panel
     anchors.fill: parent
     property var server: null
+    property bool reveal: false
 
     readonly property var items: panel.server ? panel.server.trackedNotifications.values : []
 
@@ -26,6 +28,9 @@ Item {
         spacing: Theme.unit
 
         RowLayout {
+            id: header
+            property real riseY: 0
+            transform: Translate { y: header.riseY }
             Layout.fillWidth: true
             Text {
                 text: "Notifications"
@@ -49,6 +54,9 @@ Item {
         }
 
         Rectangle {
+            id: divider
+            property real riseY: 0
+            transform: Translate { y: divider.riseY }
             Layout.fillWidth: true
             height: 1
             color: Theme.borderSubtle
@@ -56,6 +64,8 @@ Item {
 
         ListView {
             id: list
+            property real riseY: 0
+            transform: Translate { y: list.riseY }
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: PopupConfig.blockOn("notifications", "list") && panel.items.length > 0
@@ -182,5 +192,10 @@ Item {
             }
             Item { Layout.fillHeight: true }
         }
+    }
+
+    StaggeredReveal {
+        trigger: panel.reveal
+        targets: [header, divider, list]
     }
 }

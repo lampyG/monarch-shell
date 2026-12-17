@@ -4,6 +4,7 @@ import qs.theme
 import qs.core
 import qs.components
 import qs.services
+import qs.animations
 
 // Centre-bottom launcher. Typing ">" enters command mode:
 // >wallpaper  >settings  >media  >reload  >lock.
@@ -11,6 +12,7 @@ import qs.services
 Item {
     id: launcher
     property bool active: false
+    property bool reveal: false
     anchors.fill: parent
 
     signal closeRequested()
@@ -114,6 +116,9 @@ Item {
         spacing: Theme.unit * 2
 
         Item {
+            id: searchBar
+            property real riseY: 0
+            transform: Translate { y: searchBar.riseY }
             width: parent.width
             height: 42
             MaterialShape {
@@ -158,6 +163,8 @@ Item {
 
         ListView {
             id: list
+            property real riseY: 0
+            transform: Translate { y: list.riseY }
             width: parent.width
             height: parent.height - 50
             clip: true
@@ -232,5 +239,10 @@ Item {
                 }
             }
         }
+    }
+
+    StaggeredReveal {
+        trigger: launcher.reveal
+        targets: [searchBar, list]
     }
 }

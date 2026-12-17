@@ -14,6 +14,7 @@ Item {
     id: quick
     anchors.fill: parent
     property var screen: null   // the monitor this panel is on, for recordings
+    property bool reveal: false
 
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
     readonly property var order: PopupConfig.visibleBlocks("quick")
@@ -34,9 +35,12 @@ Item {
         spacing: Theme.unit
 
         Repeater {
+            id: slots
             model: quick.order
             delegate: ColumnLayout {
                 id: slot
+                property real riseY: 0
+                transform: Translate { y: slot.riseY }
                 required property string modelData
                 required property int index
                 readonly property var info: PopupConfig.blockDef("quick", modelData)
@@ -52,6 +56,48 @@ Item {
                 Loader {
                     Layout.fillWidth: true
                     sourceComponent: quick.componentFor(slot.modelData)
+                }
+
+                // Cascade entrance, ordered by block position.
+                SequentialAnimation {
+                    id: revealAnim
+                    PauseAnimation { duration: slot.index * 70 }
+                    ParallelAnimation {
+                        NumberAnimation {
+                            target: slot
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Theme.durNormal
+                            easing.type: Easing.OutCubic
+                        }
+                        NumberAnimation {
+                            target: slot
+                            property: "riseY"
+                            from: 18
+                            to: 0
+                            duration: Theme.durNormal
+                            easing.type: Easing.OutQuint
+                        }
+                    }
+                }
+                Connections {
+                    target: quick
+                    function onRevealChanged() {
+                        if (!quick.reveal) return
+                        if (Theme.reduceMotion) {
+                            slot.opacity = 1
+                            slot.riseY = 0
+                            return
+                        }
+                        slot.opacity = 0
+                        slot.riseY = 18
+                        revealAnim.restart()
+                    }
+                }
+                Component.onCompleted: if (quick.reveal) {
+                    slot.opacity = 1
+                    slot.riseY = 0
                 }
             }
         }

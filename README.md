@@ -35,6 +35,9 @@ and an integrated session lock.
   Layout survives restarts.
 - Themes: `monarch` (uses Matugen colours when available) and `glass`
   (translucent, with a refraction shader).
+- Popups open with a staggered cascade: their sections fade in and slide up one
+  after another. The effect is motion-aware and skipped when reduced motion is
+  enabled.
 
 ## Requirements
 
