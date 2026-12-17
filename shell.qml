@@ -2,16 +2,33 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Services.Notifications
 import qs.core
 import qs.surfaces
 import qs.theme
 import qs.modules
 import qs.lock as LockUi
 
-// One coherent shell per monitor: a wraparound frame with four surfaces that
-// melt out of it. This file only wires modules together.
+// One coherent shell per monitor: a wraparound frame with up to eight surfaces
+// that melt out of it. This file only wires modules together.
 Scope {
     id: shell
+
+    // Keep the daemon registration across hot reloads. Notifications are
+    // tracked so they show up in the notifications popup; if another daemon
+    // already owns the D-Bus name this simply yields an empty list.
+    NotificationServer {
+        id: notificationServer
+        keepOnReload: true
+        actionsSupported: true
+        imageSupported: true
+        bodySupported: true
+        bodyMarkupSupported: false
+        onNotification: function(notification) {
+            notification.tracked = true
+            ShellState.peekNotifications()
+        }
+    }
 
     Variants {
         model: Quickshell.screens
@@ -68,7 +85,17 @@ Scope {
                             onCloseRequested: launcherSurface.requestClose()
                             onLockRequested: shell.lockScreen()
                         }
-                    }
+                    },
+                    PopupSurface {
+                            id: notificationsSurface
+                            popupId: "notifications"
+                            glassBackdrop: surfaceField.screenCapture
+                            requestedOpen: ShellState.notificationsOpen
+                            onActivated: ShellState.toggle("notifications")
+                            onCloseRequested: ShellState.hide("notifications")
+
+                            Notifications { server: notificationServer }
+                        }
                 ]
             }
 

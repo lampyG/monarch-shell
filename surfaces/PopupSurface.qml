@@ -15,7 +15,16 @@ Surface {
 
     edge: PopupConfig.get(popup.popupId, "edge")
     feel: PopupConfig.get(popup.popupId, "feel")
-    centerRatio: PopupConfig.get(popup.popupId, "ratio")
+    // Keep a floating popup on screen: a long one centred near a corner would
+    // otherwise hang off the edge on shorter monitors.
+    centerRatio: {
+        var ratio = PopupConfig.get(popup.popupId, "ratio")
+        if (popup.popupDef && popup.popupDef.docked) return ratio
+        var len = popup.isHorizontal ? popup.screenW : popup.screenH
+        if (len <= 0) return ratio
+        var half = Math.min(0.5, (popup.along / 2 + 12) / len)
+        return Math.max(half, Math.min(1 - half, ratio))
+    }
     bodyWidth: PopupConfig.bodyWidth(popup.popupId, popup.screenW, popup.screenH)
     bodyHeight: PopupConfig.bodyHeight(popup.popupId, popup.screenW, popup.screenH)
     // Docked popups sit flush against the frame; the rest float off it.

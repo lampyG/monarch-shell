@@ -63,6 +63,16 @@ Singleton {
             base: { edge: "bottom", ratio: 0.5, along: 600, across: 440, feel: "fast" },
             limits: { alongMin: 400, alongMax: 960, acrossMin: 260, acrossMax: 720 },
             blocks: []
+        },
+        {
+            id: "notifications", name: "Notifications", glyph: "\uf0f3", docked: false,
+            edges: ["left", "right"],
+            base: { edge: "right", ratio: 0.25, along: 520, across: 420, feel: "soft" },
+            limits: { alongMin: 320, alongMax: 900, acrossMin: 260, acrossMax: 720 },
+            blocks: [
+                { key: "list",  label: "Notification list", glyph: "\uf03a" },
+                { key: "clear", label: "Clear button",      glyph: "\uf1f8" }
+            ]
         }
     ]
 

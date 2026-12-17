@@ -4,6 +4,7 @@ layout(location = 0) out vec4 fragColor;
 
 // One shader draws the screen frame and every panel body. They share the same
 // SDF union (smooth minimum) so a panel melts out of the frame and snaps free.
+// Up to eight bodies are supported; unused slots are culled by bodyDist().
 // std140: frame/body fills are vec4, bodies are (x,y,w,h), metas are
 // (radius, link, k, alpha) in logical pixels.
 layout(std140, binding = 0) uniform buf {
@@ -20,10 +21,18 @@ layout(std140, binding = 0) uniform buf {
     vec4 b1;
     vec4 b2;
     vec4 b3;
+    vec4 b4;
+    vec4 b5;
+    vec4 b6;
+    vec4 b7;
     vec4 m0;
     vec4 m1;
     vec4 m2;
     vec4 m3;
+    vec4 m4;
+    vec4 m5;
+    vec4 m6;
+    vec4 m7;
 };
 
 // Signed distance to a rounded rectangle. Negative inside.
@@ -70,12 +79,19 @@ void main() {
     dBodies = min(dBodies, bodyDist(b1, m1, p));
     dBodies = min(dBodies, bodyDist(b2, m2, p));
     dBodies = min(dBodies, bodyDist(b3, m3, p));
+    dBodies = min(dBodies, bodyDist(b4, m4, p));
+    dBodies = min(dBodies, bodyDist(b5, m5, p));
+    dBodies = min(dBodies, bodyDist(b6, m6, p));
+    dBodies = min(dBodies, bodyDist(b7, m7, p));
 
-    float k = max(max(m0.z, m1.z), max(m2.z, m3.z));
+    float k = max(max(max(m0.z, m1.z), max(m2.z, m3.z)),
+                  max(max(m4.z, m5.z), max(m6.z, m7.z)));
     // A panel touching the frame (the top bar) keeps a soft blend, so the
     // contour curves around it instead of pinching at its corners.
-    float dock = max(max(docked(b0, m0), docked(b1, m1)),
-                     max(docked(b2, m2), docked(b3, m3)));
+    float dock = max(max(max(docked(b0, m0), docked(b1, m1)),
+                         max(docked(b2, m2), docked(b3, m3))),
+                     max(max(docked(b4, m4), docked(b5, m5)),
+                         max(docked(b6, m6), docked(b7, m7))));
     float d = smin(dFrame, dBodies, max(max(k, 32.0 * dock), 0.001));
 
     float aa = max(fwidth(d), 0.001);

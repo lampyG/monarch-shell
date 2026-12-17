@@ -1,9 +1,9 @@
 # monarch-shell
 
 A Quickshell setup for Hyprland. Each screen gets a thin frame around the edges
-with up to four panels that pop out of it: top bar, wallpaper picker, quick
-access and launcher. There is also a separate Settings window and an integrated
-session lock.
+with up to eight panels that pop out of it: top bar, wallpaper picker, quick
+access, launcher and notifications. There is also a separate Settings window
+and an integrated session lock.
 
 ## What's included
 
@@ -25,6 +25,9 @@ session lock.
   clickable. `Esc` or the close button dismisses it.
 - Launcher (bottom centre): app search, plus `>` commands — `>wallpaper`,
   `>settings`, `>media`, `>reload`, `>lock`.
+- Notifications (right): a notification centre with the current notifications,
+  actions and a clear button. It uses Quickshell's `NotificationServer`; stop
+  any other notification daemon (e.g. mako) so only one owns the D-Bus name.
 - Desktop widgets: clock, anime clock, date, media, system and a cava audio
   visualizer (bars, wave or pulse look), placed with an on-screen editor.
   Layout survives restarts.
@@ -94,6 +97,9 @@ qs -c monarch-shell ipc call monarch-shell toggleTop
 qs -c monarch-shell ipc call monarch-shell toggleSide
 qs -c monarch-shell ipc call monarch-shell toggleQuick
 qs -c monarch-shell ipc call monarch-shell toggleLauncher
+qs -c monarch-shell ipc call monarch-shell toggleNotifications
+qs -c monarch-shell ipc call monarch-shell showNotifications
+qs -c monarch-shell ipc call monarch-shell hideNotifications
 qs -c monarch-shell ipc call monarch-shell toggleSettings
 qs -c monarch-shell ipc call monarch-shell showSettings
 qs -c monarch-shell ipc call monarch-shell hideSettings
@@ -112,6 +118,7 @@ hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-s
 hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleSide"))
 hl.bind("SUPER + ESCAPE", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleQuick"))
 hl.bind("SUPER + COMMA", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleSettings"))
+hl.bind("SUPER + N", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleNotifications"))
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c monarch-shell")
@@ -223,19 +230,19 @@ install.sh       install the bundled wp-picker onto PATH
 tools/           bundled wp-picker (Python/PySide6 wallpaper picker)
 theme/           Theme, Motion (design tokens; read Settings)
 animations/      Spring, Fade
-shaders/         surface.frag (frame + up to 4 bodies), liquidglass.frag (+ .qsb)
+shaders/         surface.frag (frame + up to 8 bodies), liquidglass.frag, roundedimage.frag (+ .qsb)
 surfaces/        SurfaceField, Surface, FrameReserve
 core/            ShellState (IPC), Settings, Matugen, WidgetRegistry, DesktopWidgetState
 services/        WallpaperService, SystemService, ThumbnailService
 components/      IconButton, Pill, VolumeSlider, SettingsToggle, SettingsSlider, Tray, MaterialShape (+ shapes.js), GlassSurface, GlassButton
-modules/         TopBar, SidePanel, QuickPanel, SettingsWindow, Launcher, desktop widgets + editor
+modules/         TopBar, SidePanel, QuickPanel, SettingsWindow, Launcher, Notifications, desktop widgets + editor
 lock/            LockScreen, PowerButton, LangWidget, Theme (qs.lock)
 pam/             password.conf for the session lock
 ```
 
 After editing a `*.frag`, run `./build-shaders.sh` (needs `qsb`).
 
-### Adding a surface (max four per monitor)
+### Adding a surface (max eight per monitor)
 
 ```qml
 Surface {
@@ -258,9 +265,11 @@ register it in `modules/widgets/qmldir`, and add an entry to
 
 ## Known limitations
 
-- Max four surfaces per monitor (shader limit).
-- No notification center. Locking is handled by the integrated `monarch-ls`
-  session lock (`>lock` or `monarch-ls lock` over IPC).
+- Up to eight shader-melted surfaces per monitor.
+- Only one notification daemon may own the D-Bus name: stop mako/dunst before
+  using the notifications popup.
+- Locking is handled by the integrated `monarch-ls` session lock (`>lock` or
+  `monarch-ls lock` over IPC).
 - A Quickshell built against a different Qt minor version than the system may
   log a warning; rebuild the package if you see crashes.
 - Monitor hotplug and keyboard-only flows have had limited testing. Verified on

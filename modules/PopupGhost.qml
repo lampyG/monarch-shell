@@ -21,7 +21,13 @@ Item {
     readonly property real gap: def && def.docked ? Theme.frameThickness : Theme.gap
     readonly property real bw: PopupConfig.bodyWidth(popupId, sw, sh)
     readonly property real bh: PopupConfig.bodyHeight(popupId, sw, sh)
-    readonly property real mid: PopupConfig.get(popupId, "ratio") * (horizontal ? sw : sh)
+    readonly property real mid: {
+        var len = horizontal ? sw : sh
+        var ratio = PopupConfig.get(popupId, "ratio")
+        if ((def && def.docked) || len <= 0) return ratio * len
+        var half = Math.min(len / 2, (horizontal ? bw : bh) / 2 + 12)
+        return Math.max(half, Math.min(len - half, ratio * len))
+    }
     readonly property bool compact: height < 96
     readonly property var shown: PopupConfig.visibleBlocks(popupId)
     property bool dragging: false
