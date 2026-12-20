@@ -8,9 +8,15 @@ import qs.theme
 Scope {
     id: reserve
     required property var screenInfo
+    // Extra room reserved on top of the frame on one edge, used while the
+    // stretched top bar is pinned so windows never slide under it.
+    property real extra: 0
+    property string extraEdge: "top"
 
     component Strip: PanelWindow {
         property string edgeName: "top"
+        readonly property real zone: Theme.frameThickness
+            + (edgeName === reserve.extraEdge ? reserve.extra : 0)
         screen: reserve.screenInfo
         anchors {
             top: edgeName === "top" || edgeName === "left" || edgeName === "right"
@@ -18,9 +24,9 @@ Scope {
             left: edgeName === "left" || edgeName === "top" || edgeName === "bottom"
             right: edgeName === "right" || edgeName === "top" || edgeName === "bottom"
         }
-        implicitWidth: (edgeName === "left" || edgeName === "right") ? Theme.frameThickness : reserve.screenInfo.width
-        implicitHeight: (edgeName === "top" || edgeName === "bottom") ? Theme.frameThickness : reserve.screenInfo.height
-        exclusiveZone: Theme.frameThickness
+        implicitWidth: (edgeName === "left" || edgeName === "right") ? zone : reserve.screenInfo.width
+        implicitHeight: (edgeName === "top" || edgeName === "bottom") ? zone : reserve.screenInfo.height
+        exclusiveZone: zone
         focusable: false
         color: "transparent"
         mask: Region {}

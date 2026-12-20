@@ -25,15 +25,24 @@ Item {
     property bool hoverReveal: true        // open when the pointer touches its edge
     property bool autoClose: true          // hover-opened panels close when the pointer leaves
     property Item glassBackdrop: null
-    readonly property bool open: root.popupEnabled && (root.requestedOpen || root.hoverOpen)
+    readonly property bool open: root.popupEnabled && (root.requestedOpen || root.hoverOpen || root.forcePinned)
+
+    // Opt-in: a double click on the strip emits doubleActivated() instead of
+    // behaving like two pin toggles.
+    property bool doubleClickEnabled: false
+    // Keeps the panel open no matter what: hover-out, Escape, outside clicks
+    // and pin toggles are all ignored while this is set.
+    property bool forcePinned: false
 
     signal activated()
+    signal doubleActivated()
     signal closeRequested()
 
     // Everything the user writes inside a Surface becomes panel content.
     default property alias content: contentBox.data
 
     function requestClose() {
+        if (root.forcePinned) return
         root.hoverOpen = false
         closeTimer.stop()
         root.closeRequested()
@@ -135,10 +144,36 @@ Item {
         height: root.popupEnabled ? (root.isHorizontal ? root.strip : root.stripLength) : 0
         enabled: root.popupEnabled
         onEntered: if (root.hoverReveal) root.hoverOpen = true
+
+        // State before the last single click, so a double click can undo the
+        // pin toggle its first click caused.
+        property bool pinBefore: false
+        property bool hoverBefore: false
+        property bool swallowClick: false
+
         onClicked: {
+            if (strip.swallowClick) return
+            strip.pinBefore = root.requestedOpen
+            strip.hoverBefore = root.hoverOpen
+            if (root.forcePinned) return
             // Without auto-close a hover-opened panel needs a way to shut.
             if (!root.autoClose && root.hoverOpen && !root.requestedOpen) root.requestClose()
             else root.activated()
+        }
+        onDoubleClicked: {
+            if (!root.doubleClickEnabled) return
+            strip.swallowClick = true
+            // The first click already toggled the pin; put it back.
+            if (root.requestedOpen !== strip.pinBefore) root.activated()
+            root.hoverOpen = strip.hoverBefore
+            root.doubleActivated()
+        }
+        onReleased: if (strip.swallowClick) swallowReset.start()
+
+        Timer {
+            id: swallowReset
+            interval: 0
+            onTriggered: strip.swallowClick = false
         }
     }
 
@@ -164,6 +199,16 @@ Item {
         opacity: root.contentOpacity
         visible: opacity > 0.01
 
+        // Attached to the content box itself (not the full-screen root) and
+        // non-blocking: a blocking handler on an open popup swallowed hover
+        // for every popup strip underneath, so hover-reveal stopped working
+        // while any popup was open.
+        HoverHandler {
+            id: contentHover
+            blocking: false
+            enabled: contentBox.visible
+        }
+
         GlassSurface {
             anchors.fill: parent
             z: -1
@@ -178,12 +223,6 @@ Item {
             chroma: 0.08
             tint: Qt.rgba(1, 1, 1, 0.04)
         }
-    }
-
-    HoverHandler {
-        id: contentHover
-        target: contentBox
-        enabled: contentBox.visible
     }
 
     readonly property bool hovered: strip.containsMouse || contentHover.hovered

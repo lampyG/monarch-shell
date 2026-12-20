@@ -13,20 +13,41 @@ Surface {
     readonly property real screenW: popup.parent ? popup.parent.width : 0
     readonly property real screenH: popup.parent ? popup.parent.height : 0
 
+    // Double click on the hover strip stretches the popup across the whole
+    // screen along its edge; double click again to restore its set size.
+    property bool stretchable: false
+    property bool stretched: false
+    property real stretchK: (popup.stretchable && popup.stretched) ? 1 : 0
+    Behavior on stretchK { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    doubleClickEnabled: popup.stretchable
+    // A stretched popup is forcefully pinned (see Surface.forcePinned).
+    forcePinned: popup.stretchable && popup.stretched
+    onDoubleActivated: popup.stretched = !popup.stretched
+    // Stretching or restoring leaves the popup pinned open in ShellState too,
+    // so un-stretching does not make it vanish.
+    onStretchedChanged: ShellState.show(popup.popupId)
+
     edge: PopupConfig.get(popup.popupId, "edge")
     feel: PopupConfig.get(popup.popupId, "feel")
     // Keep a floating popup on screen: a long one centred near a corner would
     // otherwise hang off the edge on shorter monitors.
     centerRatio: {
-        var ratio = PopupConfig.get(popup.popupId, "ratio")
+        var base = PopupConfig.get(popup.popupId, "ratio")
+        var ratio = base + (0.5 - base) * popup.stretchK
         if (popup.popupDef && popup.popupDef.docked) return ratio
         var len = popup.isHorizontal ? popup.screenW : popup.screenH
         if (len <= 0) return ratio
         var half = Math.min(0.5, (popup.along / 2 + 12) / len)
         return Math.max(half, Math.min(1 - half, ratio))
     }
-    bodyWidth: PopupConfig.bodyWidth(popup.popupId, popup.screenW, popup.screenH)
-    bodyHeight: PopupConfig.bodyHeight(popup.popupId, popup.screenW, popup.screenH)
+    bodyWidth: {
+        var w = PopupConfig.bodyWidth(popup.popupId, popup.screenW, popup.screenH)
+        return popup.isHorizontal ? w + (popup.screenW - w) * popup.stretchK : w
+    }
+    bodyHeight: {
+        var h = PopupConfig.bodyHeight(popup.popupId, popup.screenW, popup.screenH)
+        return popup.isHorizontal ? h : h + (popup.screenH - h) * popup.stretchK
+    }
     // Docked popups sit flush against the frame; the rest float off it.
     gap: popup.popupDef && popup.popupDef.docked ? Theme.frameThickness : Theme.gap
     popupEnabled: PopupConfig.get(popup.popupId, "enabled")

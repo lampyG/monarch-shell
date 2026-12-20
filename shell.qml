@@ -60,6 +60,7 @@ Scope {
                     PopupSurface {
                         id: topSurface
                         popupId: "top"
+                        stretchable: true
                         hoverWidth: 420
                         contentFadeStart: 0.3
                         glassBackdrop: surfaceField.screenCapture
@@ -140,7 +141,11 @@ Scope {
 
             WorkspaceOverview { screenInfo: modelData }
 
-            FrameReserve { screenInfo: modelData }
+            FrameReserve {
+                screenInfo: modelData
+                extra: topSurface.forcePinned ? PopupConfig.get("top", "across") : 0
+                extraEdge: PopupConfig.get("top", "edge")
+            }
             DesktopWidgetLayer { screenInfo: modelData }
             PopupEditor {
                 screenInfo: modelData
