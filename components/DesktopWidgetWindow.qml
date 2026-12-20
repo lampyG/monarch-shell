@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.core
+import "../core/Monitors.js" as Monitors
 import qs.theme
 
 // One floating desktop widget. Normal mode: only the widget area receives
@@ -27,8 +28,10 @@ PanelWindow {
 
     screen: screenInfo
     anchors { left: true; top: true }
-    margins.left: Math.round(geom.x * screenInfo.width)
-    margins.top: Math.round(geom.y * screenInfo.height)
+    // Keep the widget on screen when its layout came from a larger monitor.
+    readonly property var pos: Monitors.clampPosition(geom.x, geom.y, geom.w, geom.h, screenInfo.width, screenInfo.height)
+    margins.left: Math.round(pos.x * screenInfo.width)
+    margins.top: Math.round(pos.y * screenInfo.height)
     implicitWidth: Math.max(1, Math.round(geom.w))
     implicitHeight: Math.max(1, Math.round(geom.h))
     color: "transparent"

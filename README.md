@@ -37,7 +37,14 @@ and an integrated session lock.
   (translucent, with a refraction shader).
 - Popups open with a staggered cascade: their sections fade in and slide up one
   after another. The effect is motion-aware and skipped when reduced motion is
-  enabled.
+  enabled. A jelly squash/stretch spring (Settings → Bounce) adds a subtle
+  landing wobble to the morphing surfaces.
+- Shared state: `core/FocusState.qml` is the single source for the focused
+  monitor, workspace and window title; `core/OverlayManager.qml` is the single
+  source for which surface is on top and how Escape/IPC dismisses it. The lock
+  screen's layout widget and palette now use the shell's `SystemService` and
+  `Matugen` instead of duplicate reads. `docs/` contains the architecture,
+  roadmap and known issues.
 
 ## Requirements
 
@@ -109,6 +116,8 @@ qs -c monarch-shell ipc call monarch-shell toggleSettings
 qs -c monarch-shell ipc call monarch-shell showSettings
 qs -c monarch-shell ipc call monarch-shell hideSettings
 qs -c monarch-shell ipc call monarch-shell closeAll
+qs -c monarch-shell ipc call monarch-shell dismiss          # close topmost overlay
+qs -c monarch-shell ipc call monarch-shell closeAllOverlays  # panels + editors
 qs -c monarch-shell ipc call wallpapers refresh
 qs -c monarch-shell ipc call wallpapers color blue   # "" clears the filter
 qs -c monarch-shell ipc call wallpapers search sunset
@@ -187,6 +196,11 @@ Settings app or edit the file directly; changes are picked up live.
 | `hideContour` | Hide the accent line that outlines the frame and popups. |
 | `materialShapes` | Morphing Material shapes; `false` uses plain rounded rectangles. |
 | `theme` | `monarch` (default) or `glass`. |
+| `popupCurve` | Popup motion curve (see Settings → Frame); one shared list with Motion. |
+| `popupDuration` | Duration in ms for easing curves, 120–900 (default 380). |
+| `bounceStrength` | Jelly squash/stretch amount, 0–2 (0 disables; default 1). |
+| `bounceWobble` | How long the jelly jiggles, 0–1 (default 0.5). |
+| `bounceSpeed` | Jelly spring speed multiplier, 0.5–2 (default 1). |
 
 Desktop widget layout is stored next to it in `desktop-widgets.json`.
 
@@ -234,14 +248,18 @@ shell.qml        entry point; one SurfaceField + FrameReserve per monitor
 install.sh       install the bundled wp-picker onto PATH
 tools/           bundled wp-picker (Python/PySide6 wallpaper picker)
 theme/           Theme, Motion (design tokens; read Settings)
-animations/      Spring, Fade
+animations/      Spring, Fade, StaggeredReveal, Jelly
 shaders/         surface.frag (frame + up to 8 bodies), liquidglass.frag, roundedimage.frag (+ .qsb)
 surfaces/        SurfaceField, Surface, FrameReserve
-core/            ShellState (IPC), Settings, Matugen, WidgetRegistry, DesktopWidgetState
-services/        WallpaperService, SystemService, ThumbnailService
+core/            ShellState (IPC), FocusState, Settings, Matugen, WidgetRegistry,
+                 DesktopWidgetState, PopupConfig, PopupEditState, Util.js, MotionData.js
+services/        WallpaperService, SystemService, ThumbnailService, RecorderService,
+                 AudioVisualizerService
 components/      IconButton, Pill, VolumeSlider, SettingsToggle, SettingsSlider, Tray, MaterialShape (+ shapes.js), GlassSurface, GlassButton
-modules/         TopBar, SidePanel, QuickPanel, SettingsWindow, Launcher, Notifications, desktop widgets + editor
+modules/         TopBar, SidePanel, QuickPanel, SettingsWindow, Launcher, Notifications,
+                 desktop widgets + editor
 lock/            LockScreen, PowerButton, LangWidget, Theme (qs.lock)
+docs/            ARCHITECTURE, ROADMAP, KNOWN_ISSUES, PROGRESS
 pam/             password.conf for the session lock
 ```
 
@@ -270,7 +288,7 @@ register it in `modules/widgets/qmldir`, and add an entry to
 
 ## Known limitations
 
-- Up to eight shader-melted surfaces per monitor.
+- Up to eight shader-melted surfaces per monitor (five currently wired).
 - Only one notification daemon may own the D-Bus name: stop mako/dunst before
   using the notifications popup.
 - Locking is handled by the integrated `monarch-ls` session lock (`>lock` or

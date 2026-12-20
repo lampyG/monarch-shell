@@ -5,10 +5,12 @@ import qs.core
 import qs.components
 import qs.services
 import qs.animations
+import "../core/Search.js" as Search
 
 // Centre-bottom launcher. Typing ">" enters command mode:
 // >wallpaper  >settings  >media  >reload  >lock.
-// Anything else searches installed desktop entries.
+// "=" or a plain maths expression shows a calculator row. Anything else is a
+// fuzzy search of desktop entries (recents first), plus a web-search row.
 Item {
     id: launcher
     property bool active: false
@@ -25,53 +27,59 @@ Item {
         commands.append({ title: "settings", subtitle: "Shell preferences", id: "settings", glyph: "\uf013" })
         commands.append({ title: "media", subtitle: "Playback controls", id: "media", glyph: "\uf04b" })
         commands.append({ title: "reload", subtitle: "Reload this shell", id: "reload", glyph: "\uf021" })
+        commands.append({ title: "hyprland control center", subtitle: "Gaps, borders, blur, rounding", id: "settings:5", glyph: "\uf013" })
+        commands.append({ title: "config studio", subtitle: "Edit the Hyprland config", id: "settings:6", glyph: "\uf121" })
+        commands.append({ title: "profiles", subtitle: "Theme presets and saved profiles", id: "settings:7", glyph: "\uf53f" })
+        commands.append({ title: "bluetooth", subtitle: "Devices, pairing, scanning", id: "settings:8", glyph: "\uf293" })
+        commands.append({ title: "diagnostics", subtitle: "Versions, services, missing tools", id: "settings:9", glyph: "\uf21e" })
+        commands.append({ title: "appearance", subtitle: "Theme and accent", id: "settings:0", glyph: "\uf1fc" })
         commands.append({ title: "lock", subtitle: "Lock the session", id: "lock", glyph: "\uf023" })
     }
 
     property bool commandMode: input.text.indexOf(">") === 0
     property var results: []
 
+    readonly property var recents: Search.sanitizeRecents(Settings.data.launcherRecents)
+
     function rebuild() {
         var rawQuery = input.text || ""
-        var query = rawQuery.trim().toLowerCase()
-        var mode = rawQuery.indexOf(">") === 0
+        var query = rawQuery.trim()
         var out = []
 
-        if (mode) {
+        if (rawQuery.indexOf(">") === 0) {
             var q = query.slice(1).trim()
+            var cmds = []
             for (var i = 0; i < commands.count; i++) {
                 var c = commands.get(i)
-                if (!q || c.title.indexOf(q) >= 0)
-                    out.push({
-                        title: c.title, subtitle: c.subtitle, kind: "command", id: c.id, entry: null,
-                        iconSource: "", glyph: c.glyph || "\uf013"
-                    })
+                cmds.push({ title: c.title, subtitle: c.subtitle, key: "cmd:" + c.id, c: c })
             }
-        } else {
-            var apps = DesktopEntries.applications.values
-            var matches = []
-            for (var j = 0; j < apps.length; j++) {
-                var app = apps[j]
-                var appName = app.name || ""
-                var lowerName = appName.toLowerCase()
-                var hay = lowerName + " " + (app.comment || "").toLowerCase()
-                if (query && hay.indexOf(query) < 0) continue
-                // Rank: name prefix, then name substring, then description match.
-                var rank = !query || lowerName.indexOf(query) === 0 ? 0
-                    : lowerName.indexOf(query) > 0 ? 1 : 2
-                matches.push({ rank: rank, name: lowerName, app: app })
-            }
-            matches.sort(function(a, b) {
-                return a.rank !== b.rank ? a.rank - b.rank : a.name.localeCompare(b.name)
+            var ranked = q ? Search.rank(cmds, q, [], 40) : cmds
+            ranked.forEach(function (r) {
+                out.push({ title: r.c.title, subtitle: r.c.subtitle, kind: "command", id: r.c.id, entry: null,
+                           iconSource: "", glyph: r.c.glyph || "\uf013" })
             })
-            for (var m = 0; m < matches.length && out.length < 40; m++) {
-                var entry = matches[m].app
-                out.push({
-                    title: entry.name || "", subtitle: entry.comment || "", kind: "app", id: "", entry: entry,
-                    iconSource: entry.icon ? Quickshell.iconPath(entry.icon, true) : "",
-                    glyph: "\uf013"
-                })
+        } else {
+            var expr = query.indexOf("=") === 0 ? query.slice(1) : query
+            var value = expr ? Search.calc(expr) : null
+            if (value !== null) {
+                var txt = Search.formatNumber(value)
+                out.push({ title: "= " + txt, subtitle: "Enter copies the result", kind: "calc", id: txt,
+                           entry: null, iconSource: "", glyph: "\uf1ec" })
             }
+            var apps = DesktopEntries.applications.values, items = []
+            for (var j = 0; j < apps.length; j++)
+                items.push({ title: apps[j].name || "", subtitle: apps[j].comment || "",
+                             key: apps[j].id || apps[j].name || "", app: apps[j] })
+            var list2 = query ? Search.rank(items, query, launcher.recents, 40)
+                              : Search.recentsFirst(items, launcher.recents, 40)
+            list2.forEach(function (it) {
+                out.push({ title: it.title, subtitle: it.subtitle, kind: "app", id: it.key, entry: it.app,
+                           iconSource: it.app.icon ? Quickshell.iconPath(it.app.icon, true) : "",
+                           glyph: "\uf013" })
+            })
+            if (query)
+                out.push({ title: "Search the web for \"" + query + "\"", subtitle: "Opens your browser", kind: "web",
+                           id: query, entry: null, iconSource: "", glyph: "\uf002" })
         }
         launcher.results = out
         list.currentIndex = out.length ? 0 : -1
@@ -84,6 +92,14 @@ Item {
 
         if (r.kind === "app") {
             r.entry.execute()
+            Settings.set("launcherRecents", JSON.stringify(Search.pushRecent(launcher.recents, r.id)))
+        } else if (r.kind === "calc") {
+            Quickshell.execDetached(["wl-copy", r.id])     // silently does nothing without wl-clipboard
+        } else if (r.kind === "web") {
+            Qt.openUrlExternally(Search.webUrl(r.id))
+        } else if (r.id.indexOf("settings:") === 0) {
+            ShellState.settingsSection = parseInt(r.id.slice(9))
+            ShellState.show("settings")
         } else if (r.id === "wallpaper") {
             ShellState.show("side")
         } else if (r.id === "settings") {
@@ -137,7 +153,7 @@ Item {
             }
             Text {
                 anchors { left: parent.left; leftMargin: 38; verticalCenter: parent.verticalCenter }
-                text: "Search apps, or type > for commands"
+                text: "Search apps, calculate, or type > for commands"
                 visible: input.text.length === 0
                 color: Theme.muted
                 font { family: Theme.fontUi; pixelSize: 16 }
@@ -149,7 +165,6 @@ Item {
                 color: Theme.fg
                 font { family: launcher.commandMode ? Theme.fontMono : Theme.fontUi; pixelSize: 16 }
                 onTextChanged: launcher.rebuild()
-                Keys.onEscapePressed: launcher.closeRequested()
                 Keys.onUpPressed: {
                     if (list.currentIndex > 0) list.currentIndex--
                 }

@@ -50,6 +50,22 @@ Singleton {
     readonly property color frameFill: Qt.rgba(bg.r, bg.g, bg.b, frameFillAlpha)
     readonly property color bodyFill: Qt.rgba(surface.r, surface.g, surface.b, bodyFillAlpha)
 
+    // Interaction feedback, shared by buttons, chips, tray and editor chrome.
+    readonly property real hoverFillAlpha: 0.09
+    readonly property real pressedFillAlpha: 0.14
+    readonly property real selectedFillAlpha: 0.2
+    readonly property real selectedBorderAlpha: 0.4
+    readonly property real idleFillAlpha: 0.04
+    readonly property color hoverFill: Qt.rgba(1, 1, 1, hoverFillAlpha)
+    readonly property color pressedFill: Qt.rgba(1, 1, 1, pressedFillAlpha)
+    readonly property color idleFill: Qt.rgba(1, 1, 1, idleFillAlpha)
+    readonly property color accentFill: Qt.rgba(accent.r, accent.g, accent.b, selectedFillAlpha)
+    readonly property color accentBorder: Qt.rgba(accent.r, accent.g, accent.b, selectedBorderAlpha)
+
+    // Keyboard focus indicator, shared by every focusable control.
+    readonly property color focusRing: accent
+    readonly property int focusRingWidth: 2
+
     // Frame / morph geometry (the configurable screen border).
     property real frameThickness: Settings.data.frameThickness
     property real frameRounding: Settings.data.frameRounding

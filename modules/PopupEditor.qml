@@ -43,7 +43,7 @@ PanelWindow {
         anchors.fill: parent
         opacity: appear.value
         focus: true
-        Keys.onEscapePressed: PopupEditState.exit()
+        Keys.onEscapePressed: OverlayManager.dismiss()
 
         // Dim the desktop and outline the frame so the popups read as the focus.
         Rectangle {

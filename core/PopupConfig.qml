@@ -2,6 +2,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Util.js" as Util
+import "MotionData.js" as MotionData
 
 // Layout and behaviour of the four popups, editable from the popup editor.
 // Geometry is stored as `along` (length along its edge) and `across` (depth
@@ -10,7 +12,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property var feels: ["jelly", "soft", "snappy", "fast"]
+    readonly property var feels: MotionData.feelKeys()
 
     // Everything the editor knows about each popup. `base` is the factory
     // layout, `limits` bounds the resize handles, `blocks` are the widgets a
@@ -118,15 +120,6 @@ Singleton {
 
     // ---- normalisation -----------------------------------------------------
 
-    function clone(value) { return JSON.parse(JSON.stringify(value)) }
-
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
-
-    function num(v, fallback) {
-        var n = Number(v)
-        return isFinite(n) ? n : fallback
-    }
-
     function normalizeBlocks(d, raw) {
         var out = []
         var seen = {}
@@ -157,9 +150,9 @@ Singleton {
         var lim = d.limits
         return {
             edge: d.edges.indexOf(r.edge) >= 0 ? r.edge : b.edge,
-            ratio: clamp(num(r.ratio, b.ratio), 0.02, 0.98),
-            along: Math.round(clamp(num(r.along, b.along), lim.alongMin, lim.alongMax)),
-            across: Math.round(clamp(num(r.across, b.across), lim.acrossMin, lim.acrossMax)),
+            ratio: Util.clamp(Util.num(r.ratio, b.ratio), 0.02, 0.98),
+            along: Math.round(Util.clamp(Util.num(r.along, b.along), lim.alongMin, lim.alongMax)),
+            across: Math.round(Util.clamp(Util.num(r.across, b.across), lim.acrossMin, lim.acrossMax)),
             feel: feels.indexOf(r.feel) >= 0 ? r.feel : b.feel,
             enabled: r.enabled !== false,
             hoverReveal: r.hoverReveal !== false,
@@ -234,14 +227,14 @@ Singleton {
     }
 
     function setBlock(id, key, on) {
-        var list = clone(blocks(id))
+        var list = Util.clone(blocks(id))
         for (var i = 0; i < list.length; i++)
             if (list[i].key === key) list[i].on = !!on
         patch(id, { blocks: list })
     }
 
     function moveBlock(id, key, delta) {
-        var list = clone(blocks(id))
+        var list = Util.clone(blocks(id))
         var from = -1
         for (var i = 0; i < list.length; i++)
             if (list[i].key === key) from = i
@@ -259,10 +252,13 @@ Singleton {
         var parsed = {}
         try { parsed = text ? JSON.parse(text) : {} }
         catch (e) { console.warn("monarch-shell: popup layout is not valid JSON, using defaults") }
+        if (parsed.schemaVersion !== undefined && parsed.schemaVersion > 1)
+            console.warn("monarch-shell: popup layout is from a newer version; unknown fields are ignored")
         layout = normalizeAll(parsed)
     }
 
     function persist() {
+        store.adapter.schemaVersion = 1
         store.adapter.json = JSON.stringify(layout)
         saveTimer.restart()
     }
@@ -270,6 +266,7 @@ Singleton {
     FileView {
         id: store
         path: Quickshell.statePath("monarch-shell/popups.json")
+        atomicWrites: true
         watchChanges: true
         printErrors: false
         adapter: JsonAdapter {

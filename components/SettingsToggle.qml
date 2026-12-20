@@ -16,6 +16,23 @@ Item {
     implicitHeight: root.detail !== "" ? 56 : 44
     opacity: root.enabled ? 1 : 0.5
 
+    activeFocusOnTab: root.enabled
+    Accessible.role: Accessible.CheckBox
+    Accessible.name: root.label
+    Accessible.description: root.detail
+    Accessible.checkable: true
+    Accessible.checked: root.checked
+    Accessible.onToggleAction: root.toggled()
+    Keys.onReturnPressed: if (root.enabled) root.toggled()
+    Keys.onSpacePressed: if (root.enabled) root.toggled()
+    Rectangle {
+        anchors { fill: toggleBox; margins: -3 }
+        radius: height / 2
+        color: "transparent"
+        visible: root.activeFocus
+        border { width: Theme.focusRingWidth; color: Theme.focusRing }
+    }
+
     ColumnLayout {
         anchors {
             left: parent.left

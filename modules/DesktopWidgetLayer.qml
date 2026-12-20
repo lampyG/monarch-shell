@@ -25,6 +25,6 @@ Scope {
 
     DesktopWidgetEditor {
         screenInfo: layer.screenInfo
-        isPrimary: Quickshell.screens.length > 0 && layer.screenInfo === Quickshell.screens[0]
+        isPrimary: FocusState.isPrimary(layer.screenInfo)
     }
 }

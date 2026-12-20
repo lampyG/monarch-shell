@@ -4,3 +4,7 @@ singleton SystemService 1.0 SystemService.qml
 singleton ThumbnailService 1.0 ThumbnailService.qml
 singleton RecorderService 1.0 RecorderService.qml
 singleton AudioVisualizerService 1.0 AudioVisualizerService.qml
+singleton HyprlandService 1.0 HyprlandService.qml
+singleton HyprConfigService 1.0 HyprConfigService.qml
+singleton ProfileState 1.0 ProfileState.qml
+singleton DiagnosticsService 1.0 DiagnosticsService.qml

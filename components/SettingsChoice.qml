@@ -26,13 +26,29 @@ Item {
                 width: chipText.implicitWidth + 24
                 height: 28
 
+                activeFocusOnTab: true
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: modelData.label
+                Accessible.checkable: true
+                Accessible.checked: selected
+                Accessible.onPressAction: root.picked(modelData.key)
+                Keys.onReturnPressed: root.picked(modelData.key)
+                Keys.onSpacePressed: root.picked(modelData.key)
+                Rectangle {
+                    anchors { fill: parent; margins: -2 }
+                    radius: height / 2
+                    color: "transparent"
+                    visible: chip.activeFocus
+                    border { width: Theme.focusRingWidth; color: Theme.focusRing }
+                }
+
                 MaterialShape {
                     anchors.fill: parent
                     stretch: true
                     shape: hover.pressed ? "square" : "rounded"
                     cornerRadius: 14
-                    color: chip.selected ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
-                        : hover.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.04)
+                    color: chip.selected ? Theme.accentFill
+                        : hover.containsMouse ? Theme.hoverFill : Theme.idleFill
                     borderWidth: chip.selected ? 1 : 0
                     borderColor: Theme.accent
                 }

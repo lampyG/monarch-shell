@@ -2,11 +2,14 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import qs.theme
 import qs.components
 import qs.core
 import qs.services
+import qs.modules.hypr
+import qs.modules.profiles
+import qs.modules.bluetooth
+import qs.modules.diagnostics
 
 // Standalone Settings app. A focused card floats in the centre of the
 // monitor that has keyboard focus; only the card belongs to the input region,
@@ -16,8 +19,7 @@ PanelWindow {
     required property var targetScreen
 
     screen: win.targetScreen
-    visible: ShellState.settingsOpen
-        && (!Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === win.targetScreen.name)
+    visible: ShellState.settingsOpen && FocusState.isFocused(win.targetScreen)
     color: "transparent"
 
     WlrLayershell.namespace: "monarch-shell-settings"
@@ -32,6 +34,13 @@ PanelWindow {
 
     property int section: 0
 
+    // Launcher can request a page through ShellState; sidebar clicks stay local.
+    Connections {
+        target: ShellState
+        function onSettingsSectionChanged() { win.section = ShellState.settingsSection }
+        function onSettingsOpenChanged() { if (ShellState.settingsOpen) win.section = ShellState.settingsSection }
+    }
+
     FocusScope {
         id: card
         anchors.centerIn: parent
@@ -39,7 +48,6 @@ PanelWindow {
         height: Math.min(620, win.height - 96)
         z: 1
         focus: win.visible
-        Keys.onEscapePressed: ShellState.hide("settings")
 
         Component.onCompleted: if (win.visible) card.forceActiveFocus()
 
@@ -77,7 +85,7 @@ PanelWindow {
                 }
 
                 Repeater {
-                    model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce"]
+                    model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce", "Hyprland", "Config", "Profiles", "Bluetooth", "Diagnostics"]
                     delegate: Item {
                         id: sectionButton
                         Layout.fillWidth: true
@@ -102,7 +110,7 @@ PanelWindow {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: win.section = sectionButton.index
+                            onClicked: { win.section = sectionButton.index; ShellState.settingsSection = sectionButton.index }
                         }
                     }
                 }
@@ -477,6 +485,12 @@ PanelWindow {
                     }
                     Item { Layout.fillHeight: true }
                 }
+
+                ControlCenterPage { }
+                ConfigStudioPage { }
+                ProfilesPage { }
+                BluetoothPage { }
+                DiagnosticsPage { }
             }
         }
 

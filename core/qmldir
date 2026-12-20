@@ -1,5 +1,7 @@
 module qs.core
 singleton ShellState 1.0 ShellState.qml
+singleton FocusState 1.0 FocusState.qml
+singleton OverlayManager 1.0 OverlayManager.qml
 singleton Settings 1.0 Settings.qml
 singleton Matugen 1.0 Matugen.qml
 singleton WidgetRegistry 1.0 WidgetRegistry.qml

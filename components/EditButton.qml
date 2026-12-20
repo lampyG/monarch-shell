@@ -6,11 +6,30 @@ Item {
     id: root
     property string glyph: ""
     property string label: ""
+    // Spoken name for icon-only buttons (the glyph itself is not readable).
+    property string accessibleName: ""
     property bool selected: false
     signal clicked()
 
     width: label ? labelText.implicitWidth + glyphText.width + 24 : glyphText.width + 12
     height: 30
+
+    // Keyboard and assistive-technology access.
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.label !== "" ? root.label : "button"
+    Accessible.onPressAction: root.clicked()
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Keys.onSpacePressed: root.clicked()
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -2
+        radius: height / 2
+        color: "transparent"
+        visible: root.activeFocus
+        border { width: Theme.focusRingWidth; color: Theme.focusRing }
+    }
 
     MaterialShape {
         anchors.fill: parent
@@ -18,11 +37,10 @@ Item {
         shape: root.label !== "" ? (hover.pressed ? "rounded" : "square")
             : hover.pressed ? "square"
             : root.selected ? "cookie9" : "circle"
-        color: root.selected
-            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24)
-            : hover.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+        color: root.selected ? Theme.accentFill
+            : hover.containsMouse ? Theme.hoverFill : "transparent"
         borderWidth: root.selected ? 1 : 0
-        borderColor: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
+        borderColor: Theme.accentBorder
     }
 
     Text {
@@ -46,6 +64,7 @@ Item {
         id: hover
         anchors.fill: parent
         hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
 }

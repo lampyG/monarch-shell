@@ -2,6 +2,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Util.js" as Util
+import "MotionData.js" as MotionData
+import "Search.js" as Search
 
 // Persisted settings. Theme reads `data.*`, so changes apply to every surface
 // and to the shader immediately.
@@ -9,27 +12,19 @@ Singleton {
     id: root
     readonly property alias data: store.adapter
 
-    // Clamp to [min, max]; fall back only when the value is not a number
-    // (so a legitimate 0 is kept).
-    function clamp(value, min, max, fallback) {
-        var n = Number(value)
-        return isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback
-    }
-
-    // Keep in sync with Motion.curves (theme/Motion.qml).
-    readonly property var popupCurves: ["default", "jelly", "soft", "snappy", "fast",
-        "smooth", "easeInOut", "overshoot", "bounce", "linear"]
+    // Same vocabulary as Motion.curves (core/MotionData.js).
+    readonly property var popupCurves: MotionData.curveKeys()
 
     function set(key, value) {
-        if (key === "frameThickness" || key === "thickness") data.frameThickness = clamp(value, 4, 40, 12)
-        else if (key === "frameRounding" || key === "rounding") data.frameRounding = clamp(value, 0, 120, 34)
-        else if (key === "gap") data.gap = clamp(value, 0, 120, 38)
-        else if (key === "flare") data.flare = clamp(value, 0, 120, 46)
+        if (key === "frameThickness" || key === "thickness") data.frameThickness = Util.clamp(value, 4, 40, 12)
+        else if (key === "frameRounding" || key === "rounding") data.frameRounding = Util.clamp(value, 0, 120, 34)
+        else if (key === "gap") data.gap = Util.clamp(value, 0, 120, 38)
+        else if (key === "flare") data.flare = Util.clamp(value, 0, 120, 46)
         else if (key === "reduceMotion") data.reduceMotion = !!value
         else if (key === "hideContour") data.hideContour = !!value
         else if (key === "materialShapes") data.materialShapes = !!value
         else if (key === "shellTransparency" || key === "transparency")
-            data.shellTransparency = clamp(value, 0, 1, 0)
+            data.shellTransparency = Util.clamp(value, 0, 1, 0)
         else if (key === "accent") {
             if (/^#[0-9a-fA-F]{6}$/.test(String(value))) data.accent = String(value)
             else console.warn("monarch-shell: ignoring invalid accent colour:", value)
@@ -38,10 +33,11 @@ Singleton {
             if (popupCurves.indexOf(String(value)) >= 0) data.popupCurve = String(value)
             else console.warn("monarch-shell: ignoring unknown popup curve:", value)
         }
-        else if (key === "popupDuration") data.popupDuration = clamp(value, 120, 900, 380)
-        else if (key === "bounceStrength") data.bounceStrength = clamp(value, 0, 2, 1)
-        else if (key === "bounceWobble") data.bounceWobble = clamp(value, 0, 1, 0.5)
-        else if (key === "bounceSpeed") data.bounceSpeed = clamp(value, 0.5, 2, 1)
+        else if (key === "popupDuration") data.popupDuration = Util.clamp(value, 120, 900, 380)
+        else if (key === "bounceStrength") data.bounceStrength = Util.clamp(value, 0, 2, 1)
+        else if (key === "bounceWobble") data.bounceWobble = Util.clamp(value, 0, 1, 0.5)
+        else if (key === "bounceSpeed") data.bounceSpeed = Util.clamp(value, 0.5, 2, 1)
+        else if (key === "launcherRecents") data.launcherRecents = JSON.stringify(Search.sanitizeRecents(String(value)))
         else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
         else {
             console.warn("monarch-shell: unknown setting:", key)
@@ -49,13 +45,63 @@ Singleton {
         }
         save()
     }
-    function save() { saveTimer.restart() }
+    function save() {
+        // Inside a transaction nothing reaches the disk until commit.
+        if (!transacting) saveTimer.restart()
+    }
+
+    // Transactional editing for live previews (Monarch Studio). Changes apply
+    // immediately through the adapter so every surface previews them, but are
+    // only written once commitTransaction() runs; rollbackTransaction()
+    // restores the values captured by beginTransaction().
+    readonly property var transactionKeys: [
+        "frameThickness", "frameRounding", "gap", "flare", "reduceMotion",
+        "hideContour", "materialShapes", "shellTransparency", "accent", "theme"
+    ]
+    property bool transacting: false
+    property var transactionSnapshot: ({})
+
+    function beginTransaction() {
+        if (transacting) return
+        var snap = {}
+        for (var i = 0; i < transactionKeys.length; i++)
+            snap[transactionKeys[i]] = data[transactionKeys[i]]
+        transactionSnapshot = snap
+        transacting = true
+    }
+
+    function commitTransaction() {
+        if (!transacting) return
+        transacting = false
+        transactionSnapshot = ({})
+        saveTimer.restart()
+    }
+
+    function rollbackTransaction() {
+        if (!transacting) return
+        for (var i = 0; i < transactionKeys.length; i++) {
+            var k = transactionKeys[i]
+            if (transactionSnapshot[k] !== undefined) data[k] = transactionSnapshot[k]
+        }
+        transacting = false
+        transactionSnapshot = ({})
+        // The file was never touched while transacting, so nothing to write.
+    }
 
     FileView {
         id: store
         path: Quickshell.statePath("monarch-shell/settings.json")
+        atomicWrites: true
         watchChanges: true
         printErrors: false
+        onLoaded: {
+            // Older files may predate a setting; the JsonAdapter already fills
+            // missing keys with defaults, so just stamp the current schema.
+            if (store.adapter.schemaVersion < 1) {
+                store.adapter.schemaVersion = 1
+                saveTimer.restart()
+            }
+        }
         onFileChanged: reload()
         onLoadFailed: function(error) {
             if (error === FileViewError.FileNotFound) return
@@ -78,6 +124,7 @@ Singleton {
             property real bounceStrength: 1.0
             property real bounceWobble: 0.5
             property real bounceSpeed: 1.0
+            property string launcherRecents: "[]"
         }
     }
     Timer { id: saveTimer; interval: 40; onTriggered: store.writeAdapter() }

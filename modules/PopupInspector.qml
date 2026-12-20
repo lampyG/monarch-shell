@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.core
+import "../core/MotionData.js" as MotionData
 import qs.theme
 import qs.components
 
@@ -29,10 +30,7 @@ Rectangle {
         for (var i = 0; i < list.length; i++) out.push({ key: list[i], label: names[list[i]] })
         return out
     }
-    readonly property var feelOptions: [
-        { key: "jelly", label: "Jelly" }, { key: "soft", label: "Soft" },
-        { key: "snappy", label: "Snappy" }, { key: "fast", label: "Fast" }
-    ]
+    readonly property var feelOptions: MotionData.feels
 
     width: 680
     implicitHeight: column.implicitHeight + 32
@@ -111,6 +109,15 @@ Rectangle {
                 EditButton {
                     glyph: inspector.collapsed ? "\uf065" : "\uf066"
                     onClicked: inspector.collapsed = !inspector.collapsed
+                }
+                // Monarch Studio navigation: hop straight to the widget editor.
+                EditButton {
+                    glyph: "\uf009"
+                    label: "Widgets"
+                    onClicked: {
+                        PopupEditState.exit()
+                        DesktopWidgetState.enterEdit()
+                    }
                 }
                 EditButton {
                     glyph: "\uf00c"

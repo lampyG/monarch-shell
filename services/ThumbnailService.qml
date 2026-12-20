@@ -11,8 +11,10 @@ Singleton {
     // Sources with a finished thumbnail. Always reassigned (never mutated in
     // place) so bindings that read it update when a new thumbnail lands.
     property var done: []
-    // Sources ffmpeg could not thumbnail; not retried until the shell reloads.
+    // Sources ffmpeg could not thumbnail. They are retried once after a
+    // minute (the file may have been mid-download); a second failure is final.
     property var failed: []
+    property var retried: []
     property var queue: []
     property bool busy: false
     property string current: ""
@@ -47,6 +49,18 @@ Singleton {
         proc.exec(["sh", "-c", script, "sh", root.current, root.fileFor(root.current)])
     }
 
+    property var retryList: []
+    Timer {
+        id: retryTimer
+        interval: 60000
+        onTriggered: {
+            var list = root.retryList
+            root.retryList = []
+            list.forEach(function(src) { if (root.queue.indexOf(src) < 0) root.queue.push(src) })
+            root.pump()
+        }
+    }
+
     Process {
         id: mkdir
         command: ["mkdir", "-p", root.cacheDir]
@@ -59,7 +73,11 @@ Singleton {
         onExited: function(code) {
             if (root.current) {
                 if (code === 0) root.done = root.done.concat([root.current])
-                else root.failed = root.failed.concat([root.current])
+                else if (root.retried.indexOf(root.current) < 0) {
+                    root.retried = root.retried.concat([root.current])
+                    root.retryList = root.retryList.concat([root.current])
+                    retryTimer.restart()
+                } else root.failed = root.failed.concat([root.current])
             }
             root.busy = false
             root.current = ""

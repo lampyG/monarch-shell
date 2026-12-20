@@ -1,22 +1,15 @@
 import QtQuick
-import Quickshell
-import Quickshell.Io
-import Quickshell.Hyprland
 import qs.lock
 import qs.components
+import qs.services
 
 // Shows the current keyboard layout. Click to switch to the next one.
+// Layout probing and switching live in the shared SystemService, so the lock
+// screen no longer spawns its own hyprctl process or listens to raw events.
 Item {
     id: widget
 
-    property string layout: ""
-    readonly property string code: {
-        if (layout === "") return "??"
-        if (layout.startsWith("English")) return "EN"
-        if (layout.startsWith("Ukrainian")) return "UA"
-        if (layout.startsWith("Russian")) return "RU"
-        return layout.substring(0, 2).toUpperCase()
-    }
+    readonly property string code: SystemService.kbCode
 
     width: 52
     height: 52
@@ -37,36 +30,11 @@ Item {
         font { family: Theme.fontUi; pixelSize: 14; weight: Font.Bold }
     }
 
-    Process {
-        id: query
-        running: true
-        command: ["hyprctl", "devices", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    var keyboards = JSON.parse(this.text).keyboards
-                    var main = keyboards.find(k => k.main) || keyboards[0]
-                    widget.layout = main.active_keymap
-                } catch (e) {
-                    widget.layout = ""
-                }
-            }
-        }
-    }
-
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name === "activelayout") query.running = true
-        }
-    }
-
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: Quickshell.execDetached(
-            ["hyprctl", "switchxkblayout", "all", "next"])
+        onClicked: SystemService.cycleLayout()
     }
 }

@@ -5,6 +5,7 @@ import qs.theme
 import qs.components
 import qs.core
 import qs.services
+import qs.animations
 
 // Bottom surface: one-tap access to the things you change all the time —
 // Wi-Fi, Bluetooth, sound, media and the shell switches. Which blocks appear,
@@ -56,48 +57,6 @@ Item {
                 Loader {
                     Layout.fillWidth: true
                     sourceComponent: quick.componentFor(slot.modelData)
-                }
-
-                // Cascade entrance, ordered by block position.
-                SequentialAnimation {
-                    id: revealAnim
-                    PauseAnimation { duration: slot.index * 70 }
-                    ParallelAnimation {
-                        NumberAnimation {
-                            target: slot
-                            property: "opacity"
-                            from: 0
-                            to: 1
-                            duration: Theme.durNormal
-                            easing.type: Easing.OutCubic
-                        }
-                        NumberAnimation {
-                            target: slot
-                            property: "riseY"
-                            from: 18
-                            to: 0
-                            duration: Theme.durNormal
-                            easing.type: Easing.OutQuint
-                        }
-                    }
-                }
-                Connections {
-                    target: quick
-                    function onRevealChanged() {
-                        if (!quick.reveal) return
-                        if (Theme.reduceMotion) {
-                            slot.opacity = 1
-                            slot.riseY = 0
-                            return
-                        }
-                        slot.opacity = 0
-                        slot.riseY = 18
-                        revealAnim.restart()
-                    }
-                }
-                Component.onCompleted: if (quick.reveal) {
-                    slot.opacity = 1
-                    slot.riseY = 0
                 }
             }
         }
@@ -347,5 +306,21 @@ Item {
                 onClicked: ShellState.show("settings")
             }
         }
+    }
+
+    // Collect the live block delegates so the shared stagger can cascade them
+    // in configured order (the list changes with the popup editor).
+    function slotItems() {
+        var out = []
+        for (var i = 0; i < slots.count; i++) {
+            var item = slots.itemAt(i)
+            if (item) out.push(item)
+        }
+        return out
+    }
+
+    StaggeredReveal {
+        trigger: quick.reveal
+        targets: quick.slotItems()
     }
 }

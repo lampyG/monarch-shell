@@ -256,7 +256,7 @@ Item {
                 onTextChanged: WallpaperService.setSearch(text)
                 Keys.onEscapePressed: {
                     if (text) text = ""
-                    else ShellState.hide("side")
+                    else OverlayManager.dismiss()
                 }
             }
             Text {

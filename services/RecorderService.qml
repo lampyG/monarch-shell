@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
+import qs.core
 
 // Screen recording through wf-recorder (+ slurp for region select).
 // Panels only read `selecting` / `recording` / `elapsedText` and call functions.
@@ -13,6 +13,10 @@ Singleton {
     // wf-recorder is actually running, so Stop never targets the wrong PID.
     readonly property bool selecting: slurpProc.running
     readonly property bool recording: rec.running
+    // Set when wf-recorder or slurp is not installed; UIs can explain why
+    // recording is unavailable instead of failing silently.
+    property bool missing: false
+    readonly property bool ready: !missing
     // "record audio" captures the system output (default sink monitor), not
     // the default input — a microphone normally has no system sound on it.
     property bool audio: false
@@ -61,8 +65,7 @@ Singleton {
         if (root.recording || root.selecting) return
         // wf-recorder needs an output for a full-screen capture on multi-monitor
         // setups; region captures carry their own geometry instead.
-        var output = root._monitor ||
-            (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")
+        var output = root._monitor || FocusState.targetMonitorName
         if (!output) {
             console.warn("monarch-shell: no output to record on")
             return
@@ -110,12 +113,24 @@ Singleton {
         command: ["sh", "-c", "exec slurp < /dev/null"]
         stdinEnabled: false
         stdout: StdioCollector { onStreamFinished: root._beginRegion(text) }
-        onExited: function(code) { if (code !== 0) root._wantRegion = false }
+        onExited: function(code) {
+            if (code === 127) {
+                root.missing = true
+                console.warn("monarch-shell: slurp is not installed, region recording is disabled")
+            }
+            if (code !== 0) root._wantRegion = false
+        }
     }
 
     Process {
         id: rec
         onRunningChanged: root.elapsed = 0
+        onExited: function(code) {
+            if (code === 127) {
+                root.missing = true
+                console.warn("monarch-shell: wf-recorder is not installed, recording is disabled")
+            }
+        }
     }
 
     Process { id: killer }

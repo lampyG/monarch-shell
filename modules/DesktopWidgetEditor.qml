@@ -5,9 +5,15 @@ import qs.core
 import qs.theme
 import qs.components
 import qs.animations
+import qs.modules.studio
+import "../core/Layout.js" as LayoutMath
+import "../core/Monitors.js" as Monitors
 
-// Plasma-like overlay for editing desktop widget instances. Every widget has
-// a proxy here, so normal widget windows keep their own click-through mask.
+// Monarch Studio's desktop widget canvas, a Plasma-like edit mode. Every
+// widget has a proxy here, so normal widget windows keep their own
+// click-through mask. Geometry maths lives in core/Layout.js; the panels live
+// in modules/studio/. All edits go to the DesktopWidgetState draft, so Done
+// commits and Close discards them.
 PanelWindow {
     id: editor
     required property var screenInfo
@@ -33,15 +39,35 @@ PanelWindow {
         duration: Theme.durNormal
     }
 
-    function filteredDefinitions() {
-        var q = searchField.text.trim().toLowerCase()
+    // ---- snapping --------------------------------------------------------
+
+    property bool snapEnabled: true
+    readonly property int gridSize: 8
+    // Alignment guides currently shown (cleared when a drag ends).
+    property var guides: []
+    readonly property var screenSize: ({ w: screenInfo.width, h: screenInfo.height })
+
+    // Holding Alt while dragging turns off snapping to other widgets and
+    // screen lines (the grid still applies); Shift keeps the aspect ratio.
+    function snapOptions(modifiers) {
+        return {
+            grid: snapEnabled ? gridSize : 0,
+            threshold: 6,
+            inset: Theme.frameThickness,
+            snapToOthers: snapEnabled && (modifiers & Qt.AltModifier) === 0,
+            keepAspect: (modifiers & Qt.ShiftModifier) !== 0
+        }
+    }
+
+    function otherRects(selfId) {
+        var list = DesktopWidgetState.instancesForScreen(screenInfo.name)
         var out = []
-        var defs = WidgetRegistry.definitions
-        for (var i = 0; i < defs.length; i++) {
-            var def = defs[i]
-            if (!q || def.name.toLowerCase().indexOf(q) >= 0
-                || def.description.toLowerCase().indexOf(q) >= 0)
-                out.push(def)
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === selfId) continue
+            out.push({
+                x: list[i].x * screenInfo.width, y: list[i].y * screenInfo.height,
+                w: list[i].w, h: list[i].h
+            })
         }
         return out
     }
@@ -57,7 +83,78 @@ PanelWindow {
     }
     property bool nudgeShift: false
 
-    function snap(v) { return Math.round(v / 8) * 8 }
+    // The inspector lives on the monitor that holds the selected widget.
+    readonly property var selectedItem: {
+        var it = DesktopWidgetState.get(DesktopWidgetState.selectedId)
+        return it ? { screen: it.screen } : null
+    }
+    readonly property bool inspectorVisible: DesktopWidgetState.editMode
+        && selectedItem !== null && selectedItem.screen === screenInfo.name
+
+    // ---- context menu ----------------------------------------------------
+
+    function openWidgetMenu(x, y, id) {
+        var entries = [
+            { label: "Duplicate", glyph: "\uf0c5", action: "duplicate" },
+            { label: DesktopWidgetState.backgroundVisible(id) ? "Hide background" : "Show background",
+                glyph: "\uf070", action: "background" },
+            { label: "Next shape", glyph: "\uf005", action: "shape",
+                enabled: DesktopWidgetState.backgroundVisible(id) },
+            { label: "Reset to default size", glyph: "\uf0e2", action: "size" }
+        ]
+        var names = DesktopWidgetState.screenNames()
+        var item = DesktopWidgetState.get(id)
+        for (var i = 0; i < names.length; i++)
+            if (item && names[i] !== item.screen)
+                entries.push({ label: "Move to " + names[i], glyph: "\uf108", action: "screen:" + names[i] })
+        entries.push({ separator: true })
+        entries.push({ label: "Remove", glyph: "\uf1f8", action: "remove", danger: true })
+        contextMenu.target = id
+        contextMenu.openAt(x, y, entries)
+    }
+
+    function openCanvasMenu(x, y) {
+        var entries = [
+            { label: "Add widget…", glyph: "\uf067", action: "add" },
+            { label: "Undo", glyph: "\uf0e2", action: "undo", enabled: DesktopWidgetState.canUndo },
+            { label: "Redo", glyph: "\uf01e", action: "redo", enabled: DesktopWidgetState.canRedo }
+        ]
+        var names = DesktopWidgetState.screenNames()
+        for (var i = 0; i < names.length; i++)
+            if (names[i] !== screenInfo.name)
+                entries.push({ label: "Copy this layout to " + names[i], glyph: "\uf0c5", action: "copyto:" + names[i] })
+        contextMenu.target = ""
+        contextMenu.openAt(x, y, entries)
+    }
+
+    function runMenuAction(action) {
+        var id = contextMenu.target
+        if (action === "duplicate") DesktopWidgetState.duplicate(id)
+        else if (action === "background") DesktopWidgetState.toggleBackground(id)
+        else if (action === "shape") DesktopWidgetState.cycleShape(id)
+        else if (action === "remove") DesktopWidgetState.remove(id)
+        else if (action === "size") resetSize(id)
+        else if (action === "add") DesktopWidgetState.browserOpen = true
+        else if (action === "undo") DesktopWidgetState.undo()
+        else if (action === "redo") DesktopWidgetState.redo()
+        else if (action.indexOf("screen:") === 0)
+            DesktopWidgetState.moveToScreen(id, action.substring(7))
+        else if (action.indexOf("copyto:") === 0) {
+            var n = DesktopWidgetState.copyLayout(screenInfo.name, action.substring(7))
+            DesktopWidgetState.statusMessage = "Copied " + n + " widget" + (n === 1 ? "" : "s")
+                + " to " + action.substring(7)
+        }
+    }
+
+    function resetSize(id) {
+        var item = DesktopWidgetState.get(id)
+        var def = item ? WidgetRegistry.definition(item.widgetId) : null
+        if (!def) return
+        DesktopWidgetState.place(id, {
+            x: Math.round(item.x * screenInfo.width), y: Math.round(item.y * screenInfo.height),
+            w: def.width, h: def.height
+        }, screenInfo.width, screenInfo.height)
+    }
 
     // Grab keyboard focus whenever edit mode starts so shortcuts work at once.
     Connections {
@@ -65,8 +162,10 @@ PanelWindow {
         function onEditModeChanged() {
             if (DesktopWidgetState.editMode)
                 Qt.callLater(function() { editorContent.forceActiveFocus() })
-            else
-                searchField.text = ""
+            else {
+                editor.guides = []
+                contextMenu.close()
+            }
         }
     }
 
@@ -78,11 +177,11 @@ PanelWindow {
         focus: true
 
         // Key handling lives on an Item (Keys is not available on windows).
-        // A focused TextInput (widget search) accepts its own keys first;
-        // anything it ignores, like Escape, bubbles up to here.
+        // A focused TextInput (library search, inspector fields) accepts its
+        // own keys first; anything it ignores, like Escape, bubbles up here.
         Keys.onEscapePressed: function(event) {
-            if (DesktopWidgetState.browserOpen) DesktopWidgetState.browserOpen = false
-            else DesktopWidgetState.cancelEdit()
+            if (contextMenu.open) contextMenu.close()
+            else OverlayManager.dismiss()
             event.accepted = true
         }
         Keys.onDeletePressed: function(event) {
@@ -94,8 +193,16 @@ PanelWindow {
         Keys.onUpPressed: function(event) { editor.nudgeShift = (event.modifiers & Qt.ShiftModifier) !== 0; editor.nudge(0, -1); event.accepted = true }
         Keys.onDownPressed: function(event) { editor.nudgeShift = (event.modifiers & Qt.ShiftModifier) !== 0; editor.nudge(0, 1); event.accepted = true }
         Keys.onPressed: function(event) {
-            if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier)) {
+            var ctrl = (event.modifiers & Qt.ControlModifier) !== 0
+            var shift = (event.modifiers & Qt.ShiftModifier) !== 0
+            if (ctrl && event.key === Qt.Key_D) {
                 DesktopWidgetState.duplicate(DesktopWidgetState.selectedId)
+                event.accepted = true
+            } else if (ctrl && event.key === Qt.Key_Z && !shift) {
+                DesktopWidgetState.undo()
+                event.accepted = true
+            } else if (ctrl && (event.key === Qt.Key_Y || (event.key === Qt.Key_Z && shift))) {
+                DesktopWidgetState.redo()
                 event.accepted = true
             }
         }
@@ -108,7 +215,7 @@ PanelWindow {
         Item {
             id: grid
             anchors.fill: parent
-            opacity: 0.16
+            opacity: editor.snapEnabled ? 0.16 : 0.05
             Repeater {
                 model: Math.ceil(editorContent.width / 32) + 1
                 Rectangle {
@@ -135,9 +242,11 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: function(mouse) {
                 DesktopWidgetState.selectedId = ""
                 editorContent.forceActiveFocus()
+                if (mouse.button === Qt.RightButton) editor.openCanvasMenu(mouse.x, mouse.y)
             }
         }
 
@@ -164,16 +273,21 @@ PanelWindow {
                 }
                 readonly property var definition: WidgetRegistry.definition(widgetId)
                 readonly property bool backgroundVisible: DesktopWidgetState.backgroundVisible(proxy.modelData)
+                // Rect at the start of a resize drag, in screen pixels.
+                property var startRect: ({ x: 0, y: 0, w: 0, h: 0 })
 
-                x: Math.round(geom.x * editor.screenInfo.width)
-                y: Math.round(geom.y * editor.screenInfo.height)
+                // Same clamp as DesktopWidgetWindow so the proxy sits on the widget.
+                readonly property var pos: Monitors.clampPosition(geom.x, geom.y, geom.w, geom.h,
+                    editor.screenInfo.width, editor.screenInfo.height)
+                x: Math.round(pos.x * editor.screenInfo.width)
+                y: Math.round(pos.y * editor.screenInfo.height)
                 width: Math.round(geom.w)
                 height: Math.round(geom.h)
                 z: selected ? 3 : 2
 
                 Rectangle {
                     anchors.fill: parent
-                    color: "transparent"
+                    color: selected ? Theme.accentFill : "transparent"
                     radius: Theme.radiusM
                     border.width: selected ? 2 : 1
                     border.color: selected
@@ -205,6 +319,7 @@ PanelWindow {
                 MouseArea {
                     id: dragArea
                     anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                     preventStealing: true
                     cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                     // Pointer offset inside the widget, in editor coordinates.
@@ -213,18 +328,38 @@ PanelWindow {
                     onPressed: function(mouse) {
                         DesktopWidgetState.selectedId = proxy.modelData
                         editorContent.forceActiveFocus()
+                        if (mouse.button === Qt.RightButton) {
+                            var q = mapToItem(editorContent, mouse.x, mouse.y)
+                            editor.openWidgetMenu(q.x, q.y, proxy.modelData)
+                            return
+                        }
+                        // One drag is one undo step.
+                        DesktopWidgetState.beginGesture()
                         var p = mapToItem(editorContent, mouse.x, mouse.y)
                         grabX = p.x - proxy.x
                         grabY = p.y - proxy.y
                     }
                     onPositionChanged: function(mouse) {
-                        if (!pressed) return
+                        if (!pressed || !(pressedButtons & Qt.LeftButton)) return
                         // Map to the fixed editor space; local mouse.x shifts as
                         // the proxy moves under the cursor.
                         var p = mapToItem(editorContent, mouse.x, mouse.y)
-                        DesktopWidgetState.move(proxy.modelData,
-                            editor.snap(p.x - grabX), editor.snap(p.y - grabY),
+                        var r = LayoutMath.snapMove(
+                            { x: p.x - grabX, y: p.y - grabY, w: proxy.width, h: proxy.height },
+                            editor.otherRects(proxy.modelData), editor.screenSize,
+                            editor.snapOptions(mouse.modifiers))
+                        editor.guides = r.guides
+                        DesktopWidgetState.place(proxy.modelData,
+                            { x: r.x, y: r.y, w: proxy.width, h: proxy.height },
                             editor.screenInfo.width, editor.screenInfo.height)
+                    }
+                    onReleased: {
+                        editor.guides = []
+                        DesktopWidgetState.endGesture()
+                    }
+                    onCanceled: {
+                        editor.guides = []
+                        DesktopWidgetState.endGesture()
                     }
                 }
 
@@ -247,38 +382,6 @@ PanelWindow {
                     onClicked: DesktopWidgetState.cycleShape(proxy.modelData)
                 }
 
-                // Audio visualizer look: bars -> wave -> pulse.
-                EditButton {
-                    anchors { top: parent.top; right: parent.right; topMargin: 4; rightMargin: 148 }
-                    glyph: "\uf0c4"
-                    label: "look"
-                    visible: proxy.widgetId === "audio-visualizer"
-                    z: 5
-                    onClicked: {
-                        var modes = ["bars", "wave", "pulse"]
-                        var index = modes.indexOf(
-                            DesktopWidgetState.setting(proxy.modelData, "mode", "bars"))
-                        DesktopWidgetState.setSetting(proxy.modelData, "mode",
-                            modes[(index + 1) % modes.length])
-                    }
-                }
-
-                // Wave direction: 90 degrees per click (up -> left -> down -> right).
-                EditButton {
-                    anchors { top: parent.top; right: parent.right; topMargin: 4; rightMargin: 204 }
-                    glyph: "\uf01e"
-                    label: "flip"
-                    visible: proxy.widgetId === "audio-visualizer"
-                    z: 5
-                    onClicked: {
-                        var dirs = ["up", "left", "down", "right"]
-                        var index = dirs.indexOf(
-                            DesktopWidgetState.setting(proxy.modelData, "flip", "up"))
-                        DesktopWidgetState.setSetting(proxy.modelData, "flip",
-                            dirs[(index + 1) % dirs.length])
-                    }
-                }
-
                 EditButton {
                     anchors { top: parent.top; right: parent.right; margins: 4 }
                     glyph: "\uf00d"
@@ -287,42 +390,38 @@ PanelWindow {
                     onClicked: DesktopWidgetState.remove(proxy.modelData)
                 }
 
-                Rectangle {
-                    id: resizeGrip
-                    anchors { bottom: parent.bottom; right: parent.right; margins: 4 }
-                    width: 16
-                    height: 16
-                    color: selected ? Theme.accent : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
-                    radius: 3
-                    z: 5
-                    MouseArea {
-                        anchors.fill: parent
-                        preventStealing: true
-                        cursorShape: Qt.SizeFDiagCursor
-                        property real startW: 0
-                        property real startH: 0
-                        property real startPX: 0
-                        property real startPY: 0
-                        onPressed: function(mouse) {
-                            DesktopWidgetState.selectedId = proxy.modelData
-                            editorContent.forceActiveFocus()
-                            var p = mapToItem(editorContent, mouse.x, mouse.y)
-                            startW = proxy.width
-                            startH = proxy.height
-                            startPX = p.x
-                            startPY = p.y
-                        }
-                        onPositionChanged: function(mouse) {
-                            if (!pressed) return
-                            var p = mapToItem(editorContent, mouse.x, mouse.y)
-                            DesktopWidgetState.resize(proxy.modelData,
-                                editor.snap(startW + p.x - startPX),
-                                editor.snap(startH + p.y - startPY),
-                                editor.screenInfo.width, editor.screenInfo.height)
-                        }
+                ResizeHandles {
+                    anchors.fill: parent
+                    space: editorContent
+                    selected: proxy.selected
+                    z: 6
+                    onStarted: function(handle) {
+                        DesktopWidgetState.selectedId = proxy.modelData
+                        editorContent.forceActiveFocus()
+                        DesktopWidgetState.beginGesture()
+                        proxy.startRect = { x: proxy.x, y: proxy.y, w: proxy.width, h: proxy.height }
+                    }
+                    onDragged: function(handle, dx, dy, modifiers) {
+                        var r = LayoutMath.resizeRect(handle, proxy.startRect, dx, dy,
+                            DesktopWidgetState.limitsFor(proxy.widgetId),
+                            editor.otherRects(proxy.modelData), editor.screenSize,
+                            editor.snapOptions(modifiers))
+                        editor.guides = r.guides
+                        DesktopWidgetState.place(proxy.modelData, r,
+                            editor.screenInfo.width, editor.screenInfo.height)
+                    }
+                    onFinished: {
+                        editor.guides = []
+                        DesktopWidgetState.endGesture()
                     }
                 }
             }
+        }
+
+        SnapGuides {
+            anchors.fill: parent
+            guides: editor.guides
+            z: 8
         }
 
         Item {
@@ -339,13 +438,13 @@ PanelWindow {
                 radius: Theme.radiusM
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.96)
                 border.width: 1
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+                border.color: Theme.accentBorder
             }
 
             Row {
                 id: toolbarRow
-                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-                anchors.margins: Theme.unit
+                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                anchors.leftMargin: Theme.unit * 2
                 spacing: Theme.unit
 
                 Text {
@@ -355,10 +454,36 @@ PanelWindow {
                     font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
                 }
                 EditButton {
+                    glyph: "\uf0e2"
+                    label: "Undo"
+                    enabled: DesktopWidgetState.canUndo
+                    opacity: enabled ? 1 : 0.4
+                    onClicked: DesktopWidgetState.undo()
+                }
+                EditButton {
+                    glyph: "\uf01e"
+                    label: "Redo"
+                    enabled: DesktopWidgetState.canRedo
+                    opacity: enabled ? 1 : 0.4
+                    onClicked: DesktopWidgetState.redo()
+                }
+                EditButton {
                     glyph: "\uf067"
                     label: "Add"
                     selected: DesktopWidgetState.browserOpen
-                    onClicked: DesktopWidgetState.browserOpen = !DesktopWidgetState.browserOpen
+                    onClicked: {
+                        DesktopWidgetState.themeOpen = false
+                        DesktopWidgetState.browserOpen = !DesktopWidgetState.browserOpen
+                    }
+                }
+                EditButton {
+                    glyph: "\uf1fc"
+                    label: "Theme"
+                    selected: DesktopWidgetState.themeOpen
+                    onClicked: {
+                        DesktopWidgetState.browserOpen = false
+                        DesktopWidgetState.themeOpen = !DesktopWidgetState.themeOpen
+                    }
                 }
                 EditButton {
                     glyph: "\uf0c5"
@@ -366,9 +491,35 @@ PanelWindow {
                     onClicked: DesktopWidgetState.duplicate(DesktopWidgetState.selectedId)
                 }
                 EditButton {
-                    glyph: "\uf0c1"
-                    label: "Reset"
+                    glyph: "\uf009"
+                    label: "Snap"
+                    selected: editor.snapEnabled
+                    onClicked: editor.snapEnabled = !editor.snapEnabled
+                }
+                EditButton {
+                    glyph: "\uf093"
+                    label: "Export"
+                    onClicked: DesktopWidgetState.exportLayout()
+                }
+                EditButton {
+                    glyph: "\uf019"
+                    label: "Import"
+                    onClicked: DesktopWidgetState.importLayout()
+                }
+                EditButton {
+                    glyph: "\uf0e2"
+                    label: "Defaults"
                     onClicked: DesktopWidgetState.resetDraft()
+                }
+                // Monarch Studio navigation: keeps the widget changes, then
+                // opens the popup editor.
+                EditButton {
+                    glyph: "\uf0c9"
+                    label: "Panels"
+                    onClicked: {
+                        DesktopWidgetState.saveEdit()
+                        PopupEditState.enter()
+                    }
                 }
                 EditButton {
                     glyph: "\uf00d"
@@ -384,153 +535,81 @@ PanelWindow {
             }
         }
 
-        Item {
-            id: palette
-            x: editorContent.width - 296
-            y: Math.max(Theme.frameThickness + 16, (editorContent.height - 420) / 2)
+        WidgetInspector {
+            x: Theme.frameThickness + 16
+            y: Math.max(Theme.frameThickness + 16, (editorContent.height - height) / 2)
             width: 280
-            height: Math.min(420, editorContent.height - Theme.frameThickness * 2 - 32)
+            height: Math.min(560, editorContent.height - Theme.frameThickness * 2 - 32 - 72)
             z: 11
-            opacity: DesktopWidgetState.browserOpen ? 1 : 0
+            screenInfo: editor.screenInfo
+            instanceId: DesktopWidgetState.selectedId
+            opacity: editor.inspectorVisible ? 1 : 0
             visible: opacity > 0.01
-
             Behavior on opacity {
                 NumberAnimation { duration: Theme.reduceMotion ? 0 : Theme.durFast }
             }
+        }
 
-            Rectangle {
-                anchors.fill: parent
-                radius: Theme.radiusM
-                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.97)
-                border.width: 1
-                border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
+        WidgetLibrary {
+            x: editorContent.width - 296
+            y: Math.max(Theme.frameThickness + 16, (editorContent.height - height) / 2)
+            width: 280
+            height: Math.min(460, editorContent.height - Theme.frameThickness * 2 - 32)
+            z: 11
+            opacity: DesktopWidgetState.browserOpen ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.reduceMotion ? 0 : Theme.durFast }
             }
-
-            Column {
-                anchors { fill: parent; margins: Theme.unit * 3 }
-                spacing: Theme.unit * 2
-
-                Item {
-                    width: parent.width
-                    height: 24
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "ADD WIDGET"
-                        color: Theme.accent
-                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
-                    }
-                    EditButton {
-                        anchors.right: parent.right
-                        glyph: "\uf00d"
-                        label: ""
-                        onClicked: DesktopWidgetState.browserOpen = false
-                    }
-                }
-
-                Rectangle {
-                    width: parent.width
-                    height: 34
-                    radius: Theme.radiusS
-                    color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.7)
-                    border.width: 1
-                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
-                    TextInput {
-                        id: searchField
-                        anchors { fill: parent; leftMargin: 10; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                        color: Theme.fg
-                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
-                    }
-
-                    Text {
-                        anchors {
-                            left: parent.left
-                            leftMargin: 10
-                            verticalCenter: parent.verticalCenter
-                        }
-                        text: "Search widgets"
-                        color: Theme.muted
-                        visible: searchField.text === ""
-                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
-                        MouseArea { anchors.fill: parent; onClicked: searchField.forceActiveFocus() }
-                    }
-                }
-
-                ListView {
-                    id: widgetList
-                    width: parent.width
-                    height: parent.height - 74
-                    clip: true
-                    model: ScriptModel { values: editor.filteredDefinitions() }
-                    delegate: Item {
-                        required property var modelData
-                        width: widgetList.width
-                        height: 58
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.radiusS
-                            color: hover.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : "transparent"
-                        }
-
-                        Text {
-                            anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
-                            text: modelData.glyph
-                            color: Theme.accent
-                            font { family: Theme.fontIcon; pixelSize: 20 }
-                        }
-                        Column {
-                            anchors {
-                                left: parent.left
-                                leftMargin: 40
-                                right: parent.right
-                                rightMargin: 44
-                                verticalCenter: parent.verticalCenter
-                            }
-                            spacing: 2
-                            Text {
-                                text: modelData.name
-                                color: Theme.fg
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                            }
-                            Text {
-                                width: parent.width
-                                text: modelData.description
-                                color: Theme.muted
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
-                                elide: Text.ElideRight
-                            }
-                        }
-                        Text {
-                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                            text: "\uf067"
-                            color: Theme.accent
-                            font { family: Theme.fontIcon; pixelSize: 16 }
-                        }
-
-                        MouseArea {
-                            id: hover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: {
-                                DesktopWidgetState.add(modelData.id, screenInfo.name)
-                                DesktopWidgetState.browserOpen = false
-                            }
-                        }
-                    }
-                }
+            onCloseRequested: DesktopWidgetState.browserOpen = false
+            onAddRequested: function(widgetId) {
+                DesktopWidgetState.add(widgetId, editor.screenInfo.name)
+                DesktopWidgetState.browserOpen = false
             }
         }
 
-        Text {
+        ThemePanel {
+            x: editorContent.width - 296
+            y: Math.max(Theme.frameThickness + 16, (editorContent.height - height) / 2)
+            width: 280
+            height: Math.min(520, editorContent.height - Theme.frameThickness * 2 - 32)
+            z: 11
+            opacity: DesktopWidgetState.themeOpen ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.reduceMotion ? 0 : Theme.durFast }
+            }
+            onCloseRequested: DesktopWidgetState.themeOpen = false
+        }
+
+        Column {
             anchors {
                 bottom: toolbar.top
                 left: toolbar.left
                 bottomMargin: Theme.unit
             }
-            color: Theme.muted
-            text: "Drag to move · corner to resize · arrows nudge · Del removes · Ctrl+D copies · Esc exits"
-            font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+            spacing: 2
             z: 10
+            Text {
+                visible: DesktopWidgetState.statusMessage !== "" && editor.isPrimary
+                color: Theme.accent
+                text: DesktopWidgetState.statusMessage
+                font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+            }
+            Text {
+                color: Theme.muted
+                text: "Drag to move · handles resize · Alt skips snapping · Shift keeps ratio · right-click for menu · Ctrl+Z / Ctrl+Shift+Z · Del · Ctrl+D · Esc"
+                font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+            }
+        }
+
+        EditorContextMenu {
+            id: contextMenu
+            anchors.fill: parent
+            z: 20
+            // Widget the menu was opened on ("" for the empty canvas).
+            property string target: ""
+            onTriggered: function(action) { editor.runMenuAction(action) }
         }
     }
 

@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import qs.core
 import qs.theme
 import qs.components
@@ -20,9 +19,8 @@ PanelWindow {
     color: "transparent"
     focusable: false
     // Follow keyboard focus so the banner shows on the monitor the user is
-    // actually looking at. Fall back to every monitor if Hyprland is absent.
-    visible: appear.value > 0.01
-        && (!Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === toast.screenInfo.name)
+    // actually looking at, via the shared focus state (primary monitor fallback).
+    visible: appear.value > 0.01 && FocusState.isFocused(toast.screenInfo)
 
     WlrLayershell.namespace: "monarch-shell-notification-toast"
     WlrLayershell.layer: WlrLayer.Overlay

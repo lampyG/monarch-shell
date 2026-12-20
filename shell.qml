@@ -17,6 +17,21 @@ Scope {
     // Keep the daemon registration across hot reloads. Notifications are
     // tracked so they show up in the notifications popup; if another daemon
     // already owns the D-Bus name this simply yields an empty list.
+    // One application-wide Escape handler for surfaces that have no focused
+    // input of their own (quick, notifications, top bar, toast, settings).
+    // Editors and the wallpaper search keep their local handlers because they
+    // have contextual first steps (close browser, clear search).
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.ApplicationShortcut
+        enabled: {
+            var o = OverlayManager.activeOverlay
+            return o === "quick" || o === "notifications" || o === "top"
+                || o === "launcher" || o === "toast" || o === "settings"
+        }
+        onActivated: OverlayManager.dismiss()
+    }
+
     NotificationServer {
         id: notificationServer
         keepOnReload: true
@@ -126,7 +141,7 @@ Scope {
             DesktopWidgetLayer { screenInfo: modelData }
             PopupEditor {
                 screenInfo: modelData
-                isPrimary: Quickshell.screens.length > 0 && modelData === Quickshell.screens[0]
+                isPrimary: FocusState.isPrimary(modelData)
             }
         }
     }

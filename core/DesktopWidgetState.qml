@@ -2,6 +2,10 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Util.js" as Util
+import "EditHistory.js" as EditHistory
+import "LayoutIO.js" as LayoutIO
+import "Monitors.js" as Monitors
 
 // Separate concepts: WidgetRegistry holds widget definitions; this singleton
 // holds placed instances and the in-progress edit-mode draft. Geometry is
@@ -11,36 +15,97 @@ Singleton {
 
     property bool editMode: false
     property bool browserOpen: false
+    property bool themeOpen: false
     property string selectedId: ""
 
     property var instances: []
     property var draft: []
+
+    // Undo/redo for the edit-mode draft (see EditHistory.js). Only the draft is
+    // ever recorded; saved instances are never touched by undo.
+    property var history: EditHistory.create()
+    readonly property bool canUndo: editMode && EditHistory.canUndo(history)
+    readonly property bool canRedo: editMode && EditHistory.canRedo(history)
+    // True while a pointer drag is in progress: the whole drag is one undo step.
+    property bool gestureActive: false
+    // Last import/export outcome, shown in the editor toolbar.
+    property string statusMessage: ""
 
     readonly property int minW: 160
     readonly property int maxW: 640
     readonly property int minH: 96
     readonly property int maxH: 360
 
+    function snapshot() { return JSON.stringify(draft) }
+
+    // Call before mutating the draft. No-op outside edit mode or mid-gesture.
+    function record() {
+        if (!editMode) return
+        if (gestureActive) {
+            // A drag becomes one undo step, recorded on its first real change
+            // so a plain click leaves no empty step behind.
+            if (!gestureRecorded) {
+                history = EditHistory.push(history, gestureBefore)
+                gestureRecorded = true
+            }
+            return
+        }
+        history = EditHistory.push(history, snapshot())
+    }
+
+    // Sliders and text fields fire many changes per interaction; edits to the
+    // same field within a short window share one undo step.
+    property string coalesceKey: ""
+    property double coalesceAt: 0
+    function recordCoalesced(key) {
+        var now = Date.now()
+        var same = key === coalesceKey && now - coalesceAt < 800
+        coalesceKey = key
+        coalesceAt = now
+        if (!same) record()
+    }
+
+    property string gestureBefore: ""
+    property bool gestureRecorded: false
+
+    function beginGesture() {
+        if (!editMode || gestureActive) return
+        gestureBefore = snapshot()
+        gestureRecorded = false
+        gestureActive = true
+    }
+
+    function endGesture() { gestureActive = false }
+
+    function restore(text) {
+        try { draft = JSON.parse(text) } catch (e) { return }
+        if (selectedId && !find(draft, selectedId)) selectedId = ""
+    }
+
+    function undo() {
+        if (!canUndo) return
+        var r = EditHistory.undo(history, snapshot())
+        history = r.history
+        if (r.snapshot !== null) restore(r.snapshot)
+    }
+
+    function redo() {
+        if (!canRedo) return
+        var r = EditHistory.redo(history, snapshot())
+        history = r.history
+        if (r.snapshot !== null) restore(r.snapshot)
+    }
+
     // Instances are mutated in place while dragging; reassigning the active
     // list is what notifies bindings (geometry etc.) that something changed.
     function touch() {
+        // While editing only the draft changes; saved instances and the file
+        // are untouched until saveEdit() commits the draft.
         if (editMode) draft = draft.slice()
-        else instances = instances.slice()
-        persist()
-    }
-
-    function clone(value) {
-        return JSON.parse(JSON.stringify(value))
-    }
-
-    // JsonAdapter exposes JSON arrays as QML sequences, where Array.isArray()
-    // is false. Detect them by length instead.
-    function isList(value) {
-        return value && typeof value.length === "number"
-    }
-
-    function clamp(value, min, max) {
-        return Math.max(min, Math.min(max, value))
+        else {
+            instances = instances.slice()
+            persist()
+        }
     }
 
     // Definitions may override the global size caps (the visualizer can grow
@@ -60,17 +125,18 @@ Singleton {
         var def = WidgetRegistry.definition(raw.widgetId)
         if (!def) return null
         var lim = limitsFor(raw.widgetId)
-        var w = clamp(Number(raw.w) || def.width, lim.minW, lim.maxW)
-        var h = clamp(Number(raw.h) || def.height, lim.minH, lim.maxH)
+        var w = Util.clamp(Number(raw.w) || def.width, lim.minW, lim.maxW)
+        var h = Util.clamp(Number(raw.h) || def.height, lim.minH, lim.maxH)
         var settings = raw.settings && typeof raw.settings === "object"
-            ? clone(raw.settings) : {}
+            ? Util.clone(raw.settings) : {}
+        settings = WidgetRegistry.coerceSettings(def.id, settings)
         if (settings.background !== false) settings.background = true
         return {
             id: raw.id && typeof raw.id === "string" ? raw.id : newId(),
             widgetId: def.id,
             screen: raw.screen && typeof raw.screen === "string" ? raw.screen : "",
-            x: clamp(Number(raw.x) || 0, 0, 0.98),
-            y: clamp(Number(raw.y) || 0, 0, 0.98),
+            x: Util.clamp(Number(raw.x) || 0, 0, 0.98),
+            y: Util.clamp(Number(raw.y) || 0, 0, 0.98),
             w: w,
             h: h,
             settings: settings
@@ -83,7 +149,7 @@ Singleton {
 
     function applyLoaded(raw) {
         var out = []
-        if (isList(raw)) {
+        if (Util.isList(raw)) {
             for (var i = 0; i < raw.length; i++) {
                 var item = normalize(raw[i])
                 if (item) out.push(item)
@@ -94,9 +160,11 @@ Singleton {
     }
 
     function persist() {
-        if (editMode) instances = clone(draft)
+        // While editing, nothing is saved until saveEdit() commits the draft.
+        if (editMode) return
+        store.adapter.schemaVersion = 1
         store.adapter.initialized = true
-        store.adapter.instances = clone(instances)
+        store.adapter.instances = Util.clone(instances)
         saveTimer.restart()
     }
 
@@ -115,43 +183,60 @@ Singleton {
     }
 
     function resetDefaults() {
-        instances = defaults()
-        persist()
+        var defs = defaults()
+        if (editMode) draft = defs
+        else {
+            instances = defs
+            persist()
+        }
     }
 
     function resetDraft() {
+        record()
         draft = defaults()
         selectedId = ""
-        persist()
     }
 
     function enterEdit() {
         if (editMode) return
+        ShellState.closeAll()
         if (PopupEditState.editMode) PopupEditState.exit()
-        draft = clone(instances)
+        draft = Util.clone(instances)
+        history = EditHistory.create()
+        gestureActive = false
+        statusMessage = ""
+        Settings.beginTransaction()
         editMode = true
         browserOpen = false
+        themeOpen = false
         selectedId = ""
     }
 
     function saveEdit() {
         if (!editMode) return
-        instances = clone(draft)
-        persist()
+        instances = Util.clone(draft)
         editMode = false
+        themeOpen = false
+        Settings.commitTransaction()
+        persist()
+        history = EditHistory.create()
+        gestureActive = false
         browserOpen = false
         selectedId = ""
     }
 
     function cancelEdit() {
         if (!editMode) return
-        // All edits are persisted immediately; closing never discards widgets.
-        instances = clone(draft)
+        // Discard the draft: saved instances and the file were never touched.
+        // Theme previews made while editing are rolled back the same way.
+        Settings.rollbackTransaction()
+        themeOpen = false
         editMode = false
         browserOpen = false
         selectedId = ""
         draft = []
-        persist()
+        history = EditHistory.create()
+        gestureActive = false
     }
 
     function toggleEdit() {
@@ -168,12 +253,13 @@ Singleton {
             id: newId(),
             widgetId: widgetId,
             screen: screen,
-            x: clamp(0.62 + offset, 0, 0.9),
-            y: clamp(0.34 + offset, 0, 0.9),
+            x: Util.clamp(0.62 + offset, 0, 0.9),
+            y: Util.clamp(0.34 + offset, 0, 0.9),
             w: def.width,
             h: def.height,
             settings: {}
         }
+        record()
         if (editMode) draft = draft.concat([instance])
         else instances = instances.concat([instance])
         selectedId = instance.id
@@ -182,6 +268,7 @@ Singleton {
     }
 
     function remove(id) {
+        record()
         var out = []
         var target = editMode ? draft : instances
         for (var i = 0; i < target.length; i++)
@@ -196,10 +283,11 @@ Singleton {
         var target = editMode ? draft : instances
         for (var i = 0; i < target.length; i++) {
             if (target[i].id !== id) continue
-            var copy = clone(target[i])
+            record()
+            var copy = Util.clone(target[i])
             copy.id = newId()
-            copy.x = clamp(copy.x + 0.05, 0, 0.9)
-            copy.y = clamp(copy.y + 0.05, 0, 0.9)
+            copy.x = Util.clamp(copy.x + 0.05, 0, 0.9)
+            copy.y = Util.clamp(copy.y + 0.05, 0, 0.9)
             if (editMode) draft = draft.concat([copy])
             else instances = instances.concat([copy])
             selectedId = copy.id
@@ -230,8 +318,9 @@ Singleton {
     function setSetting(id, key, value) {
         var item = find(editMode ? draft : instances, id)
         if (!item) return
+        recordCoalesced(id + ":" + key)
         if (!item.settings) item.settings = {}
-        item.settings[key] = value
+        item.settings[key] = WidgetRegistry.coerceValue(item.widgetId, key, value)
         touch()
     }
 
@@ -259,45 +348,180 @@ Singleton {
     function move(id, x, y, screenWidth, screenHeight) {
         var item = find(editMode ? draft : instances, id)
         if (!item) return
+        record()
         var sw = Math.max(1, screenWidth)
         var sh = Math.max(1, screenHeight)
-        item.x = clamp(x / sw, 0, Math.max(0, sw - item.w) / sw)
-        item.y = clamp(y / sh, 0, Math.max(0, sh - item.h) / sh)
+        item.x = Util.clamp(x / sw, 0, Math.max(0, sw - item.w) / sw)
+        item.y = Util.clamp(y / sh, 0, Math.max(0, sh - item.h) / sh)
         touch()
     }
 
     function resize(id, w, h, screenWidth, screenHeight) {
         var item = find(editMode ? draft : instances, id)
         if (!item) return
+        record()
         var availW = screenWidth - item.x * screenWidth
         var availH = screenHeight - item.y * screenHeight
         var lim = limitsFor(item.widgetId)
-        item.w = clamp(w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, availW)))
-        item.h = clamp(h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, availH)))
+        item.w = Util.clamp(w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, availW)))
+        item.h = Util.clamp(h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, availH)))
         touch()
+    }
+
+    // Exact placement from the inspector or the snapping editor: pixels in
+    // screen space, validated against the widget's limits and the screen.
+    function place(id, rect, screenWidth, screenHeight) {
+        var item = find(editMode ? draft : instances, id)
+        if (!item) return
+        record()
+        var lim = limitsFor(item.widgetId)
+        var sw = Math.max(1, screenWidth), sh = Math.max(1, screenHeight)
+        item.w = Util.clamp(Util.num(rect.w, item.w), lim.minW, Math.max(lim.minW, Math.min(lim.maxW, sw)))
+        item.h = Util.clamp(Util.num(rect.h, item.h), lim.minH, Math.max(lim.minH, Math.min(lim.maxH, sh)))
+        item.x = Util.clamp(Util.num(rect.x, item.x * sw) / sw, 0, Math.max(0, sw - item.w) / sw)
+        item.y = Util.clamp(Util.num(rect.y, item.y * sh) / sh, 0, Math.max(0, sh - item.h) / sh)
+        touch()
+    }
+
+    function screenByName(name) {
+        for (var i = 0; i < Quickshell.screens.length; i++)
+            if (Quickshell.screens[i].name === name) return Quickshell.screens[i]
+        return null
+    }
+
+    // Per-monitor layouts: widgets belong to a monitor by name.
+    function moveToScreen(id, screenName) {
+        var item = find(editMode ? draft : instances, id)
+        var target = screenByName(screenName)
+        if (!item || !target || item.screen === screenName) return
+        record()
+        item.screen = screenName
+        var lim = limitsFor(item.widgetId)
+        item.w = Util.clamp(item.w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, target.width)))
+        item.h = Util.clamp(item.h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, target.height)))
+        item.x = Util.clamp(item.x, 0, Math.max(0, target.width - item.w) / target.width)
+        item.y = Util.clamp(item.y, 0, Math.max(0, target.height - item.h) / target.height)
+        touch()
+    }
+
+    // Copy every widget of one monitor onto another (replacing its widgets).
+    function copyLayout(fromScreen, toScreen) {
+        var target = screenByName(toScreen)
+        if (!editMode || !target || fromScreen === toScreen) return 0
+        record()
+        var out = [], copied = 0
+        for (var i = 0; i < draft.length; i++)
+            if (draft[i].screen !== toScreen) out.push(draft[i])
+        for (var j = 0; j < draft.length; j++) {
+            if (draft[j].screen !== fromScreen) continue
+            var c = Util.clone(draft[j])
+            c.id = newId()
+            c.screen = toScreen
+            var lim = limitsFor(c.widgetId)
+            c.w = Util.clamp(c.w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, target.width)))
+            c.h = Util.clamp(c.h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, target.height)))
+            out.push(c)
+            copied++
+        }
+        draft = out
+        selectedId = ""
+        return copied
+    }
+
+    function screenNames() {
+        var out = []
+        for (var i = 0; i < Quickshell.screens.length; i++) out.push(Quickshell.screens[i].name)
+        return out
+    }
+
+    // Used by workspace profiles. applyLayoutText commits straight to the saved
+    // layout, so it refuses while the editor holds an uncommitted draft.
+    function layoutText() { return LayoutIO.serialize(instances, Quickshell.screens, new Date().toISOString()) }
+
+    function applyLayoutText(text) {
+        if (editMode) return "Finish widget editing first."
+        var res = LayoutIO.parse(text, { widgetIds: widgetIds(), screens: screenNames() })
+        if (!res.ok) return res.error
+        var out = []
+        for (var i = 0; i < res.instances.length; i++) {
+            var item = normalize(res.instances[i])
+            if (item) { item.id = newId(); out.push(item) }
+        }
+        instances = out
+        persist()
+        return ""
+    }
+
+    // ---- import / export ----------------------------------------------------
+    // Files live next to the saved layout. Export writes the layout currently
+    // shown (draft while editing); import replaces the draft and is undoable,
+    // so nothing is saved until the user presses Done.
+    readonly property string exportPath: Quickshell.statePath("monarch-shell/widget-layout-export.json")
+    readonly property string importPath: Quickshell.statePath("monarch-shell/widget-layout-import.json")
+
+    function exportLayout() {
+        var text = LayoutIO.serialize(editMode ? draft : instances, Quickshell.screens, new Date().toISOString())
+        Quickshell.execDetached(["sh", "-c", 'umask 077; mkdir -p "$(dirname "$2")" && printf %s "$1" > "$2"',
+            "sh", text, exportPath])
+        statusMessage = "Exported to " + exportPath
+        return exportPath
+    }
+
+    function importLayoutText(text) {
+        var res = LayoutIO.parse(text, { widgetIds: widgetIds(), screens: screenNames() })
+        if (!res.ok) { statusMessage = "Import failed: " + res.error; return false }
+        if (!editMode) enterEdit()
+        record()
+        var out = []
+        for (var i = 0; i < res.instances.length; i++) {
+            var item = normalize(res.instances[i])
+            if (item) { item.id = newId(); out.push(item) }
+        }
+        draft = out
+        selectedId = ""
+        statusMessage = "Imported " + out.length + " widget" + (out.length === 1 ? "" : "s")
+            + (res.warnings.length > 0 ? " — " + res.warnings.join(" ") : "") + ". Press Done to keep."
+        return true
+    }
+
+    function widgetIds() {
+        var out = []
+        for (var i = 0; i < WidgetRegistry.definitions.length; i++) out.push(WidgetRegistry.definitions[i].id)
+        return out
+    }
+
+    function importLayout() {
+        importReader.running = true
+    }
+
+    Process {
+        id: importReader
+        command: ["cat", state.importPath]
+        stdout: StdioCollector { onStreamFinished: state.importLayoutText(text) }
+        stderr: StdioCollector {
+            onStreamFinished: if (text.trim() !== "") state.statusMessage = "Import failed: cannot read " + state.importPath
+        }
     }
 
     // Stable ids, not objects: delegates look their data up by id so a drag
     // never destroys the delegate that owns the mouse grab.
+    // Connected monitor names, first = primary. Widgets saved for a monitor
+    // that is not connected are shown on the primary one (the saved layout is
+    // untouched, so replugging restores them).
+    readonly property var connectedNames: Monitors.names(Quickshell.screens)
+
     function idsForScreen(screenName) {
-        var list = editMode ? draft : instances
-        var out = []
-        for (var i = 0; i < list.length; i++)
-            if (list[i].screen === screenName) out.push(list[i].id)
-        return out
+        return instancesForScreen(screenName).map(function(i) { return i.id })
     }
 
     function instancesForScreen(screenName) {
-        var list = editMode ? draft : instances
-        var out = []
-        for (var i = 0; i < list.length; i++)
-            if (list[i].screen === screenName) out.push(list[i])
-        return out
+        return Monitors.visibleFor(editMode ? draft : instances, screenName, connectedNames)
     }
 
     FileView {
         id: store
         path: Quickshell.statePath("monarch-shell/desktop-widgets.json")
+        atomicWrites: true
         watchChanges: true
         printErrors: false
 
@@ -308,7 +532,11 @@ Singleton {
         }
 
         onLoaded: {
-            if (!adapter.initialized && (!isList(adapter.instances) || adapter.instances.length === 0)) {
+            if (adapter.schemaVersion < 1) {
+                adapter.schemaVersion = 1
+                saveTimer.restart()
+            }
+            if (!adapter.initialized && (!Util.isList(adapter.instances) || adapter.instances.length === 0)) {
                 state.resetDefaults()
                 return
             }
@@ -342,5 +570,9 @@ Singleton {
             state.cancelEdit()
             state.resetDefaults()
         }
+        function undo() { state.undo() }
+        function redo() { state.redo() }
+        function exportLayout(): string { return state.exportLayout() }
+        function importLayout() { state.importLayout() }
     }
 }

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
 import qs.theme
 import qs.components
 import qs.core
@@ -18,11 +17,8 @@ Item {
     anchors.fill: parent
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
-    readonly property int activeWorkspace: {
-        var m = Hyprland.monitorFor(bar.screen)
-        return m && m.activeWorkspace ? m.activeWorkspace.id : -1
-    }
-    readonly property string title: Hyprland.activeToplevel ? Hyprland.activeToplevel.title : ""
+    readonly property int activeWorkspace: FocusState.workspaceFor(bar.screen)
+    readonly property string title: FocusState.activeTitle
 
     // Width the clock takes from the middle of the bar (0 when it is hidden).
     readonly property real clockW: clockText.visible ? clockText.width : 0
@@ -53,7 +49,7 @@ Item {
             spacing: 2
             Layout.alignment: Qt.AlignVCenter
             Repeater {
-                model: Hyprland.workspaces
+                model: FocusState.workspaces
                 delegate: Item {
                     id: workspace
                     required property var modelData
@@ -76,7 +72,7 @@ Item {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: Hyprland.dispatch("workspace " + modelData.id)
+                        onClicked: FocusState.activateWorkspace(modelData.id)
                     }
                 }
             }

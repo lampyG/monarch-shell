@@ -1,32 +1,14 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import qs.core
 
-// Standalone theme for monarch-ls. Reads the same Matugen palette as
-// monarch-shell, with hardcoded fallbacks when Matugen isn't available.
+// Standalone theme for monarch-ls. The palette now comes from the shared
+// Matugen singleton instead of a second FileView reading the same file.
 Singleton {
     id: theme
 
-    property bool loaded: false
-    readonly property bool available: loaded && validPalette()
-
-    readonly property string cacheRoot: {
-        var configured = Quickshell.env("XDG_CACHE_HOME")
-        if (configured && configured !== "") return configured
-        return (Quickshell.env("HOME") || "") + "/.cache"
-    }
-    readonly property string colorsPath: cacheRoot + "/quickshell/matugen-colors.json"
-
-    function validHex(value) {
-        return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
-    }
-
-    function validPalette() {
-        var p = store.adapter
-        return validHex(p.primary) && validHex(p.surface)
-            && validHex(p.surfaceContainer) && validHex(p.surfaceText)
-    }
+    readonly property bool available: Matugen.available
 
     // Lean a surface toward the accent without becoming the accent.
     function tint(base, accentColor, amount) {
@@ -37,22 +19,14 @@ Singleton {
             base.a)
     }
 
-    readonly property color primary: available && validHex(store.adapter.primary)
-        ? store.adapter.primary : "#9bb4ff"
-    readonly property color secondary: available && validHex(store.adapter.secondary)
-        ? store.adapter.secondary : "#6ee7d2"
-    readonly property color surfaceBase: available && validHex(store.adapter.surface)
-        ? store.adapter.surface : "#0b0e17"
-    readonly property color containerBase: available && validHex(store.adapter.surfaceContainer)
-        ? store.adapter.surfaceContainer : "#1d253b"
-    readonly property color textBase: available && validHex(store.adapter.surfaceText)
-        ? store.adapter.surfaceText : "#f2f4fb"
-    readonly property color mutedBase: available && validHex(store.adapter.variantText)
-        ? store.adapter.variantText : "#aab2c9"
-    readonly property color errorBase: available && validHex(store.adapter.error)
-        ? store.adapter.error : "#ff7a90"
-    readonly property color outlineBase: available && validHex(store.adapter.outline)
-        ? store.adapter.outline : "#90909a"
+    readonly property color primary: Matugen.primary
+    readonly property color secondary: Matugen.secondary
+    readonly property color surfaceBase: Matugen.surface
+    readonly property color containerBase: Matugen.surfaceContainer
+    readonly property color textBase: Matugen.surfaceText
+    readonly property color mutedBase: Matugen.variantText
+    readonly property color errorBase: Matugen.error
+    readonly property color outlineBase: Matugen.outline
 
     readonly property color accent: primary
     readonly property color bg: tint(surfaceBase, primary, 0.24)
@@ -74,30 +48,4 @@ Singleton {
     readonly property string fontIcon: "JetBrainsMono Nerd Font"
     readonly property int sizeSmall: 11
     readonly property int sizeBody: 13
-
-    FileView {
-        id: store
-        path: theme.colorsPath
-        watchChanges: true
-        printErrors: false
-
-        adapter: JsonAdapter {
-            property string primary: "#9bb4ff"
-            property string secondary: "#6ee7d2"
-            property string surface: "#0b0e17"
-            property string surfaceContainer: "#1d253b"
-            property string surfaceText: "#f2f4fb"
-            property string variantText: "#aab2c9"
-            property string error: "#ff7a90"
-            property string outline: "#90909a"
-        }
-
-        onLoaded: theme.loaded = true
-        onFileChanged: reload()
-        onLoadFailed: function(error) {
-            theme.loaded = false
-            if (error !== FileViewError.FileNotFound)
-                console.warn("monarch-ls: Matugen palette failed to load:", error)
-        }
-    }
 }

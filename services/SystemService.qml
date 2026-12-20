@@ -43,6 +43,12 @@ Singleton {
         : batteryPercent >= 25 ? "\uf242"
         : batteryPercent >= 10 ? "\uf243" : "\uf244"
 
+    // Dependency status, for UIs that want to explain why a control is inert.
+    property bool nmcliMissing: false
+    property bool hyprctlMissing: false
+    readonly property bool wifiAvailable: !nmcliMissing
+    readonly property bool layoutAvailable: !hyprctlMissing
+
     property bool wifiOn: true
     property string wifiSsid: ""
     // Active keymap name as Hyprland reports it, e.g. "English (US)".
@@ -79,6 +85,12 @@ Singleton {
                     ? lines[1].slice(lines[1].indexOf(":") + 1).trim() : ""
             }
         }
+        onExited: function(code) {
+            if (code === 127) {
+                root.nmcliMissing = true
+                console.warn("monarch-shell: nmcli is not installed, Wi-Fi controls are disabled")
+            }
+        }
     }
 
     Process {
@@ -95,6 +107,12 @@ Singleton {
                 }
             }
         }
+        onExited: function(code) {
+            if (code === 127) {
+                root.hyprctlMissing = true
+                console.warn("monarch-shell: hyprctl is not installed, keyboard layout controls are disabled")
+            }
+        }
     }
 
     Connections {
@@ -104,16 +122,43 @@ Singleton {
         }
     }
 
+    property bool kbProbed: false
+
     Process { id: runner }
 
+    // NetworkManager pushes changes through `nmcli monitor`; a burst of lines
+    // (one connect emits several) is collapsed into one probe. The slow timer
+    // below is only a safety net for a monitor process that died.
+    Process {
+        id: nmMonitor
+        command: ["nmcli", "monitor"]
+        running: !root.nmcliMissing
+        stdout: SplitParser { onRead: wifiDebounce.restart() }
+        onExited: function(code) {
+            if (code === 127) {
+                root.nmcliMissing = true
+            } else if (!root.nmcliMissing) {
+                // NetworkManager restarted or the monitor died: reconnect later.
+                monitorRetry.restart()
+            }
+        }
+    }
+    Timer { id: monitorRetry; interval: 10000; onTriggered: if (!root.nmcliMissing) nmMonitor.running = true }
     Timer {
-        interval: 10000
+        id: wifiDebounce
+        interval: 300
+        onTriggered: if (!wifiProbe.running) wifiProbe.running = true
+    }
+
+    Timer {
+        interval: nmMonitor.running ? 120000 : 10000
         repeat: true
         running: true
         triggeredOnStart: true
         onTriggered: {
             if (!wifiProbe.running) wifiProbe.running = true
-            if (!kbProbe.running) kbProbe.running = true
+            // The layout is event-driven (activelayout); probe it once, not every 10 s.
+            if (!kbProbe.running && !root.kbProbed) { root.kbProbed = true; kbProbe.running = true }
         }
     }
 }

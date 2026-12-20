@@ -12,14 +12,23 @@ Singleton {
     property bool launcherOpen: false
     property bool notificationsOpen: false
     property bool settingsOpen: false
+    property int settingsSection: 0   // set before show("settings") to jump to a page
+
+    // One view of modal editing, shared by the popup and widget editors.
+    readonly property bool editing: PopupEditState.editMode || DesktopWidgetState.editMode
+
+    function exitEditors() {
+        if (PopupEditState.editMode) PopupEditState.exit()
+        if (DesktopWidgetState.editMode) DesktopWidgetState.saveEdit()
+    }
 
     // The settings window is a standalone app, so opening any panel closes it
     // and opening settings closes the floating panels.
     function show(name) {
-        // Panels stay shut while the popup editor is open; settings leaves it.
-        if (PopupEditState.editMode) {
+        // Panels stay shut while any editor is open; settings leaves them.
+        if (state.editing) {
             if (name !== "settings") return
-            PopupEditState.exit()
+            state.exitEditors()
         }
         if (name === "settings") closeAll()
         else settingsOpen = false
@@ -42,9 +51,9 @@ Singleton {
     }
 
     function toggle(name) {
-        if (PopupEditState.editMode) {
+        if (state.editing) {
             if (name !== "settings") return
-            PopupEditState.exit()
+            state.exitEditors()
         }
         if (name === "settings") {
             if (settingsOpen) settingsOpen = false
@@ -107,6 +116,8 @@ Singleton {
         function showSettings() { state.show("settings") }
         function hideSettings() { state.hide("settings") }
         function closeAll() { state.closeAll() }
+        function dismiss() { OverlayManager.dismiss() }
+        function closeAllOverlays() { OverlayManager.closeAll() }
         function togglePopupEdit() { PopupEditState.toggle() }
         function editPopups() { PopupEditState.enter() }
         function donePopupEdit() { PopupEditState.exit() }

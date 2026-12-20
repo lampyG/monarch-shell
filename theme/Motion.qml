@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "../core/MotionData.js" as MotionData
 import Quickshell
 
 // Named animation presets. Modules ask for a feel, never raw spring numbers.
@@ -30,18 +31,7 @@ Singleton {
     // Popup open/close curves offered in Settings. "default" keeps each popup's
     // own spring feel; the other springs force one feel on every popup; the
     // easing curves use a fixed duration (Theme.popupDuration) instead.
-    readonly property var curves: [
-        { key: "default",   label: "Per popup",  spring: true },
-        { key: "jelly",     label: "Jelly",      spring: true },
-        { key: "soft",      label: "Soft",       spring: true },
-        { key: "snappy",    label: "Snappy",     spring: true },
-        { key: "fast",      label: "Fast",       spring: true },
-        { key: "smooth",    label: "Smooth",     spring: false },
-        { key: "easeInOut", label: "Ease in-out", spring: false },
-        { key: "overshoot", label: "Overshoot",  spring: false },
-        { key: "bounce",    label: "Bounce",     spring: false },
-        { key: "linear",    label: "Linear",     spring: false }
-    ]
+    readonly property var curves: MotionData.curves
 
     function isSpringCurve(curve) {
         for (var i = 0; i < curves.length; i++)

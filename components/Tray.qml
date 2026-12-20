@@ -26,7 +26,7 @@ Row {
         MaterialShape {
             anchors.fill: parent
             shape: mouse.containsMouse ? "cookie9" : "circle"
-            color: mouse.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+            color: mouse.containsMouse ? Theme.hoverFill : "transparent"
         }
 
         Image {
