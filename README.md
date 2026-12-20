@@ -132,6 +132,7 @@ hl.bind("SUPER + SPACE", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-s
 hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleSide"))
 hl.bind("SUPER + ESCAPE", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleQuick"))
 hl.bind("SUPER + COMMA", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleSettings"))
+hl.bind("SUPER + TAB", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleOverview"))
 hl.bind("SUPER + N", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-shell toggleNotifications"))
 
 hl.on("hyprland.start", function()

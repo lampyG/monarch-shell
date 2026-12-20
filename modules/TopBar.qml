@@ -72,7 +72,11 @@ Item {
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: FocusState.activateWorkspace(modelData.id)
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: function(m) {
+                            if (m.button === Qt.RightButton) ShellState.toggle("overview")
+                            else FocusState.activateWorkspace(modelData.id)
+                        }
                     }
                 }
             }

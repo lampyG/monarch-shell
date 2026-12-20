@@ -10,6 +10,7 @@ import qs.modules.hypr
 import qs.modules.profiles
 import qs.modules.bluetooth
 import qs.modules.diagnostics
+import qs.modules.overview
 
 // Standalone Settings app. A focused card floats in the centre of the
 // monitor that has keyboard focus; only the card belongs to the input region,
@@ -85,7 +86,7 @@ PanelWindow {
                 }
 
                 Repeater {
-                    model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce", "Hyprland", "Config", "Profiles", "Bluetooth", "Diagnostics"]
+                    model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce", "Hyprland", "Config", "Profiles", "Bluetooth", "Diagnostics", "Overview"]
                     delegate: Item {
                         id: sectionButton
                         Layout.fillWidth: true
@@ -491,6 +492,7 @@ PanelWindow {
                 ProfilesPage { }
                 BluetoothPage { }
                 DiagnosticsPage { }
+                OverviewSettingsPage { }
             }
         }
 

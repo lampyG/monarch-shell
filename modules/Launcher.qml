@@ -33,6 +33,7 @@ Item {
         commands.append({ title: "bluetooth", subtitle: "Devices, pairing, scanning", id: "settings:8", glyph: "\uf293" })
         commands.append({ title: "diagnostics", subtitle: "Versions, services, missing tools", id: "settings:9", glyph: "\uf21e" })
         commands.append({ title: "appearance", subtitle: "Theme and accent", id: "settings:0", glyph: "\uf1fc" })
+        commands.append({ title: "overview", subtitle: "Workspace overview", id: "overview", glyph: "\uf009" })
         commands.append({ title: "lock", subtitle: "Lock the session", id: "lock", glyph: "\uf023" })
     }
 
@@ -108,6 +109,8 @@ Item {
             ShellState.show("quick")
         } else if (r.id === "reload") {
             Quickshell.reload(false)
+        } else if (r.id === "overview") {
+            ShellState.show("overview")
         } else if (r.id === "lock") {
             launcher.lockRequested()
         }

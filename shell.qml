@@ -7,6 +7,7 @@ import qs.core
 import qs.surfaces
 import qs.theme
 import qs.modules
+import qs.modules.overview
 import qs.lock as LockUi
 
 // One coherent shell per monitor: a wraparound frame with up to eight surfaces
@@ -136,6 +137,8 @@ Scope {
 
             // Standalone settings app; a separate window, not a fourth surface.
             SettingsWindow { targetScreen: modelData }
+
+            WorkspaceOverview { screenInfo: modelData }
 
             FrameReserve { screenInfo: modelData }
             DesktopWidgetLayer { screenInfo: modelData }

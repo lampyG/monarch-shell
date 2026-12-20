@@ -12,6 +12,8 @@ Singleton {
     property bool launcherOpen: false
     property bool notificationsOpen: false
     property bool settingsOpen: false
+    property bool overviewOpen: false
+    property string overviewMonitor: ""   // monitor that had focus when the overview opened
     property int settingsSection: 0   // set before show("settings") to jump to a page
 
     // One view of modal editing, shared by the popup and widget editors.
@@ -31,7 +33,8 @@ Singleton {
             state.exitEditors()
         }
         if (name === "settings") closeAll()
-        else settingsOpen = false
+        else if (name === "overview") { closeAll(); overviewMonitor = FocusState.targetMonitorName }
+        else { settingsOpen = false; overviewOpen = false }
 
         if (name === "top") topOpen = true
         else if (name === "side") sideOpen = true
@@ -39,6 +42,7 @@ Singleton {
         else if (name === "launcher") launcherOpen = true
         else if (name === "notifications") notificationsOpen = true
         else if (name === "settings") settingsOpen = true
+        else if (name === "overview") overviewOpen = true
     }
 
     function hide(name) {
@@ -48,6 +52,7 @@ Singleton {
         else if (name === "launcher") launcherOpen = false
         else if (name === "notifications") notificationsOpen = false
         else if (name === "settings") settingsOpen = false
+        else if (name === "overview") overviewOpen = false
     }
 
     function toggle(name) {
@@ -60,7 +65,12 @@ Singleton {
             else show("settings")
             return
         }
+        if (name === "overview") {
+            if (overviewOpen) overviewOpen = false; else show("overview")
+            return
+        }
         settingsOpen = false
+        overviewOpen = false
         if (name === "top") topOpen = !topOpen
         else if (name === "side") sideOpen = !sideOpen
         else if (name === "quick") quickOpen = !quickOpen
@@ -100,6 +110,7 @@ Singleton {
         launcherOpen = false
         notificationsOpen = false
         settingsOpen = false
+        overviewOpen = false
         hideToast()
     }
 
@@ -112,6 +123,9 @@ Singleton {
         function toggleNotifications() { state.toggle("notifications") }
         function showNotifications() { state.show("notifications") }
         function hideNotifications() { state.hide("notifications") }
+        function toggleOverview() { state.toggle("overview") }
+        function showOverview() { state.show("overview") }
+        function hideOverview() { state.hide("overview") }
         function toggleSettings() { state.toggle("settings") }
         function showSettings() { state.show("settings") }
         function hideSettings() { state.hide("settings") }

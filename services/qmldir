@@ -8,3 +8,4 @@ singleton HyprlandService 1.0 HyprlandService.qml
 singleton HyprConfigService 1.0 HyprConfigService.qml
 singleton ProfileState 1.0 ProfileState.qml
 singleton DiagnosticsService 1.0 DiagnosticsService.qml
+singleton OverviewService 1.0 OverviewService.qml

@@ -38,6 +38,16 @@ Singleton {
         else if (key === "bounceWobble") data.bounceWobble = Util.clamp(value, 0, 1, 0.5)
         else if (key === "bounceSpeed") data.bounceSpeed = Util.clamp(value, 0.5, 2, 1)
         else if (key === "launcherRecents") data.launcherRecents = JSON.stringify(Search.sanitizeRecents(String(value)))
+        else if (key === "overviewStyle") { if (["spring","ease","none"].indexOf(String(value)) >= 0) data.overviewStyle = String(value) }
+        else if (key === "overviewDuration") data.overviewDuration = Util.clamp(value, 120, 900, 320)
+        else if (key === "overviewCardWidth") data.overviewCardWidth = Util.clamp(value, 200, 480, 300)
+        else if (key === "overviewDensity") { if (["compact","cozy","roomy"].indexOf(String(value)) >= 0) data.overviewDensity = String(value) }
+        else if (key === "overviewPreviews") { if (["live","static","icons"].indexOf(String(value)) >= 0) data.overviewPreviews = String(value) }
+        else if (key === "overviewDim") data.overviewDim = Util.clamp(value, 0, 0.9, 0.5)
+        else if (key === "overviewBlur") data.overviewBlur = !!value
+        else if (key === "overviewWheel") data.overviewWheel = !!value
+        else if (key === "overviewVimKeys") data.overviewVimKeys = !!value
+        else if (key === "overviewMonitors") { if (["focused","all"].indexOf(String(value)) >= 0) data.overviewMonitors = String(value) }
         else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
         else {
             console.warn("monarch-shell: unknown setting:", key)
@@ -125,6 +135,16 @@ Singleton {
             property real bounceWobble: 0.5
             property real bounceSpeed: 1.0
             property string launcherRecents: "[]"
+            property string overviewStyle: "spring"
+            property real overviewDuration: 320
+            property real overviewCardWidth: 300
+            property string overviewDensity: "cozy"
+            property string overviewPreviews: "static"
+            property real overviewDim: 0.5
+            property bool overviewBlur: false
+            property bool overviewWheel: true
+            property bool overviewVimKeys: false
+            property string overviewMonitors: "focused"
         }
     }
     Timer { id: saveTimer; interval: 40; onTriggered: store.writeAdapter() }
