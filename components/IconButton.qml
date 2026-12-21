@@ -14,8 +14,8 @@ Item {
     property int size: Theme.sizeBody + 3
     signal clicked()
 
-    width: label ? labelText.implicitWidth + 44 : 30
-    height: 30
+    implicitWidth: label ? labelText.implicitWidth + 44 : 30
+    implicitHeight: 30
 
     // Keyboard and assistive-technology access.
     activeFocusOnTab: true

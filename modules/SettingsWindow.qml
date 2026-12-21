@@ -11,6 +11,10 @@ import qs.modules.profiles
 import qs.modules.bluetooth
 import qs.modules.diagnostics
 import qs.modules.overview
+import qs.modules.network
+import qs.modules.power
+import qs.modules.sound
+import qs.modules.clipboard
 
 // Standalone Settings app. A focused card floats in the centre of the
 // monitor that has keyboard focus; only the card belongs to the input region,
@@ -34,6 +38,7 @@ PanelWindow {
     mask: Region { item: card }
 
     property int section: 0
+    onSectionChanged: sideScroll.ensureVisible(section)
 
     // Launcher can request a page through ShellState; sidebar clicks stay local.
     Connections {
@@ -46,7 +51,7 @@ PanelWindow {
         id: card
         anchors.centerIn: parent
         width: 760
-        height: Math.min(620, win.height - 96)
+        height: Math.min(680, win.height - 96)
         z: 1
         focus: win.visible
 
@@ -85,38 +90,62 @@ PanelWindow {
                     Layout.bottomMargin: Theme.unit * 2
                 }
 
-                Repeater {
-                    model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce", "Hyprland", "Config", "Profiles", "Bluetooth", "Diagnostics", "Overview"]
-                    delegate: Item {
-                        id: sectionButton
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 36
-                        required property int index
-                        required property string modelData
+                Flickable {
+                    id: sideScroll
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentHeight: sideList.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
 
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.radiusS
-                            color: sectionButton.index === win.section
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
-                                : "transparent"
-                            Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : 140 } }
+                    // Keeps the selected section on screen, e.g. when the
+                    // launcher jumps straight to a page near the bottom.
+                    function ensureVisible(index) {
+                        var rowH = 36 + Theme.unit
+                        var top = index * rowH
+                        var maxY = Math.max(0, contentHeight - height)
+                        if (top < contentY) contentY = Math.max(0, top)
+                        else if (top + 36 > contentY + height) contentY = Math.min(maxY, top + 36 - height)
+                    }
+
+                    ColumnLayout {
+                        id: sideList
+                        width: sideScroll.width
+                        spacing: Theme.unit
+
+                        Repeater {
+                            model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce", "Hyprland", "Config", "Profiles", "Bluetooth", "Diagnostics", "Overview", "Wi-Fi", "Power", "Sound", "Clipboard"]
+                            delegate: Item {
+                                id: sectionButton
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 36
+                                required property int index
+                                required property string modelData
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: Theme.radiusS
+                                    color: sectionButton.index === win.section
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
+                                        : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : 140 } }
+                                }
+                                Text {
+                                    anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                                    text: sectionButton.modelData
+                                    color: sectionButton.index === win.section ? Theme.accent : Theme.muted
+                                    font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { win.section = sectionButton.index; ShellState.settingsSection = sectionButton.index }
+                                }
+                            }
                         }
-                        Text {
-                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-                            text: sectionButton.modelData
-                            color: sectionButton.index === win.section ? Theme.accent : Theme.muted
-                            font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { win.section = sectionButton.index; ShellState.settingsSection = sectionButton.index }
-                        }
+
                     }
                 }
-
-                Item { Layout.fillHeight: true }
 
                 Text {
                     text: "monarch-shell"
@@ -493,6 +522,10 @@ PanelWindow {
                 BluetoothPage { }
                 DiagnosticsPage { }
                 OverviewSettingsPage { }
+                WifiPage { }
+                PowerPage { }
+                SoundPage { }
+                ClipboardPage { }
             }
         }
 

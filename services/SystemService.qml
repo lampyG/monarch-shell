@@ -61,7 +61,14 @@ Singleton {
         return kbLayout.substring(0, 2).toUpperCase()
     }
 
-    function toggleWifi() { runner.exec(["nmcli", "radio", "wifi", "toggle"]) }
+    // nmcli only accepts on|off here. Flip the shown state at once; the probe
+    // that follows corrects it if the radio refuses (e.g. a hardware switch).
+    function toggleWifi() {
+        var want = !wifiOn
+        wifiOn = want
+        runner.exec(["nmcli", "radio", "wifi", want ? "on" : "off"])
+        wifiRecheck.restart()
+    }
 
     // BlueZ adapter from Quickshell's Bluetooth singleton. `enabled` is a
     // writable property, so toggling it needs no external process.
@@ -144,6 +151,13 @@ Singleton {
         }
     }
     Timer { id: monitorRetry; interval: 10000; onTriggered: if (!root.nmcliMissing) nmMonitor.running = true }
+    // Verifies a toggle once NetworkManager has had time to apply it.
+    Timer {
+        id: wifiRecheck
+        interval: 900
+        onTriggered: if (!wifiProbe.running) wifiProbe.running = true
+    }
+
     Timer {
         id: wifiDebounce
         interval: 300

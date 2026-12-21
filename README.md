@@ -52,6 +52,10 @@ and an integrated session lock.
 - Adwaita Sans, JetBrains Mono, JetBrainsMono Nerd Font; fallbacks are fine
 - `nmcli` (Wi-Fi), BlueZ (Bluetooth), PipeWire (audio), `hyprctl` (layout switching)
 - `grim` for lock screen backgrounds
+- `cliphist` and `wl-clipboard` for clipboard history
+- Laptop extras, all optional and detected at start-up: `brightnessctl` (screen
+  and keyboard backlight), `power-profiles-daemon` (power modes), `hyprsunset`
+  (night light), `libnotify` (`notify-send`, for low-battery alerts)
 - Optional: `ffmpeg` (video wallpaper thumbnails), `cava` (audio visualizer
   widget), Matugen (dynamic colours), `qsb` (rebuild shaders)
 - `tools/wp-picker` is bundled; run `./install.sh` to put it on your PATH
@@ -81,6 +85,12 @@ this checkout's `Wallpapers/`. It is safe to re-run and backs up any existing
 binary and wallpaper state. For autostart, add to `hyprland.lua`:
 
 ```lua
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-power brightnessUp"))
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-power brightnessDown"))
+hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-power kbdCycle"))
+hl.bind("SUPER + V", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-clipboard show"))
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-sound toggleMicMute"))
+
 hl.on("hyprland.start", function()
     hl.exec_cmd("~/.local/bin/wp-picker --restore")
 end)
@@ -123,6 +133,10 @@ qs -c monarch-shell ipc call wallpapers color blue   # "" clears the filter
 qs -c monarch-shell ipc call wallpapers search sunset
 qs -c monarch-shell ipc call widget-editor toggle   # also: enter save cancel reset
 qs -c monarch-shell ipc call widget-editor add clock
+qs -c monarch-shell ipc call monarch-power brightnessUp    # also: brightnessDown kbdCycle
+qs -c monarch-shell ipc call monarch-power cycleProfile    # also: toggleNightLight toggleAirplane
+qs -c monarch-shell ipc call monarch-sound toggleMicMute
+qs -c monarch-shell ipc call monarch-clipboard show        # clipboard history page
 ```
 
 Example for `hyprland.lua`:

@@ -43,10 +43,10 @@ Singleton {
         : Qt.rgba(1, 1, 1, 0.09)
 
     // Fill colors are derived so alpha can be tuned in one place.
-    readonly property real frameAlpha: 0.88
-    readonly property real bodyAlpha: 0.97
-    readonly property real frameFillAlpha: (glass ? 0.55 : frameAlpha) * shellOpacity
-    readonly property real bodyFillAlpha: (glass ? 0.86 : bodyAlpha) * shellOpacity
+    // Transparency 0% is fully opaque; the glass theme keeps its own
+    // translucent base and is scaled by the setting.
+    readonly property real frameFillAlpha: (glass ? 0.55 : 1.0) * shellOpacity
+    readonly property real bodyFillAlpha: (glass ? 0.86 : 1.0) * shellOpacity
     readonly property color frameFill: Qt.rgba(bg.r, bg.g, bg.b, frameFillAlpha)
     readonly property color bodyFill: Qt.rgba(surface.r, surface.g, surface.b, bodyFillAlpha)
 

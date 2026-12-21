@@ -48,13 +48,16 @@ Singleton {
         {
             id: "quick", name: "Quick access", glyph: "\uf0e7", docked: false,
             edges: ["top", "bottom", "left", "right"],
-            base: { edge: "bottom", ratio: 0.75, along: 440, across: 444, feel: "jelly" },
+            base: { edge: "bottom", ratio: 0.75, along: 440, across: 540, feel: "jelly" },
             limits: { alongMin: 320, alongMax: 760, acrossMin: 200, acrossMax: 680 },
             blocks: [
                 { key: "wifi",      label: "Wi-Fi",           glyph: "\uf1eb" },
                 { key: "bluetooth", label: "Bluetooth",       glyph: "\uf23a" },
                 { key: "volume",    label: "Volume",          glyph: "\uf028" },
                 { key: "battery",   label: "Battery",         glyph: "\uf240" },
+                { key: "brightness", label: "Brightness",      glyph: "\uf185" },
+                { key: "profile",   label: "Power mode",      glyph: "\uf0e7" },
+                { key: "toggles",   label: "Airplane & night light", glyph: "\uf072" },
                 { key: "media",     label: "Media player",    glyph: "\uf04b", divider: true },
                 { key: "switches",  label: "Shell switches",  glyph: "\uf205", divider: true }
             ]

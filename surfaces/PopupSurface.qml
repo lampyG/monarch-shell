@@ -49,7 +49,10 @@ Surface {
         return popup.isHorizontal ? h : h + (popup.screenH - h) * popup.stretchK
     }
     // Docked popups sit flush against the frame; the rest float off it.
-    gap: popup.popupDef && popup.popupDef.docked ? Theme.frameThickness : Theme.gap
+    // A stretched docked popup slides flush to the screen edge, covering the
+    // frame band instead of leaving an empty strip above it.
+    gap: (popup.popupDef && popup.popupDef.docked ? Theme.frameThickness : Theme.gap)
+        * (1 - popup.stretchK)
     popupEnabled: PopupConfig.get(popup.popupId, "enabled")
     hoverReveal: PopupConfig.get(popup.popupId, "hoverReveal")
     autoClose: PopupConfig.get(popup.popupId, "autoClose")

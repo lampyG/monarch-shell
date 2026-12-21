@@ -25,43 +25,55 @@ Item {
         if (key === "bluetooth") return bluetoothBlock
         if (key === "volume") return volumeBlock
         if (key === "battery") return batteryBlock
+        if (key === "brightness") return brightnessBlock
+        if (key === "profile") return profileBlock
+        if (key === "toggles") return togglesBlock
         if (key === "media") return mediaBlock
         if (key === "switches") return switchesBlock
         return null
     }
 
-    ColumnLayout {
+    Flickable {
+        id: scroller
         anchors.fill: parent
         anchors.margins: Theme.unit * 2
-        spacing: Theme.unit
+        contentWidth: width
+        contentHeight: stack.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
 
-        Repeater {
-            id: slots
-            model: quick.order
-            delegate: ColumnLayout {
-                id: slot
-                property real riseY: 0
-                transform: Translate { y: slot.riseY }
-                required property string modelData
-                required property int index
-                readonly property var info: PopupConfig.blockDef("quick", modelData)
-                Layout.fillWidth: true
-                spacing: Theme.unit
+        ColumnLayout {
+            id: stack
+            width: scroller.width
+            spacing: Theme.unit
 
-                Rectangle {
-                    visible: slot.index > 0 && slot.info && slot.info.divider === true
+            Repeater {
+                id: slots
+                model: quick.order
+                delegate: ColumnLayout {
+                    id: slot
+                    property real riseY: 0
+                    transform: Translate { y: slot.riseY }
+                    required property string modelData
+                    required property int index
+                    readonly property var info: PopupConfig.blockDef("quick", modelData)
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 1
-                    color: Theme.borderSubtle
-                }
-                Loader {
-                    Layout.fillWidth: true
-                    sourceComponent: quick.componentFor(slot.modelData)
+                    spacing: Theme.unit
+
+                    Rectangle {
+                        visible: slot.index > 0 && slot.info && slot.info.divider === true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        color: Theme.borderSubtle
+                    }
+                    Loader {
+                        Layout.fillWidth: true
+                        sourceComponent: quick.componentFor(slot.modelData)
+                    }
                 }
             }
         }
-
-        Item { Layout.fillHeight: true }
     }
 
     // Connectivity.
@@ -162,6 +174,79 @@ Item {
                     color: SystemService.batteryPercent <= 15
                         ? Theme.danger : Theme.accent
                 }
+            }
+        }
+    }
+
+    Component {
+        id: brightnessBlock
+        RowLayout {
+            spacing: Theme.unit * 2
+            IconButton {
+                glyph: "\uf185"
+                accessibleName: "Brightness"
+                tint: PowerService.brightnessAvailable ? Theme.fg : Theme.muted
+            }
+            VolumeSlider {
+                Layout.fillWidth: true
+                enabled: PowerService.brightnessAvailable
+                opacity: PowerService.brightnessAvailable ? 1 : 0.4
+                value: PowerService.brightness
+                onMoved: function(v) { PowerService.setBrightness(v) }
+            }
+            Text {
+                text: PowerService.brightnessAvailable ? Math.round(PowerService.brightness * 100) + "%" : "n/a"
+                color: Theme.muted
+                font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
+                Layout.preferredWidth: 36
+            }
+        }
+    }
+
+    Component {
+        id: profileBlock
+        RowLayout {
+            spacing: Theme.unit * 2
+            IconButton {
+                glyph: PowerService.profile === "performance" ? "\uf0e7"
+                    : PowerService.profile === "power-saver" ? "\uf06c" : "\uf24e"
+                accessibleName: "Cycle power mode"
+                tint: PowerService.profilesAvailable ? Theme.fg : Theme.muted
+                selected: PowerService.profilesAvailable && PowerService.profile !== "balanced"
+                onClicked: PowerService.cycleProfile()
+            }
+            Text {
+                text: !PowerService.profilesAvailable ? "power modes unavailable"
+                    : PowerService.profile === "power-saver" ? "Power saver"
+                    : PowerService.profile === "performance" ? "Performance" : "Balanced"
+                color: Theme.muted
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+            }
+        }
+    }
+
+    Component {
+        id: togglesBlock
+        RowLayout {
+            spacing: Theme.unit
+            IconButton {
+                Layout.fillWidth: true
+                glyph: "\uf072"
+                label: "Airplane"
+                selected: PowerService.airplane
+                tint: Theme.muted
+                onClicked: PowerService.toggleAirplane()
+            }
+            IconButton {
+                Layout.fillWidth: true
+                visible: PowerService.nightLightAvailable
+                glyph: "\uf186"
+                label: "Night light"
+                selected: PowerService.nightLight
+                tint: Theme.muted
+                onClicked: PowerService.toggleNightLight()
             }
         }
     }

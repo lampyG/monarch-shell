@@ -11,6 +11,9 @@ Item {
     signal moved(real value)
 
     height: 26
+    // Room for half a handle on each side, so the handle stays inside the item.
+    readonly property real pad: 10
+    readonly property real span: Math.max(1, root.width - 2 * root.pad)
 
     // While dragging, follow the pointer immediately instead of waiting for
     // the owner to round-trip the value.
@@ -18,14 +21,14 @@ Item {
     readonly property real shown: Math.max(0, Math.min(1, area.pressed ? root.dragValue : root.value))
 
     Rectangle {
-        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; right: parent.right; leftMargin: root.pad; rightMargin: root.pad; verticalCenter: parent.verticalCenter }
         height: 4
         radius: 2
         color: Qt.rgba(1, 1, 1, 0.12)
     }
     Rectangle {
-        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-        width: root.width * root.shown
+        anchors { left: parent.left; leftMargin: root.pad; verticalCenter: parent.verticalCenter }
+        width: root.span * root.shown
         height: 4
         radius: 2
         color: root.accent
@@ -33,7 +36,7 @@ Item {
     // The handle is a cookie that turns as you drag.
     MaterialShape {
         anchors { verticalCenter: parent.verticalCenter }
-        x: root.width * root.shown - width / 2
+        x: root.pad + root.span * root.shown - width / 2
         width: area.pressed ? 20 : 16
         height: width
         shape: area.pressed ? "flower" : "cookie9"
@@ -49,7 +52,7 @@ Item {
         onPressed: function(mouse) { area.update(mouse.x) }
         onPositionChanged: function(mouse) { if (area.pressed) area.update(mouse.x) }
         function update(x) {
-            var v = root.width > 0 ? Math.max(0, Math.min(1, x / root.width)) : 0
+            var v = root.width > 0 ? Math.max(0, Math.min(1, (x - root.pad) / root.span)) : 0
             root.dragValue = v
             root.moved(v)
         }

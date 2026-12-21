@@ -49,6 +49,18 @@ Singleton {
         else if (key === "overviewVimKeys") data.overviewVimKeys = !!value
         else if (key === "overviewMonitors") { if (["focused","all"].indexOf(String(value)) >= 0) data.overviewMonitors = String(value) }
         else if (key === "theme") data.theme = value === "glass" ? "glass" : "monarch"
+        else if (key === "clipboardHistory") data.clipboardHistory = !!value
+        else if (key === "lowBatteryNotify") data.lowBatteryNotify = !!value
+        else if (key === "lowBatterySaver") data.lowBatterySaver = !!value
+        else if (key === "lowBatteryWarn") {
+            data.lowBatteryWarn = Math.round(Util.clamp(value, 5, 50, 20))
+            // Keep the critical level below the warning level.
+            if (data.lowBatteryCritical >= data.lowBatteryWarn)
+                data.lowBatteryCritical = Math.max(3, data.lowBatteryWarn - 1)
+        }
+        else if (key === "lowBatteryCritical")
+            data.lowBatteryCritical = Math.round(Util.clamp(value, 3, Math.max(3, data.lowBatteryWarn - 1), 8))
+        else if (key === "nightLightTemp") data.nightLightTemp = Math.round(Util.clamp(value, 2500, 6500, 4000))
         else {
             console.warn("monarch-shell: unknown setting:", key)
             return
@@ -145,6 +157,12 @@ Singleton {
             property bool overviewWheel: true
             property bool overviewVimKeys: false
             property string overviewMonitors: "focused"
+            property bool clipboardHistory: true
+            property bool lowBatteryNotify: true
+            property bool lowBatterySaver: false
+            property real lowBatteryWarn: 20
+            property real lowBatteryCritical: 8
+            property real nightLightTemp: 4000
         }
     }
     Timer { id: saveTimer; interval: 40; onTriggered: store.writeAdapter() }

@@ -143,7 +143,7 @@ Scope {
 
             FrameReserve {
                 screenInfo: modelData
-                extra: topSurface.forcePinned ? PopupConfig.get("top", "across") : 0
+                extra: topSurface.forcePinned ? Math.max(0, PopupConfig.get("top", "across") - Theme.frameThickness) : 0
                 extraEdge: PopupConfig.get("top", "edge")
             }
             DesktopWidgetLayer { screenInfo: modelData }

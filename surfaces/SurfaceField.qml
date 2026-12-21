@@ -113,8 +113,10 @@ PanelWindow {
         readonly property real contourHidden: field.contourHidden
         readonly property vector4d frameFill: Qt.vector4d(
             Theme.frameFill.r, Theme.frameFill.g, Theme.frameFill.b, Theme.frameFill.a)
+        // Popup bodies use the exact frame (border) color so they read as one
+        // continuous surface with it.
         readonly property vector4d bodyFill: Qt.vector4d(
-            Theme.bodyFill.r, Theme.bodyFill.g, Theme.bodyFill.b, Theme.bodyFill.a)
+            Theme.frameFill.r, Theme.frameFill.g, Theme.frameFill.b, Theme.frameFill.a)
         readonly property vector4d edgeFill: Qt.vector4d(
             Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
 
