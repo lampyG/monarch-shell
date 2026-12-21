@@ -16,6 +16,26 @@ Singleton {
     property string overviewMonitor: ""   // monitor that had focus when the overview opened
     property int settingsSection: 0   // set before show("settings") to jump to a page
 
+    // Page shown inside the quick access popup instead of its default blocks:
+    // "" (default), "wifi", "bluetooth", "clipboard", "power" or "sound".
+    // Every plain open of quick access starts on the default page.
+    property string quickPage: ""
+    readonly property var quickPages: ["wifi", "bluetooth", "clipboard", "power", "sound"]
+    onQuickOpenChanged: if (quickOpen) quickPage = ""
+
+    // Open quick access straight on one of its pages.
+    function showQuickPage(page) {
+        if (quickPages.indexOf(page) < 0 || state.editing) return
+        show("quick")
+        quickPage = page
+    }
+
+    // Same key twice closes the popup; a different key swaps the page.
+    function toggleQuickPage(page) {
+        if (quickOpen && quickPage === page) hide("quick")
+        else showQuickPage(page)
+    }
+
     // One view of modal editing, shared by the popup and widget editors.
     readonly property bool editing: PopupEditState.editMode || DesktopWidgetState.editMode
 
@@ -119,6 +139,16 @@ Singleton {
         function toggleTop() { state.toggle("top") }
         function toggleSide() { state.toggle("side") }
         function toggleQuick() { state.toggle("quick") }
+        function toggleWifi() { state.toggleQuickPage("wifi") }
+        function toggleBluetooth() { state.toggleQuickPage("bluetooth") }
+        function toggleClipboard() { state.toggleQuickPage("clipboard") }
+        function togglePower() { state.toggleQuickPage("power") }
+        function toggleSound() { state.toggleQuickPage("sound") }
+        function showWifi() { state.showQuickPage("wifi") }
+        function showBluetooth() { state.showQuickPage("bluetooth") }
+        function showClipboard() { state.showQuickPage("clipboard") }
+        function showPower() { state.showQuickPage("power") }
+        function showSound() { state.showQuickPage("sound") }
         function toggleLauncher() { state.toggle("launcher") }
         function toggleNotifications() { state.toggle("notifications") }
         function showNotifications() { state.show("notifications") }

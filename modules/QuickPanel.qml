@@ -6,6 +6,11 @@ import qs.components
 import qs.core
 import qs.services
 import qs.animations
+import qs.modules.network
+import qs.modules.bluetooth
+import qs.modules.clipboard
+import qs.modules.power
+import qs.modules.sound
 
 // Bottom surface: one-tap access to the things you change all the time —
 // Wi-Fi, Bluetooth, sound, media and the shell switches. Which blocks appear,
@@ -20,6 +25,24 @@ Item {
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
     readonly property var order: PopupConfig.visibleBlocks("quick")
 
+    // "" shows the default blocks; anything else swaps them for that page.
+    readonly property string page: ShellState.quickPage
+    readonly property var pageMeta: ({
+        "wifi":      { title: "Wi-Fi",     glyph: "\uf1eb", comp: wifiPage },
+        "bluetooth": { title: "Bluetooth", glyph: "\uf293", comp: bluetoothPage },
+        "clipboard": { title: "Clipboard", glyph: "\uf0ea", comp: clipboardPage },
+        "power":     { title: "Power",     glyph: "\uf240", comp: powerPage },
+        "sound":     { title: "Sound",     glyph: "\uf028", comp: soundPage }
+    })
+    readonly property bool paged: page !== "" && pageMeta[page] !== undefined
+    property real pageK: paged ? 1 : 0
+    Behavior on pageK {
+        NumberAnimation {
+            duration: Theme.reduceMotion ? 0 : 180
+            easing.type: Easing.OutCubic
+        }
+    }
+
     function componentFor(key) {
         if (key === "wifi") return wifiBlock
         if (key === "bluetooth") return bluetoothBlock
@@ -30,6 +53,7 @@ Item {
         if (key === "toggles") return togglesBlock
         if (key === "media") return mediaBlock
         if (key === "switches") return switchesBlock
+        if (key === "pages") return pagesBlock
         return null
     }
 
@@ -37,6 +61,8 @@ Item {
         id: scroller
         anchors.fill: parent
         anchors.margins: Theme.unit * 2
+        opacity: 1 - quick.pageK
+        visible: quick.pageK < 1
         contentWidth: width
         contentHeight: stack.implicitHeight
         clip: true
@@ -76,6 +102,60 @@ Item {
         }
     }
 
+    // One full page (Wi-Fi, Bluetooth, ...) in place of the default blocks.
+    ColumnLayout {
+        id: pageHost
+        anchors.fill: parent
+        anchors.margins: Theme.unit * 2
+        spacing: Theme.unit
+        opacity: quick.pageK
+        visible: quick.pageK > 0
+        // Slides in a little from the right while it fades.
+        transform: Translate { x: (1 - quick.pageK) * 14 }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.unit
+            IconButton {
+                glyph: "\uf053"
+                accessibleName: "Back to quick access"
+                tint: Theme.fg
+                onClicked: ShellState.quickPage = ""
+            }
+            Text {
+                text: quick.paged ? quick.pageMeta[quick.page].title : ""
+                color: Theme.fg
+                Layout.fillWidth: true
+                elide: Text.ElideRight
+                font { family: Theme.fontUi; pixelSize: Theme.sizeBody + 3; weight: Font.DemiBold }
+            }
+            Text {
+                text: quick.paged ? quick.pageMeta[quick.page].glyph : ""
+                color: Theme.muted
+                rightPadding: 6
+                font { family: Theme.fontIcon; pixelSize: Theme.sizeBody + 3 }
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: Theme.borderSubtle
+        }
+        Loader {
+            id: pageLoader
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            active: quick.paged
+            sourceComponent: quick.paged ? quick.pageMeta[quick.page].comp : null
+        }
+    }
+
+    Component { id: wifiPage; WifiPage { } }
+    Component { id: bluetoothPage; BluetoothPage { } }
+    Component { id: clipboardPage; ClipboardPage { } }
+    Component { id: powerPage; PowerPage { } }
+    Component { id: soundPage; SoundPage { } }
+
     // Connectivity.
     Component {
         id: wifiBlock
@@ -95,6 +175,13 @@ Item {
                 Layout.fillWidth: true
                 font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
             }
+            IconButton {
+                glyph: "\uf054"
+                size: Theme.sizeBody
+                tint: Theme.muted
+                accessibleName: "Open wifi page"
+                onClicked: ShellState.showQuickPage("wifi")
+            }
         }
     }
 
@@ -103,7 +190,7 @@ Item {
         RowLayout {
             spacing: Theme.unit * 2
             IconButton {
-                glyph: "\uf23a"
+                glyph: "\uf293"
                 label: "Bluetooth"
                 tint: SystemService.bluetoothOn ? Theme.fg : Theme.muted
                 selected: SystemService.bluetoothOn
@@ -116,6 +203,13 @@ Item {
                 Layout.fillWidth: true
                 font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
                 elide: Text.ElideRight
+            }
+            IconButton {
+                glyph: "\uf054"
+                size: Theme.sizeBody
+                tint: Theme.muted
+                accessibleName: "Open bluetooth page"
+                onClicked: ShellState.showQuickPage("bluetooth")
             }
         }
     }
@@ -139,6 +233,13 @@ Item {
                 color: Theme.muted
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSmall }
                 Layout.preferredWidth: 36
+            }
+            IconButton {
+                glyph: "\uf054"
+                size: Theme.sizeBody
+                tint: Theme.muted
+                accessibleName: "Open sound page"
+                onClicked: ShellState.showQuickPage("sound")
             }
         }
     }
@@ -174,6 +275,13 @@ Item {
                     color: SystemService.batteryPercent <= 15
                         ? Theme.danger : Theme.accent
                 }
+            }
+            IconButton {
+                glyph: "\uf054"
+                size: Theme.sizeBody
+                tint: Theme.muted
+                accessibleName: "Open power page"
+                onClicked: ShellState.showQuickPage("power")
             }
         }
     }
@@ -247,6 +355,36 @@ Item {
                 selected: PowerService.nightLight
                 tint: Theme.muted
                 onClicked: PowerService.toggleNightLight()
+            }
+        }
+    }
+
+    Component {
+        id: pagesBlock
+        RowLayout {
+            spacing: Theme.unit
+            Repeater {
+                model: [
+                    { key: "wifi",      glyph: "\uf1eb", label: "Wi-Fi" },
+                    { key: "bluetooth", glyph: "\uf293", label: "Bluetooth" },
+                    { key: "sound",     glyph: "\uf028", label: "Sound" },
+                    { key: "power",     glyph: "\uf240", label: "Power" },
+                    { key: "clipboard", glyph: "\uf0ea", label: "Clipboard" }
+                ]
+                // Each button sits centred in an equal cell so the hover
+                // shape stays round and the row spaces out evenly.
+                delegate: Item {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    IconButton {
+                        anchors.centerIn: parent
+                        glyph: parent.modelData.glyph
+                        accessibleName: parent.modelData.label
+                        tint: Theme.muted
+                        onClicked: ShellState.showQuickPage(parent.modelData.key)
+                    }
+                }
             }
         }
     }

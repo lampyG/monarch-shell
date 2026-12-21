@@ -50,7 +50,11 @@ Scope {
         model: Quickshell.screens
 
         Scope {
+            id: perScreen
             required property var modelData
+            // Pinned popups are shared state but only show on the focused
+            // monitor. Hover reveal and a stretched top bar stay per screen.
+            readonly property bool focusedHere: FocusState.isFocused(modelData)
 
             SurfaceField {
                 id: surfaceField
@@ -64,7 +68,7 @@ Scope {
                         hoverWidth: 420
                         contentFadeStart: 0.3
                         glassBackdrop: surfaceField.screenCapture
-                        requestedOpen: ShellState.topOpen
+                        requestedOpen: perScreen.focusedHere && ShellState.topOpen
                         onActivated: ShellState.toggle("top")
                         onCloseRequested: ShellState.hide("top")
 
@@ -78,7 +82,7 @@ Scope {
                         id: sideSurface
                         popupId: "side"
                         glassBackdrop: surfaceField.screenCapture
-                        requestedOpen: ShellState.sideOpen
+                        requestedOpen: perScreen.focusedHere && ShellState.sideOpen
                         onActivated: ShellState.toggle("side")
                         onCloseRequested: ShellState.hide("side")
 
@@ -92,7 +96,7 @@ Scope {
                         id: quickSurface
                         popupId: "quick"
                         glassBackdrop: surfaceField.screenCapture
-                        requestedOpen: ShellState.quickOpen
+                        requestedOpen: perScreen.focusedHere && ShellState.quickOpen
                         onActivated: ShellState.toggle("quick")
                         onCloseRequested: ShellState.hide("quick")
 
@@ -106,7 +110,7 @@ Scope {
                         popupId: "launcher"
                         contentFadeStart: 0.3
                         glassBackdrop: surfaceField.screenCapture
-                        requestedOpen: ShellState.launcherOpen
+                        requestedOpen: perScreen.focusedHere && ShellState.launcherOpen
                         onActivated: ShellState.toggle("launcher")
                         onCloseRequested: ShellState.hide("launcher")
 
@@ -121,7 +125,7 @@ Scope {
                             id: notificationsSurface
                             popupId: "notifications"
                             glassBackdrop: surfaceField.screenCapture
-                            requestedOpen: ShellState.notificationsOpen
+                            requestedOpen: perScreen.focusedHere && ShellState.notificationsOpen
                             onActivated: ShellState.toggle("notifications")
                             onCloseRequested: ShellState.hide("notifications")
 

@@ -31,6 +31,7 @@ else
 fi
 
 # Make the picker open in this shell's private wallpaper library by default.
+if command -v python3 >/dev/null 2>&1; then
 python3 - "$SHELL_DIR/Wallpapers" <<'PY'
 import json
 import sys
@@ -58,23 +59,78 @@ else:
     state.write_text(json.dumps(data, indent=2) + "\n")
     print("wp-picker folder set to", folder)
 PY
+else
+    echo "python3 not found: skipped setting the wallpaper folder"
+fi
+
+# Report what is installed. Nothing is installed or changed here.
+MISSING_REQUIRED=0
+
+check() { # level, command, what needs it
+    if command -v "$2" >/dev/null 2>&1; then
+        printf '  ok   %s\n' "$2"
+    else
+        printf '  miss %-18s %s\n' "$2" "$3"
+        if [[ "$1" == required ]]; then MISSING_REQUIRED=1; fi
+    fi
+}
 
 echo
-echo "Dependencies (python3/PySide6 required for the GUI, rest optional):"
-for cmd in python3 hyprctl hyprpaper mpvpaper ffmpeg matugen; do
-    if command -v "$cmd" >/dev/null 2>&1; then
-        printf '  ok   %s\n' "$cmd"
-    else
-        printf '  miss %s\n' "$cmd"
-    fi
-done
+echo "Required:"
+check required hyprctl "Hyprland control"
+if command -v qs >/dev/null 2>&1 || command -v quickshell >/dev/null 2>&1; then
+    echo "  ok   quickshell"
+else
+    echo "  miss quickshell         runs the shell"
+    MISSING_REQUIRED=1
+fi
+
+echo
+echo "Shell features (optional):"
+check optional nmcli           "Wi-Fi"
+check optional bluetoothctl    "Bluetooth (BlueZ)"
+check optional wpctl           "audio (PipeWire / WirePlumber)"
+check optional cliphist        "clipboard history"
+check optional wl-copy         "clipboard (wl-clipboard)"
+check optional wl-paste        "clipboard (wl-clipboard)"
+check optional brightnessctl   "screen and keyboard backlight"
+check optional powerprofilesctl "power modes (power-profiles-daemon)"
+check optional hyprsunset      "night light"
+check optional notify-send     "low-battery alerts (libnotify)"
+check optional grim            "lock screen background, screenshots"
+check optional slurp           "region recording"
+check optional wf-recorder     "screen recording"
+check optional cava            "audio visualizer widget"
+check optional matugen         "wallpaper-based colours"
+
+echo
+echo "Wallpaper picker:"
+check optional python3         "wp-picker"
 if python3 -c 'import PySide6' >/dev/null 2>&1; then
     echo "  ok   PySide6"
 else
-    echo "  miss PySide6"
+    echo "  miss PySide6            wp-picker window"
 fi
+check optional hyprpaper       "still wallpapers"
+check optional mpvpaper        "video wallpapers"
+check optional ffmpeg          "video thumbnails"
+
+if command -v fc-list >/dev/null 2>&1 && ! fc-list | grep -i 'JetBrainsMono Nerd Font' >/dev/null; then
+    echo
+    echo "Font missing: JetBrainsMono Nerd Font (icons will not render correctly)"
+fi
+
+case ":$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) echo; echo "warning: $BIN_DIR is not on PATH; the shell will not find wp-picker" ;;
+esac
 
 echo
 echo "installed: $TARGET -> $SOURCE"
 echo "check with: $TARGET --info"
-echo "Hyprland autostart already calls ~/.local/bin/wp-picker --restore; no config change needed."
+echo "run the shell: qs -p \"$SHELL_DIR\""
+echo "autostart and keybinds: see README.md (this script does not edit your Hyprland config)"
+if [[ "$MISSING_REQUIRED" == 1 ]]; then
+    echo
+    echo "warning: required tools are missing, see above"
+fi

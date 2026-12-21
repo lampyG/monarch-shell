@@ -30,12 +30,12 @@ Item {
         commands.append({ title: "hyprland control center", subtitle: "Gaps, borders, blur, rounding", id: "settings:5", glyph: "\uf013" })
         commands.append({ title: "config studio", subtitle: "Edit the Hyprland config", id: "settings:6", glyph: "\uf121" })
         commands.append({ title: "profiles", subtitle: "Theme presets and saved profiles", id: "settings:7", glyph: "\uf53f" })
-        commands.append({ title: "bluetooth", subtitle: "Devices, pairing, scanning", id: "settings:8", glyph: "\uf293" })
+        commands.append({ title: "bluetooth", subtitle: "Devices, pairing, scanning", id: "page:bluetooth", glyph: "\uf293" })
         commands.append({ title: "diagnostics", subtitle: "Versions, services, missing tools", id: "settings:9", glyph: "\uf21e" })
-        commands.append({ title: "wi-fi", subtitle: "Networks, passwords, hidden networks", id: "settings:11", glyph: "\uf1eb" })
-        commands.append({ title: "battery and power", subtitle: "Power mode, brightness, night light", id: "settings:12", glyph: "\uf240" })
-        commands.append({ title: "sound", subtitle: "Output, microphone, devices", id: "settings:13", glyph: "\uf028" })
-        commands.append({ title: "clipboard", subtitle: "History, search, paste again", id: "settings:14", glyph: "\uf0ea" })
+        commands.append({ title: "wi-fi", subtitle: "Networks, passwords, hidden networks", id: "page:wifi", glyph: "\uf1eb" })
+        commands.append({ title: "battery and power", subtitle: "Power mode, brightness, night light", id: "page:power", glyph: "\uf240" })
+        commands.append({ title: "sound", subtitle: "Output, microphone, devices", id: "page:sound", glyph: "\uf028" })
+        commands.append({ title: "clipboard", subtitle: "History, search, paste again", id: "page:clipboard", glyph: "\uf0ea" })
         commands.append({ title: "appearance", subtitle: "Theme and accent", id: "settings:0", glyph: "\uf1fc" })
         commands.append({ title: "overview", subtitle: "Workspace overview", id: "overview", glyph: "\uf009" })
         commands.append({ title: "lock", subtitle: "Lock the session", id: "lock", glyph: "\uf023" })
@@ -102,6 +102,8 @@ Item {
             Quickshell.execDetached(["wl-copy", r.id])     // silently does nothing without wl-clipboard
         } else if (r.kind === "web") {
             Qt.openUrlExternally(Search.webUrl(r.id))
+        } else if (r.id.indexOf("page:") === 0) {
+            ShellState.showQuickPage(r.id.slice(5))
         } else if (r.id.indexOf("settings:") === 0) {
             ShellState.settingsSection = parseInt(r.id.slice(9))
             ShellState.show("settings")
