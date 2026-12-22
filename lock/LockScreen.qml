@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Services.Pam
 import qs.lock
 import qs.components
+import qs.services
 
 // One full-screen lock surface: blurred desktop, a right strip with the login
 // box, and a top strip with clock, date, language and power controls.
@@ -14,8 +15,7 @@ Item {
     signal unlocked()
 
     readonly property string user: Quickshell.env("USER") || "user"
-    readonly property string avatarPath: "file://"
-        + (Quickshell.env("HOME") || "") + "/.face/pfp.png"
+    readonly property string avatarPath: ProfileState.avatarSource
 
     // Layout knobs
     readonly property int gap: 14
@@ -260,6 +260,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 10
                     source: root.avatarPath
+                    cache: false
                     fillMode: Image.PreserveAspectCrop
                     sourceSize { width: 296; height: 296 }
                     visible: false

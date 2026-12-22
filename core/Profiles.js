@@ -76,14 +76,19 @@ function sanitizeWallpapers(obj) {
     return out
 }
 
+function sanitizePfp(p) {
+    return typeof p === "string" && safePath(p) && /\.(png|jpe?g|webp|bmp)$/i.test(p) ? p : ""
+}
+
 // layout: LayoutIO JSON text or "" (not included). Its content is validated by
 // LayoutIO.parse when applied; here only type and size.
-function makeProfile(name, tokens, layout, wallpapers, now) {
+function makeProfile(name, tokens, layout, wallpapers, now, pfp) {
     var n = validName(name)
     if (!n) return null
     return { name: n, tokens: sanitizeTokens(tokens),
              layout: typeof layout === "string" && layout.length <= MAX_LAYOUT ? layout : "",
-             wallpapers: sanitizeWallpapers(wallpapers), savedAt: now || "" }
+             wallpapers: sanitizeWallpapers(wallpapers), savedAt: now || "",
+             pfp: sanitizePfp(pfp) }
 }
 
 function serializeProfile(p) {
@@ -99,11 +104,12 @@ function parseProfile(text) {
     if (typeof doc.version !== "number" || doc.version > VERSION) { res.error = "unsupported profile version"; return res }
     var raw = doc.profile
     if (!raw || typeof raw !== "object") { res.error = "missing profile"; return res }
-    var p = makeProfile(raw.name, raw.tokens, raw.layout, raw.wallpapers, raw.savedAt)
+    var p = makeProfile(raw.name, raw.tokens, raw.layout, raw.wallpapers, raw.savedAt, raw.pfp)
     if (!p) { res.error = "invalid profile name"; return res }
     var dropped = Object.keys(raw.tokens || {}).length - Object.keys(p.tokens).length
     if (dropped > 0) res.warnings.push(dropped + " invalid or unknown theme value(s) ignored.")
     if (typeof raw.layout === "string" && raw.layout.length > MAX_LAYOUT) res.warnings.push("Layout too large, ignored.")
+    if (raw.pfp && !p.pfp) res.warnings.push("Invalid profile picture path ignored.")
     res.ok = true; res.profile = p
     return res
 }
@@ -136,7 +142,7 @@ function parseStore(text) {
         var d = JSON.parse(text)
         if (!d || !Array.isArray(d.profiles)) return out
         d.profiles.forEach(function (r) {
-            var p = r && makeProfile(r.name, r.tokens, r.layout, r.wallpapers, r.savedAt)
+            var p = r && makeProfile(r.name, r.tokens, r.layout, r.wallpapers, r.savedAt, r.pfp)
             if (p && !find(out.profiles, p.name) && out.profiles.length < MAX_PROFILES) out.profiles.push(p)
         })
         if (typeof d.active === "string" && find(out.profiles, d.active)) out.active = d.active
@@ -148,7 +154,7 @@ function storeText(active, profiles) { return JSON.stringify({ version: VERSION,
 
 if (typeof module !== "undefined") module.exports = {
     TOKENS: TOKENS, PRESETS: PRESETS, preset: preset, sanitizeTokens: sanitizeTokens, validName: validName,
-    sanitizeWallpapers: sanitizeWallpapers, makeProfile: makeProfile, serializeProfile: serializeProfile,
+    sanitizeWallpapers: sanitizeWallpapers, sanitizePfp: sanitizePfp, makeProfile: makeProfile, serializeProfile: serializeProfile,
     parseProfile: parseProfile, find: find, uniqueName: uniqueName, upsert: upsert, remove: remove,
     parseStore: parseStore, storeText: storeText, MAX_PROFILES: MAX_PROFILES
 }

@@ -371,6 +371,13 @@ PanelWindow {
                         onToggled: Settings.set("materialShapes", !Settings.data.materialShapes)
                     }
                     SettingsToggle {
+                        label: "ASCII wallpaper"
+                        detail: "Stops mpvpaper and hyprpaper while on"
+                        checked: Settings.data.asciiWallpaper
+                        onToggled: Settings.set("asciiWallpaper", !Settings.data.asciiWallpaper)
+                        Layout.fillWidth: true
+                    }
+                    SettingsToggle {
                         label: "Hide contour"
                         detail: "Hide the accent line around the frame and popups"
                         checked: Settings.data.hideContour

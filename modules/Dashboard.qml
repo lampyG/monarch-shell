@@ -28,7 +28,6 @@ Item {
 
     readonly property var player: Mpris.players.values.length > 0 ? Mpris.players.values[0] : null
     readonly property string user: Quickshell.env("USER") || "user"
-    readonly property string home: Quickshell.env("HOME") || ""
 
     function openPage(page) {
         ShellState.hide("dashboard")
@@ -147,7 +146,7 @@ Item {
                         Layout.preferredHeight: 58
                         Layout.alignment: Qt.AlignVCenter
 
-                        // Fallback avatar until (or unless) ~/.face loads.
+                        // Fallback avatar until (or unless) the configured pfp loads.
                         MaterialShape {
                             anchors.fill: parent
                             shape: "cookie9"
@@ -167,8 +166,9 @@ Item {
                             radius: width / 2
                             decodeWidth: 160
                             asynchronous: true
+                            cache: false
                             visible: status === Image.Ready
-                            source: dash.home ? "file://" + dash.home + "/.face" : ""
+                            source: ProfileState.avatarSource
                         }
                     }
 

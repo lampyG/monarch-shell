@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.core
 
 // Scans the shell's Wallpapers folder, remembers the current wallpaper per
 // monitor, and applies new ones through wp-picker. Subfolders are colour
@@ -63,12 +64,23 @@ Singleton {
     }
 
     function currentFor(monitor) {
+        if (AsciiService.enabled) {
+            var picked = AsciiService.picks()[monitor]
+            if (picked) return picked
+        }
+        return savedFor(monitor)
+    }
+
+    // What wp-picker last applied.
+    function savedFor(monitor) {
         var w = wpState.adapter.wallpapers
         return (w && w[monitor]) ? w[monitor] : ""
     }
 
     function setWallpaper(monitor, path) {
         if (!monitor || !path) return
+        // wp-picker would start a wallpaper daemon again, so skip it here.
+        if (AsciiService.enabled) { AsciiService.pick(monitor, path); return }
         setter.exec(["wp-picker", "--set", path, "--monitor", monitor])
     }
 

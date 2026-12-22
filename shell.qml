@@ -207,6 +207,7 @@ Scope {
                 extraEdge: PopupConfig.get("top", "edge")
             }
             DesktopWidgetLayer { screenInfo: modelData }
+            AsciiWallpaperLayer { screenInfo: modelData }
             PopupEditor {
                 screenInfo: modelData
                 isPrimary: FocusState.isPrimary(modelData)

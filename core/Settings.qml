@@ -5,6 +5,7 @@ import Quickshell.Io
 import "Util.js" as Util
 import "MotionData.js" as MotionData
 import "Search.js" as Search
+import "Pfp.js" as Pfp
 
 // Persisted settings. Theme reads `data.*`, so changes apply to every surface
 // and to the shader immediately.
@@ -61,6 +62,8 @@ Singleton {
         else if (key === "lowBatteryCritical")
             data.lowBatteryCritical = Math.round(Util.clamp(value, 3, Math.max(3, data.lowBatteryWarn - 1), 8))
         else if (key === "nightLightTemp") data.nightLightTemp = Math.round(Util.clamp(value, 2500, 6500, 4000))
+        else if (key === "asciiWallpaper") data.asciiWallpaper = !!value
+        else if (key === "pfp") data.pfp = Pfp.validPath(value)
         else {
             console.warn("monarch-shell: unknown setting:", key)
             return
@@ -163,6 +166,10 @@ Singleton {
             property real lowBatteryWarn: 20
             property real lowBatteryCritical: 8
             property real nightLightTemp: 4000
+            property string pfp: ""
+            property bool asciiWallpaper: false
+            // Wallpapers picked while ASCII mode is on: {monitor: path} as JSON.
+            property string asciiWallpapers: "{}"
         }
     }
     Timer { id: saveTimer; interval: 40; onTriggered: store.writeAdapter() }
