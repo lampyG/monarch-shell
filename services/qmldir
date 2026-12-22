@@ -15,3 +15,4 @@ singleton SoundService 1.0 SoundService.qml
 singleton ClipboardService 1.0 ClipboardService.qml
 singleton StatsService 1.0 StatsService.qml
 singleton AsciiService 1.0 AsciiService.qml
+singleton OsdService 1.0 OsdService.qml

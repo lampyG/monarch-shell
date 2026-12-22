@@ -208,6 +208,7 @@ Scope {
             }
             DesktopWidgetLayer { screenInfo: modelData }
             AsciiWallpaperLayer { screenInfo: modelData }
+            OsdPill { screenInfo: modelData }
             PopupEditor {
                 screenInfo: modelData
                 isPrimary: FocusState.isPrimary(modelData)
