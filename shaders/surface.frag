@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     float frameThickness;
     float frameRounding;
     float contourHidden;    // 1 when "Hide contour" is enabled
+    float joinK;            // neck size where body 5 (dashboard) meets body 0 (top bar)
     vec4 frameFill;
     vec4 bodyFill;
     vec4 edgeFill;      // accent line along the edge of the merged shape
@@ -74,13 +75,13 @@ void main() {
     float inner = sdRoundBox(p - halfRes, innerHalf, innerR);
     float dFrame = -inner;
 
-    float dBodies = 1e5;
-    dBodies = min(dBodies, bodyDist(b0, m0, p));
+    // The dashboard (5) hangs from the stretched top bar (0): those two melt
+    // together with a flared neck instead of meeting in a sharp corner.
+    float dBodies = smin(bodyDist(b0, m0, p), bodyDist(b5, m5, p), max(joinK, 0.001));
     dBodies = min(dBodies, bodyDist(b1, m1, p));
     dBodies = min(dBodies, bodyDist(b2, m2, p));
     dBodies = min(dBodies, bodyDist(b3, m3, p));
     dBodies = min(dBodies, bodyDist(b4, m4, p));
-    dBodies = min(dBodies, bodyDist(b5, m5, p));
     dBodies = min(dBodies, bodyDist(b6, m6, p));
     dBodies = min(dBodies, bodyDist(b7, m7, p));
 

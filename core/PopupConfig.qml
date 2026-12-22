@@ -79,8 +79,20 @@ Singleton {
                 { key: "list",  label: "Notification list", glyph: "\uf03a" },
                 { key: "clear", label: "Clear button",      glyph: "\uf1f8" }
             ]
+        },
+        {
+            // Not editable in the popup editor: it always hangs from the top
+            // bar (and the bar grows into it), so only its size is stored.
+            id: "dashboard", name: "Dashboard", glyph: "\uf0e4", docked: true, hidden: true,
+            edges: ["top", "bottom"],
+            base: { edge: "top", ratio: 0.5, along: 760, across: 420, feel: "jelly" },
+            limits: { alongMin: 560, alongMax: 1400, acrossMin: 280, acrossMax: 720 },
+            blocks: []
         }
     ]
+
+    // What the popup editor lists.
+    readonly property var editable: registry.filter(function(d) { return !d.hidden })
 
     property var layout: normalizeAll({})
 

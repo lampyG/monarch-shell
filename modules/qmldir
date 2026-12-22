@@ -11,3 +11,4 @@ DesktopWidgetEditor 1.0 DesktopWidgetEditor.qml
 PopupEditor 1.0 PopupEditor.qml
 PopupGhost 1.0 PopupGhost.qml
 PopupInspector 1.0 PopupInspector.qml
+Dashboard 1.0 Dashboard.qml

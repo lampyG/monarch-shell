@@ -28,7 +28,7 @@ Scope {
         enabled: {
             var o = OverlayManager.activeOverlay
             return o === "quick" || o === "notifications" || o === "top"
-                || o === "launcher" || o === "toast" || o === "settings"
+                || o === "dashboard" || o === "launcher" || o === "toast" || o === "settings"
         }
         onActivated: OverlayManager.dismiss()
     }
@@ -56,6 +56,13 @@ Scope {
             // monitor. Hover reveal and a stretched top bar stay per screen.
             readonly property bool focusedHere: FocusState.isFocused(modelData)
 
+            Connections {
+                target: ShellState
+                function onCollapseRequested() {
+                    if (!ShellState.topOpen) topSurface.hoverOpen = false
+                }
+            }
+
             SurfaceField {
                 id: surfaceField
                 screen: modelData
@@ -68,14 +75,41 @@ Scope {
                         hoverWidth: 420
                         contentFadeStart: 0.3
                         glassBackdrop: surfaceField.screenCapture
-                        requestedOpen: perScreen.focusedHere && ShellState.topOpen
+                        requestedOpen: perScreen.focusedHere
+                            && (ShellState.topOpen || ShellState.dashboardOpen)
                         onActivated: ShellState.toggle("top")
-                        onCloseRequested: ShellState.hide("top")
+                        // Escape closes the dashboard first, then the bar.
+                        onCloseRequested: {
+                            if (ShellState.dashboardOpen) ShellState.hide("dashboard")
+                            else ShellState.hide("top")
+                        }
+
+                        // Not stretched: the bar itself grows into the dashboard.
+                        // (Stretched, the dashboard hangs from it instead; see
+                        // dashboardSurface.)
+                        morphed: perScreen.focusedHere && ShellState.dashboardOpen && !topSurface.stretched
+                        morphWidth: PopupConfig.bodyWidth("dashboard", topSurface.screenW, topSurface.screenH)
+                        morphHeight: PopupConfig.bodyHeight("dashboard", topSurface.screenW, topSurface.screenH)
 
                         TopBar {
                             screen: modelData
                             barWindow: surfaceField
                             reveal: topSurface.contentShowing
+                            opacity: 1 - Math.min(1, topSurface.morphK * 3)
+                            visible: topSurface.morphK < 0.34
+                        }
+                        Dashboard {
+                            // Fixed size, so it does not reflow while the bar grows.
+                            width: Math.max(0, morphWidth - Theme.unit * 4)
+                            height: Math.max(0, morphHeight - Theme.unit * 4)
+                            readonly property real morphWidth: topSurface.morphWidth
+                            readonly property real morphHeight: topSurface.morphHeight
+                            x: (parent.width - width) / 2
+                            y: 0
+                            opacity: Math.max(0, Math.min(1, (topSurface.morphK - 0.45) * 2.2))
+                            visible: topSurface.morphK > 0.4
+                            // Rises into place as the bar finishes growing.
+                            transform: Translate { y: (1 - Math.max(0, Math.min(1, (topSurface.morphK - 0.45) * 2.2))) * 14 }
                         }
                     },
                     PopupSurface {
@@ -133,7 +167,29 @@ Scope {
                                 server: notificationServer
                                 reveal: notificationsSurface.contentShowing
                             }
+                        },
+                    // Stretched bar: the dashboard pops out of it. It sits tucked
+                    // under the bar so the two bodies melt into one shape. Keep this
+                    // sixth in the list: surface.frag joins body 5 to the top bar.
+                    PopupSurface {
+                        id: dashboardSurface
+                        popupId: "dashboard"
+                        readonly property real tuck: 28
+                        edge: PopupConfig.get("top", "edge")
+                        centerRatio: topSurface.centerRatio
+                        gap: topSurface.gap + topSurface.across - tuck
+                        stripEnabled: false
+                        glassInset: tuck
+                        glassBackdrop: surfaceField.screenCapture
+                        requestedOpen: perScreen.focusedHere && ShellState.dashboardOpen && topSurface.stretched
+                        onCloseRequested: ShellState.hide("dashboard")
+
+                        Dashboard {
+                            anchors.fill: parent
+                            topInset: dashboardSurface.edge === "top" ? dashboardSurface.tuck : 0
+                            bottomInset: dashboardSurface.edge === "bottom" ? dashboardSurface.tuck : 0
                         }
+                    }
                 ]
             }
 

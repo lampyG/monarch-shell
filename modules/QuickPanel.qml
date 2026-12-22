@@ -374,15 +374,31 @@ Item {
                 // Each button sits centred in an equal cell so the hover
                 // shape stays round and the row spaces out evenly.
                 delegate: Item {
+                    id: cell
                     required property var modelData
+                    readonly property bool current: ShellState.quickPage === modelData.key
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 34
+                    Layout.preferredHeight: 38
                     IconButton {
-                        anchors.centerIn: parent
-                        glyph: parent.modelData.glyph
-                        accessibleName: parent.modelData.label
-                        tint: Theme.muted
-                        onClicked: ShellState.showQuickPage(parent.modelData.key)
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        glyph: cell.modelData.glyph
+                        accessibleName: cell.modelData.label
+                        tint: cell.current ? Theme.accent : Theme.muted
+                        onClicked: ShellState.showQuickPage(cell.modelData.key)
+                    }
+                    // Underline marks the page that is open.
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 1
+                        height: 3
+                        radius: height / 2
+                        color: Theme.accent
+                        width: cell.current ? 22 : 0
+                        opacity: cell.current ? 1 : 0
+                        Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
                     }
                 }
             }

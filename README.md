@@ -116,6 +116,7 @@ Avoid `qs kill` if you have other shells running — it stops all of them.
 
 ```sh
 qs -c monarch-shell ipc call monarch-shell toggleTop
+qs -c monarch-shell ipc call monarch-shell toggleDashboard
 qs -c monarch-shell ipc call monarch-shell toggleSide
 qs -c monarch-shell ipc call monarch-shell toggleQuick
 qs -c monarch-shell ipc call monarch-shell toggleLauncher

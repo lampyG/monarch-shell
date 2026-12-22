@@ -23,6 +23,8 @@ Item {
     property bool hoverOpen: false         // internal hover reveal
     property bool popupEnabled: true       // off = cannot be opened at all
     property bool hoverReveal: true        // open when the pointer touches its edge
+    property real glassInset: 0            // glass skips this much of the side facing its screen edge
+    property bool stripEnabled: true       // off = no hover strip at all (popup is opened by other means)
     property bool autoClose: true          // hover-opened panels close when the pointer leaves
     property Item glassBackdrop: null
     readonly property bool open: root.popupEnabled && (root.requestedOpen || root.hoverOpen || root.forcePinned)
@@ -40,6 +42,9 @@ Item {
 
     // Everything the user writes inside a Surface becomes panel content.
     default property alias content: contentBox.data
+
+    // Give the body a squash/stretch wobble (used when a popup morphs in place).
+    function kick(amount) { jelly.kick(amount) }
 
     function requestClose() {
         if (root.forcePinned) return
@@ -140,9 +145,9 @@ Item {
         y: root.isHorizontal ? (root.edge === "top" ? 0 : root.height - root.strip)
           : root.centerAlong - root.stripLength / 2
         // A disabled popup gives up its strip so it no longer eats input.
-        width: root.popupEnabled ? (root.isHorizontal ? root.stripLength : root.strip) : 0
-        height: root.popupEnabled ? (root.isHorizontal ? root.strip : root.stripLength) : 0
-        enabled: root.popupEnabled
+        width: root.popupEnabled && root.stripEnabled ? (root.isHorizontal ? root.stripLength : root.strip) : 0
+        height: root.popupEnabled && root.stripEnabled ? (root.isHorizontal ? root.strip : root.stripLength) : 0
+        enabled: root.popupEnabled && root.stripEnabled
         onEntered: if (root.hoverReveal) root.hoverOpen = true
 
         // State before the last single click, so a double click can undo the
@@ -211,6 +216,8 @@ Item {
 
         GlassSurface {
             anchors.fill: parent
+            anchors.topMargin: root.edge === "top" ? root.glassInset : 0
+            anchors.bottomMargin: root.edge === "bottom" ? root.glassInset : 0
             z: -1
             opacity: Theme.shellOpacity
             visible: Theme.glass && root.glassBackdrop !== null

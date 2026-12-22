@@ -13,3 +13,4 @@ MaterialShape 1.0 MaterialShape.qml
 SettingsChoice 1.0 SettingsChoice.qml
 RoundedImage 1.0 RoundedImage.qml
 LineEdit 1.0 LineEdit.qml
+SparkChart 1.0 SparkChart.qml

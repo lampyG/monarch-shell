@@ -78,7 +78,7 @@ PanelWindow {
 
         // Every popup, even disabled ones, so it can be switched back on.
         Repeater {
-            model: PopupConfig.registry
+            model: PopupConfig.editable
             delegate: PopupGhost {
                 required property var modelData
                 popupId: modelData.id

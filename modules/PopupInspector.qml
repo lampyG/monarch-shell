@@ -133,7 +133,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: PopupConfig.registry
+                model: PopupConfig.editable
                 delegate: EditButton {
                     required property var modelData
                     glyph: modelData.glyph

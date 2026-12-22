@@ -13,3 +13,4 @@ singleton NetworkService 1.0 NetworkService.qml
 singleton PowerService 1.0 PowerService.qml
 singleton SoundService 1.0 SoundService.qml
 singleton ClipboardService 1.0 ClipboardService.qml
+singleton StatsService 1.0 StatsService.qml

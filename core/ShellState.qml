@@ -11,6 +11,10 @@ Singleton {
     property bool quickOpen: false
     property bool launcherOpen: false
     property bool notificationsOpen: false
+    // Dashboard: the top bar grows into it, or it hangs from a stretched bar.
+    property bool dashboardOpen: false
+    // Escape on the dashboard: also fold away a bar that was only hover-opened.
+    signal collapseRequested()
     property bool settingsOpen: false
     property bool overviewOpen: false
     property string overviewMonitor: ""   // monitor that had focus when the overview opened
@@ -57,6 +61,7 @@ Singleton {
         else { settingsOpen = false; overviewOpen = false }
 
         if (name === "top") topOpen = true
+        else if (name === "dashboard") dashboardOpen = true
         else if (name === "side") sideOpen = true
         else if (name === "quick") quickOpen = true
         else if (name === "launcher") launcherOpen = true
@@ -67,6 +72,7 @@ Singleton {
 
     function hide(name) {
         if (name === "top") topOpen = false
+        else if (name === "dashboard") dashboardOpen = false
         else if (name === "side") sideOpen = false
         else if (name === "quick") quickOpen = false
         else if (name === "launcher") launcherOpen = false
@@ -92,6 +98,7 @@ Singleton {
         settingsOpen = false
         overviewOpen = false
         if (name === "top") topOpen = !topOpen
+        else if (name === "dashboard") dashboardOpen = !dashboardOpen
         else if (name === "side") sideOpen = !sideOpen
         else if (name === "quick") quickOpen = !quickOpen
         else if (name === "launcher") launcherOpen = !launcherOpen
@@ -125,6 +132,7 @@ Singleton {
 
     function closeAll() {
         topOpen = false
+        dashboardOpen = false
         sideOpen = false
         quickOpen = false
         launcherOpen = false
@@ -137,6 +145,9 @@ Singleton {
     IpcHandler {
         target: "monarch-shell"
         function toggleTop() { state.toggle("top") }
+        function toggleDashboard() { state.toggle("dashboard") }
+        function showDashboard() { state.show("dashboard") }
+        function hideDashboard() { state.hide("dashboard") }
         function toggleSide() { state.toggle("side") }
         function toggleQuick() { state.toggle("quick") }
         function toggleWifi() { state.toggleQuickPage("wifi") }

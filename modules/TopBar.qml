@@ -223,6 +223,20 @@ Item {
         }
     }
 
+    // Highlight behind the clock: it is the button that opens the dashboard.
+    Rectangle {
+        visible: clockText.visible
+        opacity: clockText.opacity
+        x: clockText.x - Theme.unit * 3
+        y: clockText.y - Theme.unit
+        width: clockText.width + Theme.unit * 6
+        height: clockText.height + Theme.unit * 2
+        radius: height / 2
+        color: ShellState.dashboardOpen ? Theme.accentFill
+            : clockMouse.containsMouse ? Theme.hoverFill : "transparent"
+        Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : Theme.durFast } }
+    }
+
     Text {
         id: clockText
         property real riseY: 0
@@ -233,6 +247,19 @@ Item {
         text: Qt.formatTime(clock.date, "HH:mm")
         color: Theme.fg
         font { family: Theme.fontMono; pixelSize: Theme.sizeBody }
+    }
+
+    MouseArea {
+        id: clockMouse
+        visible: clockText.visible
+        x: clockText.x - Theme.unit * 3
+        y: clockText.y - Theme.unit
+        width: clockText.width + Theme.unit * 6
+        height: clockText.height + Theme.unit * 2
+        z: 2
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: ShellState.toggle("dashboard")
     }
 
     StaggeredReveal {
