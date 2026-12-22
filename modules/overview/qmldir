@@ -1,0 +1,3 @@
+module qs.modules.overview
+WorkspaceOverview 1.0 WorkspaceOverview.qml
+OverviewSettingsPage 1.0 OverviewSettingsPage.qml

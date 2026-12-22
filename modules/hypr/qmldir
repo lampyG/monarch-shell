@@ -1,0 +1,3 @@
+module qs.modules.hypr
+ControlCenterPage 1.0 ControlCenterPage.qml
+ConfigStudioPage 1.0 ConfigStudioPage.qml

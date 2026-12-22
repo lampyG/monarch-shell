@@ -1,0 +1,8 @@
+module qs.modules.studio
+StudioPanel 1.0 StudioPanel.qml
+SnapGuides 1.0 SnapGuides.qml
+ResizeHandles 1.0 ResizeHandles.qml
+EditorContextMenu 1.0 EditorContextMenu.qml
+WidgetLibrary 1.0 WidgetLibrary.qml
+WidgetInspector 1.0 WidgetInspector.qml
+ThemePanel 1.0 ThemePanel.qml
