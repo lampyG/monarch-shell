@@ -9,7 +9,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property int barCount: 64
+    readonly property int barCount: 128
 
     // 0..1 per bar, low to high frequency.
     property var bars: []
@@ -99,7 +99,7 @@ Singleton {
             + "frame_delimiter = 10\n"
             + "channels = mono\n"
             + "[smoothing]\n"
-            + "noise_reduction = 70\n"
+            + "noise_reduction = 50\n"
             + "EOF\n"
             + "(sleep 2; rm -f \"$cfg\") >/dev/null 2>&1 &\n"
             + "exec cava -p \"$cfg\"\n"

@@ -89,6 +89,17 @@ Blinds, Pixels, Random or None. ASCII mode always uses a matrix rain. With
 Circle, a still picture picked in the side panel or the `wp-picker` window first
 flies out of it to the centre of the screen.
 
+### Custom Media widget
+
+Add **Custom Media** in widget edit mode, leave edit mode and click **Add
+media** (needs `zenity`). Hover it to change the file. Videos play silently.
+
+### Widget layers
+
+In widget edit mode, each widget has a **Layer** setting (inspector or
+right-click menu): Desktop, Above windows or Above everything. Raised widgets
+let all clicks through, so their buttons only work on the Desktop layer.
+
 ### Wallpaper picker
 
 `./install.sh` links `tools/wp-picker` into `~/.local/bin/wp-picker` (override

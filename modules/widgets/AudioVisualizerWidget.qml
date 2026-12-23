@@ -23,7 +23,28 @@ Item {
         var f = DesktopWidgetState.setting(widget.instanceId, "flip", "up")
         return widget.orientations.indexOf(f) >= 0 ? f : "up"
     }
-    readonly property var bars: AudioVisualizerService.bars
+    function num(key, fallback) { return Number(DesktopWidgetState.setting(widget.instanceId, key, fallback)) }
+    readonly property int barCount: num("barCount", 32)
+    readonly property real gain: num("sensitivity", 100) / 100
+    readonly property real smoothing: num("smoothing", 50) / 100
+
+    // The spectrum with this widget's sensitivity and fall-off applied:
+    // bars jump up at once and sink back at the chosen speed.
+    property var bars: []
+    Connections {
+        target: AudioVisualizerService
+        function onBarsChanged() {
+            var src = AudioVisualizerService.bars
+            var keep = Math.min(0.96, widget.smoothing)
+            var out = []
+            for (var i = 0; i < src.length; i++) {
+                var v = Math.min(1, src[i] * widget.gain)
+                var last = widget.bars[i] || 0
+                out.push(v >= last ? v : v + (last - v) * keep)
+            }
+            widget.bars = out
+        }
+    }
     readonly property color accent: Theme.accent
 
     Component.onCompleted: AudioVisualizerService.acquire()
@@ -48,47 +69,17 @@ Item {
     }
 
     // ---- bars --------------------------------------------------------------
-    Item {
-        id: barsView
+    SpectrumBars {
         visible: widget.mode === "bars"
         anchors.fill: parent
-
-        // Scale with the widget instead of capping bar count: it can be resized
-        // as large as the screen and the spectrum still fills the whole width.
-        readonly property real barW: Math.max(3, width / 56)
-        readonly property real gapW: barW * 0.4
-        readonly property int count: Math.max(8,
-            Math.floor((width + gapW) / (barW + gapW)))
-        readonly property real usedW: count * (barW + gapW) - gapW
-        readonly property var values: widget.resample(widget.bars, count)
-
-        Repeater {
-            model: barsView.visible ? barsView.count : 0
-            delegate: Rectangle {
-                required property int index
-                readonly property real v: barsView.values[index] || 0
-                width: barsView.barW
-                // Monstercat style: mirror each bar around the centre line.
-                height: Math.max(barsView.barW, v * barsView.height)
-                x: (barsView.width - barsView.usedW) / 2 + index * (barsView.barW + barsView.gapW)
-                y: (barsView.height - height) / 2
-                radius: width / 2
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0
-                        color: Qt.rgba(widget.accent.r, widget.accent.g, widget.accent.b, 0.35)
-                    }
-                    GradientStop {
-                        position: 0.5
-                        color: Qt.rgba(widget.accent.r, widget.accent.g, widget.accent.b, 1)
-                    }
-                    GradientStop {
-                        position: 1
-                        color: Qt.rgba(widget.accent.r, widget.accent.g, widget.accent.b, 0.35)
-                    }
-                }
-            }
-        }
+        // Never narrower than 3 px per bar, however small the widget is.
+        values: visible ? widget.resample(widget.bars,
+            Math.max(1, Math.min(widget.barCount, Math.floor(width / 3)))) : []
+        color: widget.accent
+        look: DesktopWidgetState.setting(widget.instanceId, "barStyle", "rounded")
+        anchor: DesktopWidgetState.setting(widget.instanceId, "anchor", "bottom")
+        gap: widget.num("gap", 35) / 100
+        peaks: DesktopWidgetState.setting(widget.instanceId, "peaks", true)
     }
 
     // ---- wave --------------------------------------------------------------
@@ -181,7 +172,7 @@ Item {
         readonly property string shapeName: Theme.reduceMotion
             ? "cookie12"
             : shapeNames[Math.floor(AudioVisualizerService.beatCount / 8) % shapeNames.length]
-        readonly property real bass: AudioVisualizerService.bass
+        readonly property real bass: Math.min(1, AudioVisualizerService.bass * widget.gain)
         readonly property real pulse: AudioVisualizerService.pulse
         property real spin: 0
 

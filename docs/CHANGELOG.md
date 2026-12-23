@@ -4,6 +4,20 @@ Changes made on top of the uploaded `monarch-shell.zip`. QML syntax check
 (`tools/check-qml.sh`) and `tests/run.sh` pass. Nothing here has been run in a
 live Quickshell session, so treat runtime behaviour as untested.
 
+## Custom Media widget
+
+- Shows your own image, GIF or video on the desktop, added with a button.
+
+## Audio visualizer bars
+
+- Redrawn as solid bars with optional peak marks. New per-widget settings: bar
+  count, sensitivity, smoothing, spacing, style, anchor and peaks.
+
+## Widget layers
+
+- Each desktop widget can sit on the desktop (default), above windows or above
+  everything. Raised widgets are click-through; none takes keyboard focus.
+
 ## Wallpaper engine and transitions
 
 - The shell draws wallpapers on its background layer instead of `hyprpaper` and

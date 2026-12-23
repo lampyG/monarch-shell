@@ -4,6 +4,7 @@ import QtMultimedia
 Item {
     id: root
     property string path: ""
+    property bool contain: false
     readonly property bool ready: player.position > 0
 
     MediaPlayer {
@@ -25,7 +26,7 @@ Item {
     VideoOutput {
         id: screen
         anchors.fill: parent
-        fillMode: VideoOutput.PreserveAspectCrop
+        fillMode: root.contain ? VideoOutput.PreserveAspectFit : VideoOutput.PreserveAspectCrop
     }
 
     onPathChanged: if (path) player.play()

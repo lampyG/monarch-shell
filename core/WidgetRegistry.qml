@@ -67,6 +67,24 @@ Singleton {
             height: 120
         },
         {
+            id: "custom-media",
+            name: "Custom Media",
+            description: "Your own image, GIF or video. Click Add media on the desktop.",
+            glyph: "\uf03e",
+            category: "Media",
+            component: Qt.resolvedUrl("../modules/widgets/CustomMediaWidget.qml"),
+            width: 320,
+            height: 220,
+            maxWidth: 8192,
+            maxHeight: 8192,
+            version: 1,
+            settings: [
+                { key: "path", label: "File path", type: "text", default: "", maxLength: 4096 },
+                { key: "fit", label: "Fit", type: "choice", default: "crop", options: [
+                    { value: "crop", label: "Fill (crop)" }, { value: "contain", label: "Whole picture" } ] }
+            ]
+        },
+        {
             id: "audio-visualizer",
             name: "Audio Visualizer",
             description: "Live cava spectrum: Monstercat bars, one-sided wave or pulsing shape. Resize freely.",
@@ -85,7 +103,16 @@ Singleton {
                     { value: "bars", label: "Bars" }, { value: "wave", label: "Wave" }, { value: "pulse", label: "Pulse" } ] },
                 { key: "flip", label: "Wave direction", type: "choice", default: "up", options: [
                     { value: "up", label: "Up" }, { value: "left", label: "Left" },
-                    { value: "down", label: "Down" }, { value: "right", label: "Right" } ] }
+                    { value: "down", label: "Down" }, { value: "right", label: "Right" } ] },
+                { key: "barCount", label: "Bar count", type: "number", default: 32, min: 8, max: 128, step: 4 },
+                { key: "sensitivity", label: "Sensitivity %", type: "number", default: 100, min: 25, max: 300, step: 5 },
+                { key: "smoothing", label: "Smoothing %", type: "number", default: 50, min: 0, max: 95, step: 5 },
+                { key: "gap", label: "Bar spacing %", type: "number", default: 35, min: 0, max: 80, step: 5 },
+                { key: "barStyle", label: "Bar style", type: "choice", default: "rounded", options: [
+                    { value: "rounded", label: "Rounded" }, { value: "flat", label: "Flat" }, { value: "blocks", label: "Blocks" } ] },
+                { key: "anchor", label: "Bars grow from", type: "choice", default: "bottom", options: [
+                    { value: "bottom", label: "Bottom" }, { value: "middle", label: "Middle" }, { value: "top", label: "Top" } ] },
+                { key: "peaks", label: "Peak marks (bottom or top)", type: "bool", default: true }
             ]
         },
         {

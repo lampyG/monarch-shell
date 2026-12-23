@@ -174,6 +174,14 @@ StudioPanel {
                 onPicked: function(key) { DesktopWidgetState.setSetting(inspector.instanceId, "shape", key) }
             }
 
+            SectionLabel { text: "LAYER (RAISED WIDGETS ARE CLICK-THROUGH)" }
+            SettingsChoice {
+                width: parent.width
+                options: DesktopWidgetState.layers
+                current: DesktopWidgetState.layerFor(inspector.instanceId)
+                onPicked: function(key) { DesktopWidgetState.setSetting(inspector.instanceId, "layer", key) }
+            }
+
             SectionLabel { text: "WIDGET SETTINGS"; visible: inspector.schema.length > 0 }
 
             Repeater {

@@ -345,6 +345,29 @@ Singleton {
         state.setSetting(id, "background", !state.backgroundVisible(id))
     }
 
+    // Where a widget sits: on the desktop, over windows, or over everything.
+    readonly property var layers: [
+        { key: "desktop", label: "Desktop" },
+        { key: "top", label: "Above windows" },
+        { key: "overlay", label: "Above everything" }
+    ]
+
+    function layerFor(id) {
+        var name = setting(id, "layer", "desktop")
+        return name === "top" || name === "overlay" ? name : "desktop"
+    }
+
+    function layerLabel(id) {
+        var key = layerFor(id)
+        return layers.filter(function(l) { return l.key === key })[0].label
+    }
+
+    function cycleLayer(id: string) {
+        var key = layerFor(id)
+        var next = key === "desktop" ? "top" : key === "top" ? "overlay" : "desktop"
+        setSetting(id, "layer", next)
+    }
+
     function move(id, x, y, screenWidth, screenHeight) {
         var item = find(editMode ? draft : instances, id)
         if (!item) return

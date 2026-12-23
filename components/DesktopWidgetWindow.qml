@@ -5,8 +5,9 @@ import qs.core
 import "../core/Monitors.js" as Monitors
 import qs.theme
 
-// One floating desktop widget. Normal mode: only the widget area receives
-// input. Edit Mode input is handled by DesktopWidgetEditor's overlay proxies.
+// One floating desktop widget. It never takes keyboard focus. On the desktop
+// layer its own rectangle takes clicks; raised above windows it is click-through.
+// Edit Mode input is handled by DesktopWidgetEditor's overlay proxies.
 PanelWindow {
     id: window
     required property string instanceId
@@ -37,13 +38,19 @@ PanelWindow {
     color: "transparent"
     focusable: false
 
+    // Held on the desktop while editing, so it cannot cover the editor.
+    readonly property string level: DesktopWidgetState.editMode
+        ? "desktop" : DesktopWidgetState.layerFor(instanceId)
+
     WlrLayershell.namespace: "monarch-shell-desktop-widget"
-    // Above wallpaper (Background), below normal windows + shell panels.
-    WlrLayershell.layer: WlrLayer.Bottom
+    // Bottom is above the wallpaper and below normal windows and shell panels.
+    WlrLayershell.layer: level === "overlay" ? WlrLayer.Overlay
+        : level === "top" ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    mask: Region { item: hitArea }
+    // An empty region lets every click and scroll through to what is below.
+    mask: Region { item: window.level === "desktop" ? hitArea : null }
 
     Item {
         id: hitArea

@@ -100,6 +100,7 @@ PanelWindow {
                 glyph: "\uf070", action: "background" },
             { label: "Next shape", glyph: "\uf005", action: "shape",
                 enabled: DesktopWidgetState.backgroundVisible(id) },
+            { label: "Layer: " + DesktopWidgetState.layerLabel(id), glyph: "\uf24d", action: "layer" },
             { label: "Reset to default size", glyph: "\uf0e2", action: "size" }
         ]
         var names = DesktopWidgetState.screenNames()
@@ -131,6 +132,7 @@ PanelWindow {
         var id = contextMenu.target
         if (action === "duplicate") DesktopWidgetState.duplicate(id)
         else if (action === "background") DesktopWidgetState.toggleBackground(id)
+        else if (action === "layer") DesktopWidgetState.cycleLayer(id)
         else if (action === "shape") DesktopWidgetState.cycleShape(id)
         else if (action === "remove") DesktopWidgetState.remove(id)
         else if (action === "size") resetSize(id)
