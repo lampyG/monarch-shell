@@ -25,6 +25,13 @@ Item {
     readonly property bool rectangular: stretch && (shape === "rounded" || shape === "square")
     property int morphDuration: Theme.reduceMotion ? 0 : 350
 
+    // A spinnable shape is built in a square and then squashed to the box, so
+    // the bumps travel around a stretched outline without leaving it.
+    property bool spinnable: false
+    property real angle: 0
+    readonly property real boxHalfX: Math.max(0, (stretch ? width : Math.min(width, height)) / 2 - borderWidth / 2)
+    readonly property real boxHalfY: Math.max(0, (stretch ? height : Math.min(width, height)) / 2 - borderWidth / 2)
+
     property var fromRadii: Shapes.radii("circle")
     property var toRadii: Shapes.radii("circle")
     property real progress: 1
@@ -32,9 +39,8 @@ Item {
 
     readonly property var points: {
         var radii = Shapes.mix(fromRadii, toRadii, progress)
-        var inset = item.borderWidth / 2
-        var halfX = Math.max(0, (item.stretch ? item.width : Math.min(item.width, item.height)) / 2 - inset)
-        var halfY = Math.max(0, (item.stretch ? item.height : Math.min(item.width, item.height)) / 2 - inset)
+        var halfX = item.spinnable ? Math.max(item.boxHalfX, item.boxHalfY) : item.boxHalfX
+        var halfY = item.spinnable ? Math.max(item.boxHalfX, item.boxHalfY) : item.boxHalfY
         var list = []
         for (var i = 0; i < radii.length; i++) {
             var a = i / radii.length * 2 * Math.PI - Math.PI / 2
@@ -83,6 +89,21 @@ Item {
         anchors.fill: parent
         visible: Theme.materialShapes && !item.rectangular
         preferredRendererType: Shape.CurveRenderer
+
+        // Applied in order: turn first, then squash.
+        transform: [
+            Rotation {
+                origin.x: item.width / 2
+                origin.y: item.height / 2
+                angle: item.spinnable ? item.angle : 0
+            },
+            Scale {
+                origin.x: item.width / 2
+                origin.y: item.height / 2
+                xScale: item.spinnable ? item.boxHalfX / Math.max(1, item.boxHalfX, item.boxHalfY) : 1
+                yScale: item.spinnable ? item.boxHalfY / Math.max(1, item.boxHalfX, item.boxHalfY) : 1
+            }
+        ]
 
         ShapePath {
             fillColor: item.color

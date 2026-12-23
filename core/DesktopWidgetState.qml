@@ -6,6 +6,7 @@ import "Util.js" as Util
 import "EditHistory.js" as EditHistory
 import "LayoutIO.js" as LayoutIO
 import "Monitors.js" as Monitors
+import "Spin.js" as Spin
 
 // Separate concepts: WidgetRegistry holds widget definitions; this singleton
 // holds placed instances and the in-progress edit-mode draft. Geometry is
@@ -336,6 +337,24 @@ Singleton {
         var next = (shapes.indexOf(shapeFor(id)) + 1) % shapes.length
         setSetting(id, "shape", shapes[next])
     }
+
+    // Spinning applies to visible backgrounds with a bumpy shape.
+    readonly property var spinModes: [
+        { key: "off", label: "No spinning" },
+        { key: "spin", label: "Spinning" },
+        { key: "beat", label: "Spin on beat" }
+    ]
+
+    function canSpin(id) {
+        return Settings.data.materialShapes && backgroundVisible(id)
+            && Spin.SHAPES.indexOf(shapeFor(id)) >= 0
+    }
+
+    function spinModeFor(id) { return Spin.mode(setting(id, "spin", "off")) }
+
+    function spinSpeedFor(id) { return Spin.rpm(setting(id, "spinSpeed", Spin.DEFAULT_RPM)) }
+
+    function pulseFor(id) { return setting(id, "pulse", false) === true }
 
     function backgroundVisible(id) {
         return setting(id, "background", true) !== false

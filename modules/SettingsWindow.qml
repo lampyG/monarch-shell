@@ -37,8 +37,30 @@ PanelWindow {
     anchors { left: true; right: true; top: true; bottom: true }
     mask: Region { item: card }
 
+    // One identity per page, in StackLayout order.
+    readonly property var meta: [
+        { name: "Appearance", glyph: "\uf1fc", shape: "flower", color: "#ffb4ab", hint: "Theme, accent and motion" },
+        { name: "Frame", glyph: "\uf096", shape: "square", color: "#ffc98b", hint: "The border around your screen" },
+        { name: "Desktop", glyph: "\uf108", shape: "cookie9", color: "#ffe08a", hint: "Wallpaper and desktop widgets" },
+        { name: "Connectivity", glyph: "\uf0ac", shape: "circle", color: "#c9e88f", hint: "Network and device shortcuts" },
+        { name: "Bounce", glyph: "\uf1e3", shape: "sunny", color: "#9fe6a8", hint: "How popups squish and settle" },
+        { name: "Hyprland", glyph: "\uf2d2", shape: "pentagon", color: "#8ce6cf", hint: "Compositor controls" },
+        { name: "Config", glyph: "\uf013", shape: "cookie12", color: "#8fdcea", hint: "Edit your Hyprland setup" },
+        { name: "Profiles", glyph: "\uf2bd", shape: "clover", color: "#93caff", hint: "Save and switch whole looks" },
+        { name: "Bluetooth", glyph: "\uf293", shape: "oval", color: "#a9bcff", hint: "Pair and connect devices" },
+        { name: "Diagnostics", glyph: "\uf0f1", shape: "triangle", color: "#c3b2ff", hint: "Check that everything works" },
+        { name: "Overview", glyph: "\uf009", shape: "square", color: "#dcadff", hint: "Your workspaces at a glance" },
+        { name: "Wi-Fi", glyph: "\uf1eb", shape: "cookie9", color: "#f3a9f0", hint: "Find and join networks" },
+        { name: "Power", glyph: "\uf011", shape: "sunny", color: "#ffa8d2", hint: "Battery and power modes" },
+        { name: "Sound", glyph: "\uf028", shape: "flower", color: "#ffa9bb", hint: "Outputs, inputs and volume" },
+        { name: "Clipboard", glyph: "\uf0ea", shape: "cookie12", color: "#e8c4a8", hint: "Things you copied" }
+    ]
+    readonly property var current: meta[section] || meta[0]
+    readonly property color tone: current.color
+    readonly property bool animate: !Theme.reduceMotion
+
     property int section: 0
-    onSectionChanged: sideScroll.ensureVisible(section)
+    onSectionChanged: { sideScroll.ensureVisible(section); if (animate) pageIn.restart() }
 
     // Launcher can request a page through ShellState; sidebar clicks stay local.
     Connections {
@@ -50,16 +72,27 @@ PanelWindow {
     FocusScope {
         id: card
         anchors.centerIn: parent
-        width: 760
-        height: Math.min(680, win.height - 96)
+        width: Math.min(880, win.width - 48)
+        height: Math.min(760, win.height - 64)
         z: 1
         focus: win.visible
+        Keys.onEscapePressed: ShellState.hide("settings")
+
+        NumberAnimation on scale {
+            id: popIn
+            running: false
+            from: 0.92; to: 1; duration: 320; easing.type: Easing.OutBack
+        }
 
         Component.onCompleted: if (win.visible) card.forceActiveFocus()
 
         Connections {
             target: win
-            function onVisibleChanged() { if (win.visible) card.forceActiveFocus() }
+            function onVisibleChanged() {
+                if (!win.visible) return
+                card.forceActiveFocus()
+                if (win.animate) popIn.restart()
+            }
         }
 
         MaterialShape {
@@ -68,8 +101,25 @@ PanelWindow {
             shape: "rounded"
             cornerRadius: Theme.radiusL + 4
             color: Theme.bodyFill
-            borderColor: Theme.borderSubtle
-            borderWidth: 1
+            borderColor: Qt.rgba(win.tone.r, win.tone.g, win.tone.b, 0.5)
+            borderWidth: 2
+            Behavior on borderColor { ColorAnimation { duration: 250 } }
+        }
+
+        // Big soft shape in the corner that morphs and drifts with the page.
+        Item {
+            anchors.fill: parent
+            MaterialShape {
+                width: 300; height: 300
+                x: parent.width - 316; y: parent.height - 316
+                shape: win.current.shape
+                color: Qt.rgba(win.tone.r, win.tone.g, win.tone.b, 0.08)
+                morphDuration: win.animate ? 600 : 0
+                RotationAnimation on rotation {
+                    running: win.visible && win.animate && Theme.materialShapes
+                    from: 0; to: 360; duration: 60000; loops: Animation.Infinite
+                }
+            }
         }
 
         RowLayout {
@@ -79,14 +129,16 @@ PanelWindow {
 
             // Sections.
             ColumnLayout {
-                Layout.preferredWidth: 150
+                Layout.preferredWidth: 176
+                Layout.maximumWidth: 176
                 Layout.fillHeight: true
                 spacing: Theme.unit
 
                 Text {
-                    text: "SETTINGS"
-                    color: Theme.accent
-                    font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 2 }
+                    text: "Settings"
+                    color: Theme.fg
+                    font { family: Theme.fontUi; pixelSize: 22; weight: Font.Bold }
+                    Layout.leftMargin: 8
                     Layout.bottomMargin: Theme.unit * 2
                 }
 
@@ -101,49 +153,81 @@ PanelWindow {
                     // Keeps the selected section on screen, e.g. when the
                     // launcher jumps straight to a page near the bottom.
                     function ensureVisible(index) {
-                        var rowH = 36 + Theme.unit
-                        var top = index * rowH
+                        var top = index * (36 + Theme.unit)
                         var maxY = Math.max(0, contentHeight - height)
                         if (top < contentY) contentY = Math.max(0, top)
                         else if (top + 36 > contentY + height) contentY = Math.min(maxY, top + 36 - height)
                     }
 
-                    ColumnLayout {
+                    // Slides between rows.
+                    Rectangle {
+                        width: sideScroll.width
+                        height: 36
+                        radius: 18
+                        y: win.section * (36 + Theme.unit)
+                        color: Qt.rgba(win.tone.r, win.tone.g, win.tone.b, 0.2)
+                        Behavior on y {
+                            enabled: win.animate
+                            NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                        }
+                        Behavior on color { ColorAnimation { duration: 250 } }
+                    }
+
+                    Column {
                         id: sideList
                         width: sideScroll.width
                         spacing: Theme.unit
 
                         Repeater {
-                            model: ["Appearance", "Frame", "Desktop", "Connectivity", "Bounce", "Hyprland", "Config", "Profiles", "Bluetooth", "Diagnostics", "Overview", "Wi-Fi", "Power", "Sound", "Clipboard"]
+                            model: win.meta
                             delegate: Item {
-                                id: sectionButton
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 36
+                                id: nav
                                 required property int index
-                                required property string modelData
+                                required property var modelData
+                                readonly property bool selected: index === win.section
+                                width: sideList.width
+                                height: 36
 
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: Theme.radiusS
-                                    color: sectionButton.index === win.section
-                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.2)
-                                        : "transparent"
-                                    Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : 140 } }
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.PageTab
+                                Accessible.name: modelData.name
+                                Accessible.onPressAction: nav.open()
+                                Keys.onReturnPressed: nav.open()
+                                Keys.onSpacePressed: nav.open()
+                                function open() { win.section = index; ShellState.settingsSection = index }
+
+                                MaterialShape {
+                                    x: 4; width: 28; height: 28
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    shape: nav.modelData.shape
+                                    color: nav.selected ? nav.modelData.color
+                                        : Qt.alpha(nav.modelData.color, hover.containsMouse ? 0.35 : 0.16)
+                                    rotation: Theme.materialShapes && (nav.selected || hover.containsMouse) ? 45 : 0
+                                    scale: nav.selected ? 1.1 : 1
+                                    Behavior on rotation { enabled: win.animate; NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                                    Behavior on scale { enabled: win.animate; NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                                }
+                                CenteredGlyph {
+                                    x: 4; width: 28; height: parent.height
+                                    glyph: nav.modelData.glyph
+                                    color: nav.selected ? "#2a1a1a" : nav.modelData.color
+                                    size: 13
                                 }
                                 Text {
-                                    anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-                                    text: sectionButton.modelData
-                                    color: sectionButton.index === win.section ? Theme.accent : Theme.muted
-                                    font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                                    anchors { left: parent.left; leftMargin: 42; verticalCenter: parent.verticalCenter }
+                                    text: nav.modelData.name
+                                    color: nav.selected || hover.containsMouse || nav.activeFocus ? Theme.fg : Theme.muted
+                                    font { family: Theme.fontUi; pixelSize: Theme.sizeBody; weight: nav.selected ? Font.DemiBold : Font.Normal }
                                 }
                                 MouseArea {
+                                    id: hover
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: { win.section = sectionButton.index; ShellState.settingsSection = sectionButton.index }
+                                    onClicked: nav.open()
                                 }
                             }
                         }
-
                     }
                 }
 
@@ -151,19 +235,67 @@ PanelWindow {
                     text: "monarch-shell"
                     color: Theme.muted
                     font { family: Theme.fontMono; pixelSize: 10 }
+                    Layout.leftMargin: 8
                 }
             }
 
-            Rectangle {
-                Layout.preferredWidth: 1
+            ColumnLayout {
+                Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: Theme.borderSubtle
-            }
+                spacing: Theme.unit * 3
+
+                // Page banner: the shape morphs into the new page's shape.
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 76
+                    radius: Theme.radiusL
+                    color: Qt.alpha(win.tone, 0.14)
+                    Behavior on color { ColorAnimation { duration: 250 } }
+
+                    MaterialShape {
+                        x: 12; width: 54; height: 54
+                        anchors.verticalCenter: parent.verticalCenter
+                        shape: win.current.shape
+                        color: win.tone
+                        RotationAnimation on rotation {
+                            running: win.visible && win.animate && Theme.materialShapes
+                            from: 0; to: 360; duration: 18000; loops: Animation.Infinite
+                        }
+                    }
+                    CenteredGlyph {
+                        x: 12; width: 54; height: parent.height
+                        glyph: win.current.glyph
+                        color: "#2a1a1a"
+                        size: 22
+                    }
+                    Column {
+                        anchors { left: parent.left; leftMargin: 82; right: parent.right; rightMargin: 44; verticalCenter: parent.verticalCenter }
+                        Text {
+                            text: win.current.name
+                            color: Theme.fg
+                            font { family: Theme.fontUi; pixelSize: 24; weight: Font.Bold }
+                        }
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: win.current.hint
+                            color: Theme.muted
+                            font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                        }
+                    }
+                }
 
             StackLayout {
                 id: pages
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                clip: true
+                transform: Translate { id: slide }
+                ParallelAnimation {
+                    id: pageIn
+                    NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: 220 }
+                    NumberAnimation { target: slide; property: "y"; from: 28; to: 0; duration: 340; easing.type: Easing.OutBack }
+                }
                 currentIndex: win.section
 
                 // Appearance ------------------------------------------------
@@ -220,8 +352,13 @@ PanelWindow {
                                 required property var modelData
                                 MaterialShape {
                                     anchors.fill: parent
-                                    shape: "circle"
+                                    readonly property bool picked: modelData.color === Settings.data.accent
+                                    shape: picked ? "cookie9" : "circle"
                                     color: modelData.color
+                                    scale: picked ? 1.2 : 1
+                                    rotation: picked && Theme.materialShapes ? 90 : 0
+                                    Behavior on scale { enabled: win.animate; NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                                    Behavior on rotation { enabled: win.animate; NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
                                     borderWidth: modelData.color === Settings.data.accent ? 2 : 0
                                     borderColor: Theme.fg
                                 }
@@ -550,12 +687,18 @@ PanelWindow {
                 SoundPage { }
                 ClipboardPage { }
             }
+            }
         }
 
         IconButton {
-            anchors { right: parent.right; rightMargin: 8; top: parent.top; topMargin: 8 }
+            // Middle of the page banner's right end.
+            anchors { right: parent.right; rightMargin: Theme.unit * 6; verticalCenter: parent.top; verticalCenterOffset: Theme.unit * 3 + 38 }
+            z: 10
+            width: 38
+            height: 38
+            accessibleName: "Close settings"
             glyph: "\uf00d"
-            tint: Theme.muted
+            tint: Theme.fg
             onClicked: ShellState.hide("settings")
         }
     }

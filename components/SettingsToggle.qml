@@ -79,12 +79,14 @@ Item {
             x: root.checked ? 24 : 2
             width: 22
             height: 22
-            shape: "circle"
+            shape: root.checked ? "cookie9" : "circle"
             color: root.checked ? Theme.accent : Theme.muted
+            rotation: root.checked && Theme.materialShapes ? 180 : 0
+            Behavior on rotation { NumberAnimation { duration: Theme.reduceMotion ? 0 : 300; easing.type: Easing.OutBack } }
             Behavior on x {
                 NumberAnimation {
-                    duration: Theme.reduceMotion ? 0 : 160
-                    easing.type: Easing.OutCubic
+                    duration: Theme.reduceMotion ? 0 : 260
+                    easing.type: Easing.OutBack
                 }
             }
         }

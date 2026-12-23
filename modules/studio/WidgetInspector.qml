@@ -173,6 +173,32 @@ StudioPanel {
                 current: DesktopWidgetState.shapeFor(inspector.instanceId)
                 onPicked: function(key) { DesktopWidgetState.setSetting(inspector.instanceId, "shape", key) }
             }
+            SettingsToggle {
+                width: parent.width
+                label: "Pulse on beat"
+                checked: DesktopWidgetState.pulseFor(inspector.instanceId)
+                onToggled: DesktopWidgetState.setSetting(inspector.instanceId, "pulse", !checked)
+            }
+            SettingsChoice {
+                width: parent.width
+                visible: DesktopWidgetState.canSpin(inspector.instanceId)
+                options: DesktopWidgetState.spinModes
+                current: DesktopWidgetState.spinModeFor(inspector.instanceId)
+                onPicked: function(key) { DesktopWidgetState.setSetting(inspector.instanceId, "spin", key) }
+            }
+            SettingsSlider {
+                width: parent.width
+                visible: DesktopWidgetState.canSpin(inspector.instanceId)
+                    && DesktopWidgetState.spinModeFor(inspector.instanceId) === "spin"
+                label: "Spin speed"
+                suffix: "rpm"
+                from: 1
+                to: 60
+                value: DesktopWidgetState.spinSpeedFor(inspector.instanceId)
+                onMoved: function(v) {
+                    DesktopWidgetState.setSetting(inspector.instanceId, "spinSpeed", Math.round(v))
+                }
+            }
 
             SectionLabel { text: "LAYER (RAISED WIDGETS ARE CLICK-THROUGH)" }
             SettingsChoice {

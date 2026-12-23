@@ -10,6 +10,8 @@ VolumeSlider 1.0 VolumeSlider.qml
 SettingsToggle 1.0 SettingsToggle.qml
 SettingsSlider 1.0 SettingsSlider.qml
 MaterialShape 1.0 MaterialShape.qml
+ShapeSpin 1.0 ShapeSpin.qml
+CenteredGlyph 1.0 CenteredGlyph.qml
 SettingsChoice 1.0 SettingsChoice.qml
 RoundedImage 1.0 RoundedImage.qml
 LineEdit 1.0 LineEdit.qml

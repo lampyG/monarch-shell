@@ -25,6 +25,8 @@ Item {
                 readonly property bool selected: modelData.key === root.current
                 width: chipText.implicitWidth + 24
                 height: 28
+                scale: hover.pressed ? 0.93 : hover.containsMouse ? 1.07 : 1
+                Behavior on scale { NumberAnimation { duration: Theme.reduceMotion ? 0 : 180; easing.type: Easing.OutBack } }
 
                 activeFocusOnTab: true
                 Accessible.role: Accessible.RadioButton
