@@ -372,10 +372,26 @@ PanelWindow {
                     }
                     SettingsToggle {
                         label: "ASCII wallpaper"
-                        detail: "Stops mpvpaper and hyprpaper while on"
+                        detail: "Draw the wallpaper as coloured characters"
                         checked: Settings.data.asciiWallpaper
                         onToggled: Settings.set("asciiWallpaper", !Settings.data.asciiWallpaper)
                         Layout.fillWidth: true
+                    }
+                    Text {
+                        text: "Wallpaper transition (ASCII mode uses matrix)"
+                        color: Theme.fg
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall + 1 }
+                    }
+                    SettingsChoice {
+                        options: [
+                            { key: "circle", label: "Circle" }, { key: "wipe", label: "Wipe" },
+                            { key: "diamond", label: "Diamond" }, { key: "blinds", label: "Blinds" },
+                            { key: "pixels", label: "Pixels" }, { key: "random", label: "Random" },
+                            { key: "none", label: "None" }
+                        ]
+                        current: Settings.data.wallpaperTransition
+                        Layout.fillWidth: true
+                        onPicked: function(key) { Settings.set("wallpaperTransition", key) }
                     }
                     SettingsToggle {
                         label: "Hide contour"

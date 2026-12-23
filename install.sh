@@ -104,16 +104,33 @@ check optional cava            "audio visualizer widget"
 check optional matugen         "wallpaper-based colours"
 
 echo
-echo "Wallpaper picker:"
+echo "Wallpapers:"
 check optional python3         "wp-picker"
 if python3 -c 'import PySide6' >/dev/null 2>&1; then
     echo "  ok   PySide6"
 else
     echo "  miss PySide6            wp-picker window"
 fi
+check optional ffmpeg          "video thumbnails and colours"
+
+# The shell draws wallpapers itself; video ones need the Qt 6 Multimedia module.
+QT_QML="$(qtpaths6 --query QT_INSTALL_QML 2>/dev/null || true)"
+if [[ -d "${QT_QML:-/usr/lib/qt6/qml}/QtMultimedia" ]]; then
+    echo "  ok   QtMultimedia"
+else
+    echo "  miss QtMultimedia       video wallpapers (qt6-multimedia)"
+fi
+if python3 -c 'import cv2, numpy' >/dev/null 2>&1; then
+    echo "  ok   OpenCV + NumPy"
+else
+    echo "  miss OpenCV + NumPy     ASCII wallpaper mode"
+fi
+check optional zenity          "file chooser of the ASCII media widget"
+
+echo
+echo "Only for wp-picker when the shell is not running:"
 check optional hyprpaper       "still wallpapers"
 check optional mpvpaper        "video wallpapers"
-check optional ffmpeg          "video thumbnails"
 
 if command -v fc-list >/dev/null 2>&1 && ! fc-list | grep -i 'JetBrainsMono Nerd Font' >/dev/null; then
     echo

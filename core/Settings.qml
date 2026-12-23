@@ -63,6 +63,7 @@ Singleton {
             data.lowBatteryCritical = Math.round(Util.clamp(value, 3, Math.max(3, data.lowBatteryWarn - 1), 8))
         else if (key === "nightLightTemp") data.nightLightTemp = Math.round(Util.clamp(value, 2500, 6500, 4000))
         else if (key === "asciiWallpaper") data.asciiWallpaper = !!value
+        else if (key === "wallpaperTransition") data.wallpaperTransition = String(value)
         else if (key === "pfp") data.pfp = Pfp.validPath(value)
         else {
             console.warn("monarch-shell: unknown setting:", key)
@@ -168,6 +169,7 @@ Singleton {
             property real nightLightTemp: 4000
             property string pfp: ""
             property bool asciiWallpaper: false
+            property string wallpaperTransition: "circle"
             // Wallpapers picked while ASCII mode is on: {monitor: path} as JSON.
             property string asciiWallpapers: "{}"
         }

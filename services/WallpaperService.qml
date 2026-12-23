@@ -63,24 +63,23 @@ Singleton {
         root.allFiles = out
     }
 
+    // What wp-picker last applied. "" is the entry for every screen.
     function currentFor(monitor) {
-        if (AsciiService.enabled) {
-            var picked = AsciiService.picks()[monitor]
-            if (picked) return picked
-        }
-        return savedFor(monitor)
+        var w = wpState.adapter.wallpapers || {}
+        return w[monitor] || w[""] || ""
     }
 
-    // What wp-picker last applied.
-    function savedFor(monitor) {
-        var w = wpState.adapter.wallpapers
-        return (w && w[monitor]) ? w[monitor] : ""
-    }
+    // Where the last pick was made: {monitor, path, x, y, w, h, at}.
+    property var origin: null
 
-    function setWallpaper(monitor, path) {
+    // card: the clicked item, if there is one, so the wallpaper can fly out of it.
+    function setWallpaper(monitor, path, card) {
         if (!monitor || !path) return
-        // wp-picker would start a wallpaper daemon again, so skip it here.
-        if (AsciiService.enabled) { AsciiService.pick(monitor, path); return }
+        if (card) {
+            var r = card.mapToItem(null, 0, 0, card.width, card.height)
+            root.origin = { monitor: monitor, path: path, at: Date.now() / 1000,
+                            x: r.x, y: r.y, w: r.width, h: r.height }
+        }
         setter.exec(["wp-picker", "--set", path, "--monitor", monitor])
     }
 
@@ -105,6 +104,44 @@ Singleton {
         }
         adapter: JsonAdapter {
             property var wallpapers: ({})
+            property var origin: null
+            onOriginChanged: if (origin) root.origin = origin
+            onWallpapersChanged: root.takeOver()
+        }
+    }
+
+    // Tells wp-picker that the shell draws the wallpaper, so it starts no daemon.
+    Component.onCompleted: Quickshell.execDetached(["sh", "-c",
+        'echo "$1" > "$XDG_RUNTIME_DIR/monarch-shell.wallpaper"', "sh", String(Quickshell.processId)])
+
+    // Other wallpaper daemons would cover the shell's layer. Login autostarts
+    // can launch one after the shell, so check a few more times. Nothing is
+    // stopped until there is a wallpaper to show in its place.
+    function takeOver() {
+        if (!Object.keys(wpState.adapter.wallpapers || {}).length) return
+        stopDaemons()
+        retry.tries = 0
+        retry.restart()
+    }
+    function stopDaemons() {
+        if (!killer.running) killer.running = true
+    }
+
+    Process {
+        id: killer
+        command: ["sh", "-c",
+            "systemctl --user stop hyprpaper.service 2>/dev/null; "
+            + "pkill -x 'mpvpaper|mpvpaper-holder|hyprpaper|swaybg|swww-daemon|awww-daemon'; true"]
+    }
+
+    Timer {
+        id: retry
+        property int tries: 0
+        interval: 4000
+        repeat: true
+        onTriggered: {
+            root.stopDaemons()
+            if (++tries >= 4) stop()
         }
     }
 

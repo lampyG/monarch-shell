@@ -189,7 +189,7 @@ Item {
                     onClicked: {
                         // Glide the clicked row to the centre, then apply it.
                         if (row.offset !== 0) panel.select(row.offset)
-                        WallpaperService.setWallpaper(panel.monitor, row.path)
+                        WallpaperService.setWallpaper(panel.monitor, row.path, this)
                     }
                     onWheel: function(wheel) {
                         panel.wheelStep(wheel.angleDelta.y)

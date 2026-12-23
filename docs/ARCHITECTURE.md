@@ -28,6 +28,7 @@ one `NotificationToast`, one `DesktopWidgetLayer`, and one `PopupEditor`
 | `components/` | `qs.components` reusable visuals/controls: `IconButton`, `EditButton`, `MaterialShape` (+ `shapes.js`), `GlassSurface`, `GlassButton`, `Pill`, `Tray`, `VolumeSlider`, `SettingsToggle/Slider/Choice`, `RoundedImage`, `DesktopWidgetWindow` |
 | `modules/` | `qs.modules` popup/editor content: `TopBar`, `SidePanel`, `QuickPanel`, `Launcher`, `Notifications`, `NotificationToast`, `SettingsWindow`, `PopupEditor`/Ghost/Inspector, `DesktopWidgetLayer`/Editor; plus `modules/widgets/` widget QML files |
 | `services/` | `qs.services` singletons: `WallpaperService`, `SystemService`, `ThumbnailService`, `RecorderService`, `AudioVisualizerService` |
+| `modules/Wallpaper*.qml` | `WallpaperLayer` (one per screen) → `WallpaperView` (transitions, `reveal.frag`) → `WallpaperSlot` (image or video); `WallpaperFlight` (fly-out, `flight.frag`). Source of truth: `~/.config/wp-picker/state.json` |
 | `lock/` | `qs.lock` (aliased `LockUi` in shell.qml): `Theme`, `LockScreen`, `PowerButton`, `LangWidget`, local `MaterialShape`/`shapes.js` |
 
 ## State and configuration

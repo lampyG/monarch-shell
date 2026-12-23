@@ -4,6 +4,15 @@ Changes made on top of the uploaded `monarch-shell.zip`. QML syntax check
 (`tools/check-qml.sh`) and `tests/run.sh` pass. Nothing here has been run in a
 live Quickshell session, so treat runtime behaviour as untested.
 
+## Wallpaper engine and transitions
+
+- The shell draws wallpapers on its background layer instead of `hyprpaper` and
+  `mpvpaper`; ASCII mode uses the same layer and the same saved choice.
+- Transitions: circle, wipe, diamond, blinds, pixels, random, none; matrix for
+  ASCII. Still pictures fly out of the picker before the circle.
+- `install.sh`, README and Settings text updated to match.
+- Not yet run under Quickshell or Hyprland.
+
 ## Top panel
 
 - **Double-click to stretch.** Double-clicking the top panel's hover strip (the

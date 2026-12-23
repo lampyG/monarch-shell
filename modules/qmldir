@@ -12,5 +12,8 @@ PopupEditor 1.0 PopupEditor.qml
 PopupGhost 1.0 PopupGhost.qml
 PopupInspector 1.0 PopupInspector.qml
 Dashboard 1.0 Dashboard.qml
-AsciiWallpaperLayer 1.0 AsciiWallpaperLayer.qml
+WallpaperLayer 1.0 WallpaperLayer.qml
 OsdPill 1.0 OsdPill.qml
+WallpaperSlot 1.0 WallpaperSlot.qml
+WallpaperView 1.0 WallpaperView.qml
+WallpaperFlight 1.0 WallpaperFlight.qml

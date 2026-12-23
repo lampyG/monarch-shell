@@ -157,3 +157,9 @@ Everything below must be checked in a live session before being relied on.
 - Outside-click dismissal is still not implemented (needs a full-screen input region, which changes the click-through contract).
 - Hardcoded durations/radii/font sizes are not fully migrated to Theme tokens.
 - Contrast audit reports; it does not auto-correct palettes.
+
+## Wallpaper engine
+
+- Not run under Quickshell or Hyprland: the flight overlay, the card position in
+  the `wp-picker` window and daemon takeover are unverified.
+- Videos, GIFs and keyboard or profile changes skip the fly-out.

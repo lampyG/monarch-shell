@@ -2,7 +2,8 @@
 """
 wp-picker - wallpaper picker with AUTOMATIC backend selection.
 
-Backend is chosen from the file type and the running session:
+While monarch-shell is running it draws the wallpaper itself, so wp-picker only
+records the choice.  Otherwise the backend is chosen from the file type and session:
 
   Hyprland : image -> hyprpaper   | video/gif -> mpvpaper
   KDE      : image -> plasma-apply-wallpaperimage | video -> first frame (needs ffmpeg)
@@ -233,6 +234,32 @@ def first_frame(video):
     return out
 
 
+# ---- monarch-shell -------------------------------------------------------
+def shell_renders():
+    """True while monarch-shell is running and drawing the wallpaper itself."""
+    try:
+        marker = Path(os.environ["XDG_RUNTIME_DIR"]) / "monarch-shell.wallpaper"
+        return Path(f"/proc/{int(marker.read_text())}").exists()
+    except (KeyError, OSError, ValueError):
+        return False
+
+
+def picker_card(screen):
+    """Screen position of the focused card in the picker window, for the fly-out."""
+    try:
+        win = json.loads(run(["hyprctl", "activewindow", "-j"], capture=True).stdout)
+        mons = json.loads(run(["hyprctl", "monitors", "-j"], capture=True).stdout)
+        mon = next(m for m in mons if m["id"] == win["monitor"])
+        if win["class"] != "wp-picker" or screen not in (ALL, mon["name"]):
+            return None
+        w, h = 470, 264  # the carousel's centre card
+        return {"monitor": mon["name"], "w": w, "h": h,
+                "x": win["at"][0] - mon["x"] + (win["size"][0] - w) / 2,
+                "y": win["at"][1] - mon["y"] + win["size"][1] / 2 - 25 - h / 2}
+    except Exception:
+        return None
+
+
 # ---- video ---------------------------------------------------------------
 MPV_OPTS = "no-audio loop hwdec=auto panscan=1.0"
 
@@ -329,7 +356,7 @@ def apply_image_generic(path, targets, everything):
 
 
 # ---- dispatcher ----------------------------------------------------------
-def apply(path, monitor=None):
+def apply(path, monitor=None, card=None):
     """
     Apply a wallpaper; the backend is picked automatically.
     monitor: a screen name, ALL for every screen, or None for the default (HDMI).
@@ -358,7 +385,12 @@ def apply(path, monitor=None):
     for t in targets:
         walls[t or ""] = str(path)
 
-    if kind == "video":
+    if shell_renders():
+        # Recording the choice is all it takes; save before the slow Matugen run.
+        origin = dict(card, path=str(path), at=time.time()) if card else None
+        save_state(wallpapers=walls, origin=origin)
+        backend = "monarch-shell"
+    elif kind == "video":
         if session == "kde":
             backend = apply_image_kde(first_frame(path)) + " (video frame only on KDE)"
         else:
@@ -1098,7 +1130,7 @@ def run_gui():
             self._set_status("Applying " + Path(path).name + " ...")
             QGuiApplication.processEvents()
             try:
-                result = apply_path(path, self._screen)
+                result = apply_path(path, self._screen, picker_card(self._screen))
                 self._palette = load_palette()
                 self.paletteChanged.emit()
                 self._set_status("Applied: " + result)
@@ -1142,6 +1174,8 @@ def restore():
     walls = st.get("wallpapers") or ({"": st["current"]} if st.get("current") else {})
     if not walls:
         return print("nothing to restore yet")
+    if shell_renders():
+        return print("monarch-shell is drawing the wallpaper")
     wait_for_session()
 
     # Hyprland: start hyprpaper ONCE with every screen's image (no flicker/restarts)

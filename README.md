@@ -56,8 +56,9 @@ and an integrated session lock.
 - Laptop extras, all optional and detected at start-up: `brightnessctl` (screen
   and keyboard backlight), `power-profiles-daemon` (power modes), `hyprsunset`
   (night light), `libnotify` (`notify-send`, for low-battery alerts)
-- Optional: `ffmpeg` (video wallpaper thumbnails), `cava` (audio visualizer
+- Optional: `ffmpeg` (video thumbnails and colours), `cava` (audio visualizer
   widget), Matugen (dynamic colours), `qsb` (rebuild shaders)
+- Video wallpapers: Qt 6 Multimedia. ASCII mode: Python with OpenCV and NumPy
 - `tools/wp-picker` is bundled; run `./install.sh` to put it on your PATH
 
 Three sample wallpapers ship in `Wallpapers/` (one each in `blue/`, `neutral/`
@@ -77,12 +78,24 @@ panel calls `wp-picker --set FILE --monitor NAME` to apply a wallpaper and reads
 Without `wp-picker` the rest of the shell works, but the wallpaper panel can't
 apply anything.
 
+### Wallpapers and transitions
+
+While the shell runs, it draws the wallpaper (image, video or ASCII) on its own
+background layer and stops `hyprpaper`, `mpvpaper`, `swaybg`, `swww` and `awww`.
+`wp-picker` then only records your choice and runs Matugen.
+
+Choose the transition in Settings → Desktop: Circle (default), Wipe, Diamond,
+Blinds, Pixels, Random or None. ASCII mode always uses a matrix rain. With
+Circle, a still picture picked in the side panel or the `wp-picker` window first
+flies out of it to the centre of the screen.
+
 ### Wallpaper picker
 
 `./install.sh` links `tools/wp-picker` into `~/.local/bin/wp-picker` (override
 with `BIN_DIR=/some/path ./install.sh`) and sets the picker's default folder to
 this checkout's `Wallpapers/`. It is safe to re-run and backs up any existing
-binary and wallpaper state. For autostart, add to `hyprland.lua`:
+binary and wallpaper state. The shell restores wallpapers itself; `--restore`
+is only needed for sessions without the shell. In `hyprland.lua`: `hyprland.lua`:
 
 ```lua
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("qs -c monarch-shell ipc call monarch-power brightnessUp"))
@@ -265,7 +278,8 @@ install.sh       install the bundled wp-picker onto PATH
 tools/           bundled wp-picker (Python/PySide6 wallpaper picker)
 theme/           Theme, Motion (design tokens; read Settings)
 animations/      Spring, Fade, StaggeredReveal, Jelly
-shaders/         surface.frag (frame + up to 8 bodies), liquidglass.frag, roundedimage.frag (+ .qsb)
+shaders/         surface.frag (frame + up to 8 bodies), liquidglass.frag, roundedimage.frag,
+                 reveal.frag and flight.frag (wallpaper transitions) (+ .qsb)
 surfaces/        SurfaceField, Surface, FrameReserve
 core/            ShellState (IPC), FocusState, Settings, Matugen, WidgetRegistry,
                  DesktopWidgetState, PopupConfig, PopupEditState, Util.js, MotionData.js

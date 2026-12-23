@@ -207,7 +207,7 @@ Scope {
                 extraEdge: PopupConfig.get("top", "edge")
             }
             DesktopWidgetLayer { screenInfo: modelData }
-            AsciiWallpaperLayer { screenInfo: modelData }
+            WallpaperLayer { screenInfo: modelData }
             OsdPill { screenInfo: modelData }
             PopupEditor {
                 screenInfo: modelData

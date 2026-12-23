@@ -4,10 +4,11 @@ import QtMultimedia
 Item {
     id: root
     property string path: ""
+    readonly property bool ready: player.position > 0
 
     MediaPlayer {
         id: player
-        source: root.path ? "file://" + root.path : ""
+        source: root.path ? "file://" + root.path.split("/").map(encodeURIComponent).join("/") : ""
         videoOutput: screen
         loops: MediaPlayer.Infinite
         onMediaStatusChanged: {

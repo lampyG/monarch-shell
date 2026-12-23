@@ -22,7 +22,7 @@ Item {
             var path = chosen.text.replace(/\n$/, "")
             if (code === 0 && path) {
                 Settings.set("asciiWallpaper", true)
-                AsciiService.pick(widget.monitor, path)
+                WallpaperService.setWallpaper(widget.monitor, path)
             }
             else if (code !== 1) console.warn("monarch-shell: file chooser failed, is zenity installed?", code)
         }
