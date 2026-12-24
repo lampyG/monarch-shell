@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "WidgetSchema.js" as WidgetSchema
+import "ShapeGeometry.js" as ShapeGeometry
 
 // Definitions only: stable widget types, their component, default geometry,
 // and presentation metadata. Placed instances live in DesktopWidgetState.
@@ -15,10 +16,18 @@ import "WidgetSchema.js" as WidgetSchema
 //       the editor builds its inspector controls from it and values are
 //       validated on load/import. The widget reads them with
 //       DesktopWidgetState.setting(instanceId, key, default).
+//   bare                                                 no card behind the widget,
+//       no content margins, and no shell background/spin/pulse controls
+//   offscreen                                            may hang past the screen
+//       edges and be larger than the screen
 //   services: ["audio", ...]                            informational only
 //   version                                             widget API version (1)
 Singleton {
     id: registry
+
+    readonly property var closedShapes: ShapeGeometry.keys(function(f) { return !f.open })
+    readonly property var openShapes: ShapeGeometry.keys(function(f) { return f.open })
+    readonly property var corneredShapes: ShapeGeometry.keys(function(f) { return f.corners })
 
     readonly property var definitions: [
         {
@@ -116,6 +125,62 @@ Singleton {
             ]
         },
         {
+            id: "shape",
+            name: "Shape",
+            description: "Basic and Material 3 shapes, filled or outlined, still or spinning.",
+            glyph: "\uf219",
+            category: "Decoration",
+            component: Qt.resolvedUrl("../modules/widgets/ShapeWidget.qml"),
+            width: 200,
+            height: 200,
+            // Small enough for dots and divider lines, limited only by the screen.
+            minWidth: 48,
+            minHeight: 24,
+            maxWidth: 8192,
+            maxHeight: 8192,
+            bare: true,
+            offscreen: true,
+            version: 1,
+            settings: [
+                { key: "figure", label: "Shape", type: "shape", default: "cookie9", section: "SHAPE",
+                    values: ShapeGeometry.keys() },
+                { key: "rounding", label: "Corner rounding", type: "number", default: 0, min: 0, max: 100, step: 5,
+                    suffix: "%", when: { figure: registry.corneredShapes } },
+                { key: "starPoints", label: "Star points", type: "number", default: 5, min: 3, max: 16, step: 1,
+                    when: { figure: "star" } },
+                { key: "starDepth", label: "Inner radius", type: "number", default: 45, min: 10, max: 90, step: 5,
+                    suffix: "%", when: { figure: "star" } },
+                { key: "sweep", label: "Arc length", type: "number", default: 75, min: 5, max: 95, step: 5,
+                    suffix: "%", when: { figure: "arc" } },
+
+                { key: "filled", label: "Filled", type: "bool", default: true, section: "STYLE",
+                    when: { figure: registry.closedShapes } },
+                { key: "lineWidth", label: "Line width", type: "number", default: 10, min: 1, max: 64, step: 1,
+                    suffix: "px", when: [{ filled: false }, { figure: registry.openShapes }] },
+                { key: "dashed", label: "Dashed line", type: "bool", default: false,
+                    when: [{ filled: false }, { figure: registry.openShapes }] },
+                { key: "color", label: "Color", type: "color", default: "accent" },
+                { key: "gradient", label: "Gradient", type: "bool", default: false,
+                    when: { filled: true, figure: registry.closedShapes } },
+                { key: "color2", label: "Second color", type: "color", default: "secondary",
+                    when: { gradient: true, filled: true, figure: registry.closedShapes } },
+                { key: "opacity", label: "Opacity", type: "number", default: 100, min: 5, max: 100, step: 5,
+                    suffix: "%" },
+                { key: "stretch", label: "Stretch to widget size", type: "bool", default: false },
+                { key: "rotation", label: "Rotation", type: "number", default: 0, min: 0, max: 345, step: 15,
+                    suffix: "°" },
+
+                { key: "spin", label: "Spinning", type: "choice", default: "off", section: "MOTION", options: [
+                    { value: "off", label: "Still" }, { value: "spin", label: "Spinning" },
+                    { value: "beat", label: "Spin on beat" } ] },
+                { key: "spinSpeed", label: "Spin speed", type: "number", default: 6, min: 1, max: 60, step: 1,
+                    suffix: "rpm", when: { spin: "spin" } },
+                { key: "direction", label: "Direction", type: "choice", default: "cw", when: { spin: ["spin", "beat"] },
+                    options: [ { value: "cw", label: "Clockwise" }, { value: "ccw", label: "Counterclockwise" } ] },
+                { key: "pulse", label: "Pulse on beat", type: "bool", default: false }
+            ]
+        },
+        {
             id: "system",
             name: "System",
             description: "Wi-Fi, volume and keyboard layout.",
@@ -141,6 +206,16 @@ Singleton {
     function label(widgetId) {
         var def = definition(widgetId)
         return def ? def.name : widgetId
+    }
+
+    function bare(widgetId) {
+        var def = definition(widgetId)
+        return !!(def && def.bare)
+    }
+
+    function offscreen(widgetId) {
+        var def = definition(widgetId)
+        return !!(def && def.offscreen)
     }
 
     function schema(widgetId) {

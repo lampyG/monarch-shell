@@ -2,10 +2,14 @@
 
 // Widget configuration schemas (declared in WidgetRegistry). A schema is a
 // list of fields:
-//   { key, label, type: "bool"|"choice"|"number"|"text", default,
+//   { key, label, type: "bool"|"choice"|"number"|"text"|"shape"|"color", default,
 //     options: [{ value, label }]  (choice)
-//     min, max, step                (number)
-//     maxLength                     (text) }
+//     values: [string]              (shape)
+//     min, max, step, suffix        (number)
+//     maxLength                     (text)
+//     section                       heading shown above this field
+//     when                          show only if it matches, see shown() }
+// A color is a theme swatch name (COLORS) or "#rrggbb".
 // Keys not in the schema (background, shape...) are shell-level and pass
 // through untouched.
 
@@ -15,7 +19,14 @@ function field(schema, key) {
     return null
 }
 
+var COLORS = ["accent", "secondary", "text", "muted", "surface", "success", "warning", "danger"]
+
 function coerceValue(f, value) {
+    if (f.type === "shape") return f.values.indexOf(value) >= 0 ? value : f.default
+    if (f.type === "color") {
+        if (COLORS.indexOf(value) >= 0) return value
+        return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : f.default
+    }
     if (f.type === "bool") return value === undefined ? !!f.default : !!value
     if (f.type === "number") {
         var n = Number(value)
@@ -62,6 +73,17 @@ function valueOf(schema, settings, key) {
     return v === undefined ? f.default : coerceValue(f, v)
 }
 
+// `when` is { key: value or [values] } (all keys must match), or a list of such
+// objects of which any one may match.
+function shown(schema, settings, f) {
+    if (!f.when) return true
+    return [].concat(f.when).some(function(rule) {
+        for (var key in rule)
+            if ([].concat(rule[key]).indexOf(valueOf(schema, settings, key)) < 0) return false
+        return true
+    })
+}
+
 if (typeof module !== "undefined") module.exports = {
-    field: field, coerceValue: coerceValue, defaults: defaults, coerce: coerce, valueOf: valueOf
+    shown: shown, COLORS: COLORS, field: field, coerceValue: coerceValue, defaults: defaults, coerce: coerce, valueOf: valueOf
 }

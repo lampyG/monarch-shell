@@ -136,12 +136,24 @@ Singleton {
             id: raw.id && typeof raw.id === "string" ? raw.id : newId(),
             widgetId: def.id,
             screen: raw.screen && typeof raw.screen === "string" ? raw.screen : "",
-            x: Util.clamp(Number(raw.x) || 0, 0, 0.98),
-            y: Util.clamp(Number(raw.y) || 0, 0, 0.98),
+            x: Util.clamp(Number(raw.x) || 0, def.offscreen ? -20 : 0, 0.999),
+            y: Util.clamp(Number(raw.y) || 0, def.offscreen ? -20 : 0, 0.999),
             w: w,
             h: h,
             settings: settings
         }
+    }
+
+    // Fit an instance's size and position to a screen. Off-screen widgets may be
+    // bigger than it and hang over its edges.
+    function fitToScreen(item, sw, sh) {
+        var lim = limitsFor(item.widgetId)
+        var free = WidgetRegistry.offscreen(item.widgetId)
+        item.w = Util.clamp(item.w, lim.minW, Math.max(lim.minW, free ? lim.maxW : Math.min(lim.maxW, sw)))
+        item.h = Util.clamp(item.h, lim.minH, Math.max(lim.minH, free ? lim.maxH : Math.min(lim.maxH, sh)))
+        var pos = Monitors.clampPosition(item.x, item.y, item.w, item.h, sw, sh, free)
+        item.x = pos.x
+        item.y = pos.y
     }
 
     function newId() {
@@ -287,8 +299,15 @@ Singleton {
             record()
             var copy = Util.clone(target[i])
             copy.id = newId()
-            copy.x = Util.clamp(copy.x + 0.05, 0, 0.9)
-            copy.y = Util.clamp(copy.y + 0.05, 0, 0.9)
+            var on = screenByName(copy.screen)
+            if (WidgetRegistry.offscreen(copy.widgetId) && on) {
+                copy.x += 0.05
+                copy.y += 0.05
+                fitToScreen(copy, on.width, on.height)
+            } else {
+                copy.x = Util.clamp(copy.x + 0.05, 0, 0.9)
+                copy.y = Util.clamp(copy.y + 0.05, 0, 0.9)
+            }
             if (editMode) draft = draft.concat([copy])
             else instances = instances.concat([copy])
             selectedId = copy.id
@@ -333,7 +352,22 @@ Singleton {
         return shapes.indexOf(name) >= 0 ? name : "rounded"
     }
 
+    // "Bare" widgets (the Shape widget) draw themselves: no card, and "next
+    // shape" steps through their own figures instead of card backgrounds.
+    function isBare(id) {
+        var item = get(id)
+        return item ? WidgetRegistry.bare(item.widgetId) : false
+    }
+
     function cycleShape(id: string) {
+        if (isBare(id)) {
+            var item = get(id)
+            var field = WidgetRegistry.schema(item.widgetId).filter(function(f) { return f.type === "shape" })[0]
+            if (!field) return
+            var at = field.values.indexOf(setting(id, field.key, field.default))
+            setSetting(id, field.key, field.values[(at + 1) % field.values.length])
+            return
+        }
         var next = (shapes.indexOf(shapeFor(id)) + 1) % shapes.length
         setSetting(id, "shape", shapes[next])
     }
@@ -357,6 +391,7 @@ Singleton {
     function pulseFor(id) { return setting(id, "pulse", false) === true }
 
     function backgroundVisible(id) {
+        if (isBare(id)) return false
         return setting(id, "background", true) !== false
     }
 
@@ -393,8 +428,10 @@ Singleton {
         record()
         var sw = Math.max(1, screenWidth)
         var sh = Math.max(1, screenHeight)
-        item.x = Util.clamp(x / sw, 0, Math.max(0, sw - item.w) / sw)
-        item.y = Util.clamp(y / sh, 0, Math.max(0, sh - item.h) / sh)
+        var pos = Monitors.clampPosition(x / sw, y / sh, item.w, item.h, sw, sh,
+            WidgetRegistry.offscreen(item.widgetId))
+        item.x = pos.x
+        item.y = pos.y
         touch()
     }
 
@@ -402,8 +439,9 @@ Singleton {
         var item = find(editMode ? draft : instances, id)
         if (!item) return
         record()
-        var availW = screenWidth - item.x * screenWidth
-        var availH = screenHeight - item.y * screenHeight
+        var free = WidgetRegistry.offscreen(item.widgetId)
+        var availW = free ? Infinity : screenWidth - item.x * screenWidth
+        var availH = free ? Infinity : screenHeight - item.y * screenHeight
         var lim = limitsFor(item.widgetId)
         item.w = Util.clamp(w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, availW)))
         item.h = Util.clamp(h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, availH)))
@@ -416,12 +454,12 @@ Singleton {
         var item = find(editMode ? draft : instances, id)
         if (!item) return
         record()
-        var lim = limitsFor(item.widgetId)
         var sw = Math.max(1, screenWidth), sh = Math.max(1, screenHeight)
-        item.w = Util.clamp(Util.num(rect.w, item.w), lim.minW, Math.max(lim.minW, Math.min(lim.maxW, sw)))
-        item.h = Util.clamp(Util.num(rect.h, item.h), lim.minH, Math.max(lim.minH, Math.min(lim.maxH, sh)))
-        item.x = Util.clamp(Util.num(rect.x, item.x * sw) / sw, 0, Math.max(0, sw - item.w) / sw)
-        item.y = Util.clamp(Util.num(rect.y, item.y * sh) / sh, 0, Math.max(0, sh - item.h) / sh)
+        item.w = Util.num(rect.w, item.w)
+        item.h = Util.num(rect.h, item.h)
+        item.x = Util.num(rect.x, item.x * sw) / sw
+        item.y = Util.num(rect.y, item.y * sh) / sh
+        fitToScreen(item, sw, sh)
         touch()
     }
 
@@ -438,11 +476,7 @@ Singleton {
         if (!item || !target || item.screen === screenName) return
         record()
         item.screen = screenName
-        var lim = limitsFor(item.widgetId)
-        item.w = Util.clamp(item.w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, target.width)))
-        item.h = Util.clamp(item.h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, target.height)))
-        item.x = Util.clamp(item.x, 0, Math.max(0, target.width - item.w) / target.width)
-        item.y = Util.clamp(item.y, 0, Math.max(0, target.height - item.h) / target.height)
+        fitToScreen(item, target.width, target.height)
         touch()
     }
 
@@ -459,9 +493,7 @@ Singleton {
             var c = Util.clone(draft[j])
             c.id = newId()
             c.screen = toScreen
-            var lim = limitsFor(c.widgetId)
-            c.w = Util.clamp(c.w, lim.minW, Math.max(lim.minW, Math.min(lim.maxW, target.width)))
-            c.h = Util.clamp(c.h, lim.minH, Math.max(lim.minH, Math.min(lim.maxH, target.height)))
+            fitToScreen(c, target.width, target.height)
             out.push(c)
             copied++
         }

@@ -3,6 +3,7 @@ import Quickshell
 import qs.core
 import qs.theme
 import qs.components
+import "../../core/WidgetSchema.js" as WidgetSchema
 
 // Properties of the selected desktop widget: exact position and size, monitor,
 // appearance, and the widget's own settings generated from its schema in
@@ -21,6 +22,7 @@ StudioPanel {
     readonly property string widgetId: item ? item.widgetId : ""
     readonly property var definition: WidgetRegistry.definition(widgetId)
     readonly property var schema: WidgetRegistry.schema(widgetId)
+    readonly property bool bare: WidgetRegistry.bare(widgetId)
 
     title: definition ? definition.name : "Widget"
 
@@ -59,6 +61,13 @@ StudioPanel {
         return DesktopWidgetState.setting(instanceId, field.key, field.default)
     }
 
+    // Fields can depend on other fields, e.g. line width only when not filled.
+    function fieldShown(field) {
+        var values = {}
+        for (var i = 0; i < schema.length; i++) values[schema[i].key] = valueOf(schema[i])
+        return WidgetSchema.shown(schema, values, field)
+    }
+
     // Small labelled integer input used for X / Y / W / H.
     component NumberField: Item {
         id: nf
@@ -88,7 +97,7 @@ StudioPanel {
                 color: Theme.fg
                 selectByMouse: true
                 clip: true
-                validator: IntValidator { bottom: 0; top: 99999 }
+                validator: IntValidator { bottom: -99999; top: 99999 }
                 font { family: Theme.fontMono; pixelSize: Theme.sizeSmall + 1 }
                 onEditingFinished: {
                     var n = parseInt(text)
@@ -159,9 +168,10 @@ StudioPanel {
                 onPicked: function(key) { DesktopWidgetState.moveToScreen(inspector.instanceId, key) }
             }
 
-            SectionLabel { text: "APPEARANCE" }
+            SectionLabel { text: "APPEARANCE"; visible: !inspector.bare }
             SettingsToggle {
                 width: parent.width
+                visible: !inspector.bare
                 label: "Background"
                 checked: DesktopWidgetState.backgroundVisible(inspector.instanceId)
                 onToggled: DesktopWidgetState.toggleBackground(inspector.instanceId)
@@ -175,6 +185,7 @@ StudioPanel {
             }
             SettingsToggle {
                 width: parent.width
+                visible: !inspector.bare
                 label: "Pulse on beat"
                 checked: DesktopWidgetState.pulseFor(inspector.instanceId)
                 onToggled: DesktopWidgetState.setSetting(inspector.instanceId, "pulse", !checked)
@@ -208,86 +219,129 @@ StudioPanel {
                 onPicked: function(key) { DesktopWidgetState.setSetting(inspector.instanceId, "layer", key) }
             }
 
-            SectionLabel { text: "WIDGET SETTINGS"; visible: inspector.schema.length > 0 }
+            // Schemas with their own section headings don't need this one.
+            SectionLabel { text: "WIDGET SETTINGS"; visible: inspector.schema.length > 0 && !inspector.schema[0].section }
 
             Repeater {
                 model: ScriptModel { values: inspector.schema }
-                delegate: Loader {
-                    id: row
+                delegate: Column {
+                    id: entry
                     required property var modelData
                     width: content.width
-                    sourceComponent: modelData.type === "bool" ? boolField
-                        : modelData.type === "choice" ? choiceField
-                        : modelData.type === "number" ? numberField
-                        : textField
+                    spacing: Theme.unit * 2
+                    visible: inspector.fieldShown(modelData)
 
-                    Component {
-                        id: boolField
-                        SettingsToggle {
-                            label: row.modelData.label
-                            checked: inspector.valueOf(row.modelData) !== false
-                            onToggled: DesktopWidgetState.setSetting(inspector.instanceId, row.modelData.key, !checked)
-                        }
+                    SectionLabel {
+                        text: entry.modelData.section || ""
+                        visible: text !== ""
                     }
-                    Component {
-                        id: choiceField
-                        Column {
-                            spacing: Theme.unit
-                            Text {
-                                text: row.modelData.label
-                                color: Theme.fg
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
-                            }
-                            SettingsChoice {
-                                width: parent.width
-                                options: inspector.choiceOptions(row.modelData)
+                    Loader {
+                        id: row
+                        readonly property var modelData: entry.modelData
+                        width: parent.width
+                        sourceComponent: modelData.type === "bool" ? boolField
+                            : modelData.type === "shape" ? shapeField
+                            : modelData.type === "color" ? colorField
+                            : modelData.type === "choice" ? choiceField
+                            : modelData.type === "number" ? numberField
+                            : textField
+
+                        Component {
+                            id: shapeField
+                            ShapePicker {
                                 current: String(inspector.valueOf(row.modelData))
                                 onPicked: function(key) {
                                     DesktopWidgetState.setSetting(inspector.instanceId, row.modelData.key, key)
                                 }
                             }
                         }
-                    }
-                    Component {
-                        id: numberField
-                        SettingsSlider {
-                            label: row.modelData.label
-                            from: row.modelData.min !== undefined ? row.modelData.min : 0
-                            to: row.modelData.max !== undefined ? row.modelData.max : 100
-                            value: Number(inspector.valueOf(row.modelData))
-                            onMoved: function(v) {
-                                DesktopWidgetState.setSetting(inspector.instanceId, row.modelData.key, v)
+                        Component {
+                            id: colorField
+                            Column {
+                                spacing: Theme.unit
+                                Text {
+                                    text: row.modelData.label
+                                    color: Theme.fg
+                                    font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                                }
+                                ColorPicker {
+                                    width: parent.width
+                                    current: String(inspector.valueOf(row.modelData))
+                                    onPicked: function(value) {
+                                        DesktopWidgetState.setSetting(inspector.instanceId, row.modelData.key, value)
+                                    }
+                                }
                             }
                         }
-                    }
-                    Component {
-                        id: textField
-                        Item {
-                            implicitHeight: 52
-                            Text {
-                                id: tfLabel
-                                text: row.modelData.label
-                                color: Theme.fg
-                                font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                        Component {
+                            id: boolField
+                            SettingsToggle {
+                                label: row.modelData.label
+                                checked: inspector.valueOf(row.modelData) !== false
+                                onToggled: DesktopWidgetState.setSetting(inspector.instanceId, row.modelData.key, !checked)
                             }
-                            Rectangle {
-                                anchors { top: tfLabel.bottom; topMargin: 2; left: parent.left; right: parent.right }
-                                height: 28
-                                radius: Theme.radiusS
-                                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.7)
-                                border.width: 1
-                                border.color: tfInput.activeFocus ? Theme.accentBorder : Theme.borderSubtle
-                                TextInput {
-                                    id: tfInput
-                                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    text: String(inspector.valueOf(row.modelData))
+                        }
+                        Component {
+                            id: choiceField
+                            Column {
+                                spacing: Theme.unit
+                                Text {
+                                    text: row.modelData.label
                                     color: Theme.fg
-                                    clip: true
-                                    selectByMouse: true
-                                    font { family: Theme.fontUi; pixelSize: Theme.sizeSmall + 1 }
-                                    onTextEdited: DesktopWidgetState.setSetting(
-                                        inspector.instanceId, row.modelData.key, text)
+                                    font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                                }
+                                SettingsChoice {
+                                    width: parent.width
+                                    options: inspector.choiceOptions(row.modelData)
+                                    current: String(inspector.valueOf(row.modelData))
+                                    onPicked: function(key) {
+                                        DesktopWidgetState.setSetting(inspector.instanceId, row.modelData.key, key)
+                                    }
+                                }
+                            }
+                        }
+                        Component {
+                            id: numberField
+                            SettingsSlider {
+                                label: row.modelData.label
+                                from: row.modelData.min !== undefined ? row.modelData.min : 0
+                                to: row.modelData.max !== undefined ? row.modelData.max : 100
+                                suffix: row.modelData.suffix || ""
+                                value: Number(inspector.valueOf(row.modelData))
+                                onMoved: function(v) {
+                                    DesktopWidgetState.setSetting(inspector.instanceId, row.modelData.key, v)
+                                }
+                            }
+                        }
+                        Component {
+                            id: textField
+                            Item {
+                                implicitHeight: 52
+                                Text {
+                                    id: tfLabel
+                                    text: row.modelData.label
+                                    color: Theme.fg
+                                    font { family: Theme.fontUi; pixelSize: Theme.sizeBody }
+                                }
+                                Rectangle {
+                                    anchors { top: tfLabel.bottom; topMargin: 2; left: parent.left; right: parent.right }
+                                    height: 28
+                                    radius: Theme.radiusS
+                                    color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.7)
+                                    border.width: 1
+                                    border.color: tfInput.activeFocus ? Theme.accentBorder : Theme.borderSubtle
+                                    TextInput {
+                                        id: tfInput
+                                        anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        text: String(inspector.valueOf(row.modelData))
+                                        color: Theme.fg
+                                        clip: true
+                                        selectByMouse: true
+                                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall + 1 }
+                                        onTextEdited: DesktopWidgetState.setSetting(
+                                            inspector.instanceId, row.modelData.key, text)
+                                    }
                                 }
                             }
                         }

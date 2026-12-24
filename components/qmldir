@@ -16,3 +16,6 @@ SettingsChoice 1.0 SettingsChoice.qml
 RoundedImage 1.0 RoundedImage.qml
 LineEdit 1.0 LineEdit.qml
 SparkChart 1.0 SparkChart.qml
+ShapeFigure 1.0 ShapeFigure.qml
+ShapePicker 1.0 ShapePicker.qml
+ColorPicker 1.0 ColorPicker.qml

@@ -64,8 +64,9 @@ function guideFor(orient, pos, rect, target) {
 }
 
 // Move a rect. Snaps to other widgets / screen lines first; falls back to the
-// grid on an axis that found no alignment. Result is kept on screen.
-// opts: { grid, threshold, inset, snapToOthers }
+// grid on an axis that found no alignment. Result is kept on screen, unless
+// opts.keep is set: then only that many pixels must stay visible.
+// opts: { grid, threshold, inset, snapToOthers, keep }
 function snapMove(rect, others, screen, opts) {
     opts = opts || {}
     var grid = opts.grid === undefined ? 8 : opts.grid
@@ -91,8 +92,13 @@ function snapMove(rect, others, screen, opts) {
         y = gridSnap(y, grid)
     }
 
-    x = Math.max(0, Math.min(screen.w - rect.w, x))
-    y = Math.max(0, Math.min(screen.h - rect.h, y))
+    if (opts.keep > 0) {
+        x = Math.max(opts.keep - rect.w, Math.min(screen.w - opts.keep, x))
+        y = Math.max(opts.keep - rect.h, Math.min(screen.h - opts.keep, y))
+    } else {
+        x = Math.max(0, Math.min(screen.w - rect.w, x))
+        y = Math.max(0, Math.min(screen.h - rect.h, y))
+    }
     return { x: round(x), y: round(y), guides: guides }
 }
 
@@ -135,8 +141,9 @@ function resizeRect(handle, start, dx, dy, limits, others, screen, opts) {
     if (movesS) { s = snapEdge(bottom, "y"); bottom = s.v; if (s.target) guides.push({ axis: "y", t: s.target, v: bottom }) }
 
     // Size limits, anchored to the edge that is not moving.
-    var maxW = Math.min(limits.maxW, screen.w)
-    var maxH = Math.min(limits.maxH, screen.h)
+    var free = opts.keep > 0
+    var maxW = free ? limits.maxW : Math.min(limits.maxW, screen.w)
+    var maxH = free ? limits.maxH : Math.min(limits.maxH, screen.h)
     var w = Math.max(limits.minW, Math.min(maxW, right - left))
     var h = Math.max(limits.minH, Math.min(maxH, bottom - top))
 
@@ -152,10 +159,12 @@ function resizeRect(handle, start, dx, dy, limits, others, screen, opts) {
     if (!movesN && !movesS) y = start.y
 
     // Keep inside the screen by shifting, then trimming if still too large.
-    if (x < 0) { if (movesW) w = Math.max(limits.minW, w + x); x = 0 }
-    if (y < 0) { if (movesN) h = Math.max(limits.minH, h + y); y = 0 }
-    if (x + w > screen.w) { if (movesE || !movesW) w = Math.max(limits.minW, screen.w - x); else x = screen.w - w }
-    if (y + h > screen.h) { if (movesS || !movesN) h = Math.max(limits.minH, screen.h - y); else y = screen.h - h }
+    if (!free) {
+        if (x < 0) { if (movesW) w = Math.max(limits.minW, w + x); x = 0 }
+        if (y < 0) { if (movesN) h = Math.max(limits.minH, h + y); y = 0 }
+        if (x + w > screen.w) { if (movesE || !movesW) w = Math.max(limits.minW, screen.w - x); else x = screen.w - w }
+        if (y + h > screen.h) { if (movesS || !movesN) h = Math.max(limits.minH, screen.h - y); else y = screen.h - h }
+    }
 
     var rect = { x: round(x), y: round(y), w: round(w), h: round(h) }
     var out = []

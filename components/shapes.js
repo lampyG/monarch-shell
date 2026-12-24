@@ -8,6 +8,14 @@ function scallop(bumps, depth) {
     return a => 1 - depth + depth * Math.cos(bumps * a)
 }
 
+// Pointed bumps; sharpness above 1 narrows the tips.
+function spikes(count, depth, sharpness) {
+    return a => {
+        var wave = Math.abs(((a * count / (2 * Math.PI)) % 1) * 2 - 1)
+        return 1 - depth + depth * Math.pow(wave, sharpness)
+    }
+}
+
 function polygon(sides, round) {
     var step = 2 * Math.PI / sides
     var inner = Math.cos(Math.PI / sides)
@@ -32,7 +40,14 @@ var builders = {
     flower: scallop(6, 0.11),
     sunny: scallop(8, 0.09),
     cookie9: scallop(9, 0.065),
-    cookie12: scallop(12, 0.045)
+    cookie12: scallop(12, 0.045),
+    // Used by the desktop Shape widget.
+    cookie4: scallop(4, 0.11),
+    cookie7: scallop(7, 0.06),
+    clover8: a => 0.74 + 0.26 * Math.pow(Math.abs(Math.sin(4 * a)), 0.6),
+    verySunny: spikes(8, 0.24, 1.4),
+    softBurst: scallop(10, 0.11),
+    burst: spikes(12, 0.28, 1)
 }
 
 var cache = {}
@@ -52,3 +67,5 @@ function radii(name) {
 function mix(from, to, t) {
     return from.map((r, i) => r + (to[i] - r) * t)
 }
+
+if (typeof module !== "undefined") module.exports = { radii: radii, mix: mix }

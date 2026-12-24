@@ -49,8 +49,9 @@ PanelWindow {
 
     // Holding Alt while dragging turns off snapping to other widgets and
     // screen lines (the grid still applies); Shift keeps the aspect ratio.
-    function snapOptions(modifiers) {
+    function snapOptions(modifiers, widgetId) {
         return {
+            keep: WidgetRegistry.offscreen(widgetId) ? Monitors.KEEP : 0,
             grid: snapEnabled ? gridSize : 0,
             threshold: 6,
             inset: Theme.frameThickness,
@@ -94,12 +95,13 @@ PanelWindow {
     // ---- context menu ----------------------------------------------------
 
     function openWidgetMenu(x, y, id) {
+        var bare = DesktopWidgetState.isBare(id)
         var entries = [
             { label: "Duplicate", glyph: "\uf0c5", action: "duplicate" },
             { label: DesktopWidgetState.backgroundVisible(id) ? "Hide background" : "Show background",
-                glyph: "\uf070", action: "background" },
+                glyph: "\uf070", action: "background", enabled: !bare },
             { label: "Next shape", glyph: "\uf005", action: "shape",
-                enabled: DesktopWidgetState.backgroundVisible(id) },
+                enabled: bare || DesktopWidgetState.backgroundVisible(id) },
             { label: "Layer: " + DesktopWidgetState.layerLabel(id), glyph: "\uf24d", action: "layer" },
             { label: "Reset to default size", glyph: "\uf0e2", action: "size" }
         ]
@@ -275,12 +277,16 @@ PanelWindow {
                 }
                 readonly property var definition: WidgetRegistry.definition(widgetId)
                 readonly property bool backgroundVisible: DesktopWidgetState.backgroundVisible(proxy.modelData)
+                readonly property bool bare: WidgetRegistry.bare(widgetId)
+                // Small shapes would disappear under the chrome; the right-click
+                // menu, inspector and Delete key still work on them.
+                readonly property bool compact: bare && (width < 140 || height < 72)
                 // Rect at the start of a resize drag, in screen pixels.
                 property var startRect: ({ x: 0, y: 0, w: 0, h: 0 })
 
                 // Same clamp as DesktopWidgetWindow so the proxy sits on the widget.
                 readonly property var pos: Monitors.clampPosition(geom.x, geom.y, geom.w, geom.h,
-                    editor.screenInfo.width, editor.screenInfo.height)
+                    editor.screenInfo.width, editor.screenInfo.height, WidgetRegistry.offscreen(widgetId))
                 x: Math.round(pos.x * editor.screenInfo.width)
                 y: Math.round(pos.y * editor.screenInfo.height)
                 width: Math.round(geom.w)
@@ -298,6 +304,7 @@ PanelWindow {
                 }
 
                 Rectangle {
+                    visible: !proxy.compact
                     anchors { top: parent.top; left: parent.left; margins: 4 }
                     radius: Theme.radiusS
                     color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.92)
@@ -349,7 +356,7 @@ PanelWindow {
                         var r = LayoutMath.snapMove(
                             { x: p.x - grabX, y: p.y - grabY, w: proxy.width, h: proxy.height },
                             editor.otherRects(proxy.modelData), editor.screenSize,
-                            editor.snapOptions(mouse.modifiers))
+                            editor.snapOptions(mouse.modifiers, proxy.widgetId))
                         editor.guides = r.guides
                         DesktopWidgetState.place(proxy.modelData,
                             { x: r.x, y: r.y, w: proxy.width, h: proxy.height },
@@ -370,6 +377,7 @@ PanelWindow {
                     glyph: proxy.backgroundVisible ? "\uf0c8" : "\uf070"
                     label: "bg"
                     selected: !proxy.backgroundVisible
+                    visible: !proxy.bare
                     z: 5
                     onClicked: DesktopWidgetState.toggleBackground(proxy.modelData)
                 }
@@ -379,7 +387,7 @@ PanelWindow {
                     anchors { top: parent.top; right: parent.right; topMargin: 4; rightMargin: 92 }
                     glyph: "\uf005"
                     label: ""
-                    visible: proxy.backgroundVisible
+                    visible: proxy.bare ? !proxy.compact : proxy.backgroundVisible
                     z: 5
                     onClicked: DesktopWidgetState.cycleShape(proxy.modelData)
                 }
@@ -388,6 +396,7 @@ PanelWindow {
                     anchors { top: parent.top; right: parent.right; margins: 4 }
                     glyph: "\uf00d"
                     label: ""
+                    visible: !proxy.compact
                     z: 5
                     onClicked: DesktopWidgetState.remove(proxy.modelData)
                 }
@@ -407,7 +416,7 @@ PanelWindow {
                         var r = LayoutMath.resizeRect(handle, proxy.startRect, dx, dy,
                             DesktopWidgetState.limitsFor(proxy.widgetId),
                             editor.otherRects(proxy.modelData), editor.screenSize,
-                            editor.snapOptions(modifiers))
+                            editor.snapOptions(modifiers, proxy.widgetId))
                         editor.guides = r.guides
                         DesktopWidgetState.place(proxy.modelData, r,
                             editor.screenInfo.width, editor.screenInfo.height)

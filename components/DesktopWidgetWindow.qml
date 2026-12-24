@@ -24,6 +24,7 @@ PanelWindow {
         var item = DesktopWidgetState.get(instanceId)
         return item ? item.widgetId : ""
     }
+    readonly property bool bare: WidgetRegistry.bare(widgetId)
     readonly property bool backgroundVisible: DesktopWidgetState.backgroundVisible(instanceId)
     readonly property string backgroundShape: DesktopWidgetState.shapeFor(instanceId)
 
@@ -32,7 +33,8 @@ PanelWindow {
     screen: screenInfo
     anchors { left: true; top: true }
     // Keep the widget on screen when its layout came from a larger monitor.
-    readonly property var pos: Monitors.clampPosition(geom.x, geom.y, geom.w, geom.h, screenInfo.width, screenInfo.height)
+    readonly property var pos: Monitors.clampPosition(geom.x, geom.y, geom.w, geom.h,
+        screenInfo.width, screenInfo.height, WidgetRegistry.offscreen(widgetId))
     margins.left: Math.round(pos.x * screenInfo.width)
     margins.top: Math.round(pos.y * screenInfo.height)
     implicitWidth: Math.max(1, Math.round(geom.w))
@@ -63,7 +65,8 @@ PanelWindow {
         id: spinner
         mode: window.spinnable ? DesktopWidgetState.spinModeFor(window.instanceId) : "off"
         rpm: DesktopWidgetState.spinSpeedFor(window.instanceId)
-        pulse: DesktopWidgetState.pulseFor(window.instanceId)
+        // Bare widgets animate themselves; don't pulse them twice.
+        pulse: !window.bare && DesktopWidgetState.pulseFor(window.instanceId)
     }
 
     // The background pulses; without one, the widget's content does.
@@ -106,7 +109,7 @@ PanelWindow {
 
     Loader {
         id: content
-        anchors { fill: parent; margins: Theme.unit * 2 }
+        anchors { fill: parent; margins: window.bare ? 0 : Theme.unit * 2 }
         scale: window.backgroundVisible ? 1 : spinner.scaleFactor
         source: WidgetRegistry.component(window.widgetId)
         onLoaded: {

@@ -42,6 +42,21 @@ Singleton {
         ? Qt.rgba(Matugen.outline.r, Matugen.outline.g, Matugen.outline.b, 0.45)
         : Qt.rgba(1, 1, 1, 0.09)
 
+    // A colour picked in widget settings: a palette name (follows the
+    // wallpaper theme) or a fixed "#rrggbb".
+    function paletteColor(name) {
+        switch (name) {
+        case "secondary": return accentAlt
+        case "text": return fg
+        case "muted": return muted
+        case "surface": return elevated
+        case "success": return success
+        case "warning": return warning
+        case "danger": return danger
+        }
+        return String(name).charAt(0) === "#" ? name : accent
+    }
+
     // Fill colors are derived so alpha can be tuned in one place.
     // Transparency 0% is fully opaque; the glass theme keeps its own
     // translucent base and is scaled by the setting.

@@ -4,6 +4,16 @@ Changes made on top of the uploaded `monarch-shell.zip`. QML syntax check
 (`tools/check-qml.sh`) and `tests/run.sh` pass. Nothing here has been run in a
 live Quickshell session, so treat runtime behaviour as untested.
 
+## Shape widget
+
+- New **Decoration > Shape** desktop widget: basic and Material 3 shapes, filled
+  or outlined (line width, dashes), corner rounding, star points, arc length,
+  theme or hex colours, gradient, opacity, stretch, rotation, spinning (also on
+  beat) and pulse on beat.
+- Shapes can go past the screen edges (24 px stays visible) via `offscreen: true`.
+- Widgets can declare `bare: true` (no card behind them). Widget schemas gained
+  `shape` and `color` field types, `section` headings and `when` conditions.
+
 ## Custom Media widget
 
 - Shows your own image, GIF or video on the desktop, added with a button.

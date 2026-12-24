@@ -94,6 +94,13 @@ flies out of it to the centre of the screen.
 Add **Custom Media** in widget edit mode, leave edit mode and click **Add
 media** (needs `zenity`). Hover it to change the file. Videos play silently.
 
+### Shape widget
+
+Add **Shape** (category Decoration) in widget edit mode and select it to pick the
+shape, colour, fill or outline, and motion. Right-click > **Next shape** steps
+through them. A shape can hang past the screen edges and be larger than the
+screen (drag it there, or type a negative X or Y). Small shapes hide their edit buttons; use right-click or `Del`.
+
 ### Widget layers
 
 In widget edit mode, each widget has a **Layer** setting (inspector or
