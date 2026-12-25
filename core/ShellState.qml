@@ -48,17 +48,17 @@ Singleton {
         if (DesktopWidgetState.editMode) DesktopWidgetState.saveEdit()
     }
 
-    // The settings window is a standalone app, so opening any panel closes it
-    // and opening settings closes the floating panels.
+    // Settings is an ordinary window and stays open while panels are used.
+    // Opening it closes the panels; editors and the overview still close it.
     function show(name) {
         // Panels stay shut while any editor is open; settings leaves them.
         if (state.editing) {
             if (name !== "settings") return
             state.exitEditors()
         }
-        if (name === "settings") closeAll()
+        if (name === "settings") { if (!settingsOpen) closeAll() }
         else if (name === "overview") { closeAll(); overviewMonitor = FocusState.targetMonitorName }
-        else { settingsOpen = false; overviewOpen = false }
+        else overviewOpen = false
 
         if (name === "top") topOpen = true
         else if (name === "dashboard") dashboardOpen = true
@@ -95,7 +95,6 @@ Singleton {
             if (overviewOpen) overviewOpen = false; else show("overview")
             return
         }
-        settingsOpen = false
         overviewOpen = false
         if (name === "top") topOpen = !topOpen
         else if (name === "dashboard") dashboardOpen = !dashboardOpen
@@ -113,7 +112,7 @@ Singleton {
     property int toastMs: 5000
 
     function showToast(notification) {
-        if (PopupEditState.editMode || settingsOpen) return
+        if (PopupEditState.editMode) return
         toastNotification = notification
         toastVisible = true
         toastTimer.restart()

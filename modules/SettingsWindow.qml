@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import qs.theme
 import qs.components
 import qs.core
@@ -16,26 +15,27 @@ import qs.modules.power
 import qs.modules.sound
 import qs.modules.clipboard
 
-// Standalone Settings app. A focused card floats in the centre of the
-// monitor that has keyboard focus; only the card belongs to the input region,
-// so the rest of the desktop stays clickable while the app is open.
-PanelWindow {
+// Standalone Settings app: a normal compositor window, so it can be moved,
+// covered and focused like any other. Equal minimum and maximum sizes make
+// Hyprland float it without a window rule.
+FloatingWindow {
     id: win
-    required property var targetScreen
 
-    screen: win.targetScreen
-    visible: ShellState.settingsOpen && FocusState.isFocused(win.targetScreen)
+    title: "monarch-shell Settings"
     color: "transparent"
 
-    WlrLayershell.namespace: "monarch-shell-settings"
-    WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: win.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    aboveWindows: true
-    focusable: true
+    // Sized once, to fit the monitor that had focus when it was opened.
+    readonly property var openedOn: Quickshell.screens.find(s => FocusState.isFocused(s)) || Quickshell.screens[0]
+    readonly property size fixedSize: Qt.size(
+        Math.min(880, (openedOn ? openedOn.width : 928) - 48),
+        Math.min(760, (openedOn ? openedOn.height : 824) - 64))
+    implicitWidth: fixedSize.width
+    implicitHeight: fixedSize.height
+    minimumSize: fixedSize
+    maximumSize: fixedSize
 
-    anchors { left: true; right: true; top: true; bottom: true }
-    mask: Region { item: card }
+    // Closing it from the compositor (killactive) must update shared state.
+    onVisibleChanged: if (!visible) ShellState.hide("settings")
 
     // One identity per page, in StackLayout order.
     readonly property var meta: [
@@ -59,7 +59,7 @@ PanelWindow {
     readonly property color tone: current.color
     readonly property bool animate: !Theme.reduceMotion
 
-    property int section: 0
+    property int section: ShellState.settingsSection
     onSectionChanged: { sideScroll.ensureVisible(section); if (animate) pageIn.restart() }
 
     // Launcher can request a page through ShellState; sidebar clicks stay local.
@@ -71,11 +71,8 @@ PanelWindow {
 
     FocusScope {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(880, win.width - 48)
-        height: Math.min(760, win.height - 64)
-        z: 1
-        focus: win.visible
+        anchors.fill: parent
+        focus: true
         Keys.onEscapePressed: ShellState.hide("settings")
 
         NumberAnimation on scale {
@@ -84,15 +81,9 @@ PanelWindow {
             from: 0.92; to: 1; duration: 320; easing.type: Easing.OutBack
         }
 
-        Component.onCompleted: if (win.visible) card.forceActiveFocus()
-
-        Connections {
-            target: win
-            function onVisibleChanged() {
-                if (!win.visible) return
-                card.forceActiveFocus()
-                if (win.animate) popIn.restart()
-            }
+        Component.onCompleted: {
+            card.forceActiveFocus()
+            if (win.animate) popIn.restart()
         }
 
         MaterialShape {

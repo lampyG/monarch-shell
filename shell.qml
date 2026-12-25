@@ -19,7 +19,7 @@ Scope {
     // tracked so they show up in the notifications popup; if another daemon
     // already owns the D-Bus name this simply yields an empty list.
     // One application-wide Escape handler for surfaces that have no focused
-    // input of their own (quick, notifications, top bar, toast, settings).
+    // input of their own (quick, notifications, top bar, toast).
     // Editors and the wallpaper search keep their local handlers because they
     // have contextual first steps (close browser, clear search).
     Shortcut {
@@ -28,7 +28,7 @@ Scope {
         enabled: {
             var o = OverlayManager.activeOverlay
             return o === "quick" || o === "notifications" || o === "top"
-                || o === "dashboard" || o === "launcher" || o === "toast" || o === "settings"
+                || o === "dashboard" || o === "launcher" || o === "toast"
         }
         onActivated: OverlayManager.dismiss()
     }
@@ -44,6 +44,12 @@ Scope {
             notification.tracked = true
             ShellState.showToast(notification)
         }
+    }
+
+    // One settings window for the whole session, created only while open.
+    LazyLoader {
+        active: ShellState.settingsOpen
+        SettingsWindow { visible: true }
     }
 
     Variants {
@@ -195,9 +201,6 @@ Scope {
 
             // Small transient banner for incoming notifications (focused monitor).
             NotificationToast { screenInfo: modelData }
-
-            // Standalone settings app; a separate window, not a fourth surface.
-            SettingsWindow { targetScreen: modelData }
 
             WorkspaceOverview { screenInfo: modelData }
 

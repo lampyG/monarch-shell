@@ -8,12 +8,11 @@ import Quickshell
 Singleton {
     id: manager
 
-    // Highest priority first: modal editors, then standalone windows, then
+    // Highest priority first: modal editors, then the overview, then
     // floating panels, then the transient toast.
     readonly property string activeOverlay: {
         if (DesktopWidgetState.editMode) return "widget-editor"
         if (PopupEditState.editMode) return "popup-editor"
-        if (ShellState.settingsOpen) return "settings"
         if (ShellState.overviewOpen) return "overview"
         if (ShellState.notificationsOpen) return "notifications"
         if (ShellState.launcherOpen) return "launcher"
@@ -36,9 +35,6 @@ Singleton {
             return true
         case "popup-editor":
             PopupEditState.exit()
-            return true
-        case "settings":
-            ShellState.hide("settings")
             return true
         case "dashboard":
             ShellState.hide("dashboard")
