@@ -154,7 +154,7 @@ Item {
                     width: offText.implicitWidth + 14
                     height: 18
                     radius: 9
-                    color: Qt.rgba(1, 1, 1, 0.1)
+                    color: Theme.ink(0.1)
                     Text {
                         id: offText
                         anchors.centerIn: parent
@@ -174,7 +174,7 @@ Item {
                 height: 22
                 width: readoutRow.implicitWidth + 16
                 radius: 11
-                color: Qt.rgba(1, 1, 1, 0.07)
+                color: Theme.ink(0.07)
                 Row {
                     id: readoutRow
                     anchors.centerIn: parent
@@ -231,10 +231,10 @@ Item {
                 anchors.top: header.bottom
                 anchors.topMargin: 14
                 spacing: 8
-                Rectangle { width: parent.width; height: 26; radius: 13; color: Qt.rgba(1, 1, 1, 0.08) }
-                Rectangle { width: parent.width * 0.8; height: 14; radius: 7; color: Qt.rgba(1, 1, 1, 0.05) }
-                Rectangle { width: parent.width * 0.62; height: 14; radius: 7; color: Qt.rgba(1, 1, 1, 0.05) }
-                Rectangle { width: parent.width * 0.7; height: 14; radius: 7; color: Qt.rgba(1, 1, 1, 0.05) }
+                Rectangle { width: parent.width; height: 26; radius: 13; color: Theme.ink(0.08) }
+                Rectangle { width: parent.width * 0.8; height: 14; radius: 7; color: Theme.ink(0.05) }
+                Rectangle { width: parent.width * 0.62; height: 14; radius: 7; color: Theme.ink(0.05) }
+                Rectangle { width: parent.width * 0.7; height: 14; radius: 7; color: Theme.ink(0.05) }
             }
         }
 
@@ -299,7 +299,7 @@ Item {
         height: 22
         radius: 11
         width: chipRow.implicitWidth + 16
-        color: Qt.rgba(1, 1, 1, 0.07)
+        color: Theme.ink(0.07)
         Row {
             id: chipRow
             anchors.centerIn: parent

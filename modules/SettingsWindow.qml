@@ -39,7 +39,7 @@ FloatingWindow {
 
     // One identity per page, in StackLayout order.
     readonly property var meta: [
-        { name: "Appearance", glyph: "\uf1fc", shape: "flower", color: "#ffb4ab", hint: "Theme, accent and motion" },
+        { name: "Appearance", glyph: "\uf1fc", shape: "flower", color: "#ffb4ab", hint: "Theme and motion" },
         { name: "Frame", glyph: "\uf096", shape: "square", color: "#ffc98b", hint: "The border around your screen" },
         { name: "Desktop", glyph: "\uf108", shape: "cookie9", color: "#ffe08a", hint: "Wallpaper and desktop widgets" },
         { name: "Connectivity", glyph: "\uf0ac", shape: "circle", color: "#c9e88f", hint: "Network and device shortcuts" },
@@ -56,7 +56,7 @@ FloatingWindow {
         { name: "Clipboard", glyph: "\uf0ea", shape: "cookie12", color: "#e8c4a8", hint: "Things you copied" }
     ]
     readonly property var current: meta[section] || meta[0]
-    readonly property color tone: current.color
+    readonly property color tone: Theme.mono ? Theme.fg : current.color
     readonly property bool animate: !Theme.reduceMotion
 
     property int section: ShellState.settingsSection
@@ -191,8 +191,8 @@ FloatingWindow {
                                     x: 4; width: 28; height: 28
                                     anchors.verticalCenter: parent.verticalCenter
                                     shape: nav.modelData.shape
-                                    color: nav.selected ? nav.modelData.color
-                                        : Qt.alpha(nav.modelData.color, hover.containsMouse ? 0.35 : 0.16)
+                                    color: nav.selected ? (Theme.mono ? Theme.fg : nav.modelData.color)
+                                        : Qt.alpha(Theme.mono ? Theme.fg : nav.modelData.color, hover.containsMouse ? 0.35 : 0.16)
                                     rotation: Theme.materialShapes && (nav.selected || hover.containsMouse) ? 45 : 0
                                     scale: nav.selected ? 1.1 : 1
                                     Behavior on rotation { enabled: win.animate; NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
@@ -201,7 +201,7 @@ FloatingWindow {
                                 CenteredGlyph {
                                     x: 4; width: 28; height: parent.height
                                     glyph: nav.modelData.glyph
-                                    color: nav.selected ? "#2a1a1a" : nav.modelData.color
+                                    color: nav.selected ? (Theme.mono ? Theme.bg : "#2a1a1a") : (Theme.mono ? Theme.fg : nav.modelData.color)
                                     size: 13
                                 }
                                 Text {
@@ -256,7 +256,7 @@ FloatingWindow {
                     CenteredGlyph {
                         x: 12; width: 54; height: parent.height
                         glyph: win.current.glyph
-                        color: "#2a1a1a"
+                        color: Theme.mono ? Theme.bg : "#2a1a1a"
                         size: 22
                     }
                     Column {
@@ -318,55 +318,20 @@ FloatingWindow {
                         }
                     }
 
-                    Text {
-                        text: "ACCENT"
-                        color: Theme.muted
-                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
-                        Layout.topMargin: Theme.unit
-                        Layout.bottomMargin: Theme.unit
+                    SettingsToggle {
+                        label: "Dark mode"
+                        detail: "Glass theme is always dark"
+                        enabled: !Theme.glass
+                        checked: Theme.dark
+                        onToggled: Settings.set("darkMode", !Settings.data.darkMode)
+                        Layout.fillWidth: true
                     }
-                    RowLayout {
-                        spacing: Theme.unit * 2
-                        Layout.bottomMargin: Theme.unit
-                        Repeater {
-                            model: [
-                                { color: "#9bb4ff" },
-                                { color: "#38bdf8" },
-                                { color: "#facc15" },
-                                { color: "#ff6b7a" },
-                                { color: "#7ee0a2" },
-                                { color: "#c084fc" }
-                            ]
-                            delegate: Item {
-                                width: 30
-                                height: 30
-                                required property var modelData
-                                MaterialShape {
-                                    anchors.fill: parent
-                                    readonly property bool picked: modelData.color === Settings.data.accent
-                                    shape: picked ? "cookie9" : "circle"
-                                    color: modelData.color
-                                    scale: picked ? 1.2 : 1
-                                    rotation: picked && Theme.materialShapes ? 90 : 0
-                                    Behavior on scale { enabled: win.animate; NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
-                                    Behavior on rotation { enabled: win.animate; NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
-                                    borderWidth: modelData.color === Settings.data.accent ? 2 : 0
-                                    borderColor: Theme.fg
-                                }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Settings.set("accent", modelData.color)
-                                }
-                            }
-                        }
-                        Item { Layout.fillWidth: true }
-                    }
-                    Text {
-                        text: "Accent is used when Matugen colours are unavailable."
-                        color: Theme.muted
-                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
-                        Layout.bottomMargin: Theme.unit * 2
+                    SettingsToggle {
+                        label: "Matugen colours"
+                        detail: "Off: plain black or white"
+                        checked: Settings.data.matugenEnabled
+                        onToggled: Settings.set("matugenEnabled", !Settings.data.matugenEnabled)
+                        Layout.fillWidth: true
                     }
 
                     Text {

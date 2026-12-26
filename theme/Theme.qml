@@ -13,6 +13,10 @@ Singleton {
     // Material shapes everywhere; set false in settings for plain rounded rectangles.
     readonly property bool materialShapes: Settings.data.materialShapes
 
+    readonly property bool dark: glass || Settings.data.darkMode   // Glass stays dark
+    // Overlay colour that stays visible on both dark and light surfaces.
+    function ink(a) { return dark ? Qt.rgba(1, 1, 1, a) : Qt.rgba(0, 0, 0, a) }
+
     // Small helper: lean a surface toward the accent without becoming it.
     function tint(base, accentColor, amount) {
         return Qt.rgba(
@@ -22,25 +26,25 @@ Singleton {
             base.a)
     }
 
-    // Palette — Matugen-derived when available; current palette as fallback.
-    // Frame/panel surfaces are subtly tinted toward primary so they read as
-    // related to the accent while keeping text contrast high.
-    readonly property color bg: glass ? "#0b0b14" : tint(Matugen.surface, Matugen.primary, 0.24)
-    readonly property color surface: glass ? "#11111d" : tint(Matugen.surfaceContainer, Matugen.primary, 0.16)
-    readonly property color elevated: glass ? "#202033"
-        : Matugen.available ? Qt.lighter(surface, 1.15) : "#27334f"
-    readonly property color fg: glass ? "#f2f4fb" : Matugen.surfaceText
-    readonly property color muted: glass ? "#aab2c9" : Matugen.variantText
-    readonly property color accent: glass ? "#38bdf8"
-        : Matugen.available ? Matugen.primary : Settings.data.accent
-    readonly property color accentAlt: glass ? "#facc15" : Matugen.secondary
-    readonly property color danger: glass ? "#ff4d8d" : Matugen.error
-    readonly property color success: glass ? "#34d399" : "#7ee0a2"
-    readonly property color warning: glass ? "#facc15" : "#ffc86b"
+    // Matugen on: wallpaper colours. Matugen off (or no palette): monochrome,
+    // pitch black in dark mode and pure white in light mode.
+    readonly property bool mono: !glass && !Matugen.available
+    readonly property color bg: glass ? "#0b0b14" : mono ? (dark ? "#000000" : "#ffffff")
+        : tint(Matugen.surface, Matugen.primary, dark ? 0.24 : 0.12)
+    readonly property color surface: glass ? "#11111d" : mono ? (dark ? "#000000" : "#ffffff")
+        : tint(Matugen.surfaceContainer, Matugen.primary, dark ? 0.16 : 0.08)
+    readonly property color elevated: glass ? "#202033" : mono ? (dark ? "#141414" : "#f0f0f0")
+        : dark ? Qt.lighter(surface, 1.15) : Qt.darker(surface, 1.06)
+    readonly property color fg: glass ? "#f2f4fb" : mono ? (dark ? "#ffffff" : "#000000") : Matugen.surfaceText
+    readonly property color muted: glass ? "#aab2c9" : mono ? (dark ? "#b0b0b0" : "#505050") : Matugen.variantText
+    readonly property color accent: glass ? "#38bdf8" : mono ? fg : Matugen.primary
+    readonly property color accentAlt: glass ? "#facc15" : mono ? muted : Matugen.secondary
+    readonly property color danger: glass ? "#ff4d8d" : mono ? fg : Matugen.error
+    readonly property color success: glass ? "#34d399" : mono ? fg : dark ? "#7ee0a2" : "#1b7a43"
+    readonly property color warning: glass ? "#facc15" : mono ? muted : dark ? "#ffc86b" : "#8a5a00"
     readonly property color borderSubtle: glass ? Qt.rgba(1, 1, 1, 0.22)
-        : Matugen.available
-        ? Qt.rgba(Matugen.outline.r, Matugen.outline.g, Matugen.outline.b, 0.45)
-        : Qt.rgba(1, 1, 1, 0.09)
+        : mono ? ink(0.18)
+        : Qt.rgba(Matugen.outline.r, Matugen.outline.g, Matugen.outline.b, 0.45)
 
     // A colour picked in widget settings: a palette name (follows the
     // wallpaper theme) or a fixed "#rrggbb".
@@ -71,9 +75,9 @@ Singleton {
     readonly property real selectedFillAlpha: 0.2
     readonly property real selectedBorderAlpha: 0.4
     readonly property real idleFillAlpha: 0.04
-    readonly property color hoverFill: Qt.rgba(1, 1, 1, hoverFillAlpha)
-    readonly property color pressedFill: Qt.rgba(1, 1, 1, pressedFillAlpha)
-    readonly property color idleFill: Qt.rgba(1, 1, 1, idleFillAlpha)
+    readonly property color hoverFill: ink(hoverFillAlpha)
+    readonly property color pressedFill: ink(pressedFillAlpha)
+    readonly property color idleFill: ink(idleFillAlpha)
     readonly property color accentFill: Qt.rgba(accent.r, accent.g, accent.b, selectedFillAlpha)
     readonly property color accentBorder: Qt.rgba(accent.r, accent.g, accent.b, selectedBorderAlpha)
 

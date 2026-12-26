@@ -24,7 +24,7 @@ Item {
         anchors { left: parent.left; right: parent.right; leftMargin: root.pad; rightMargin: root.pad; verticalCenter: parent.verticalCenter }
         height: 4
         radius: 2
-        color: Qt.rgba(1, 1, 1, 0.12)
+        color: Theme.ink(0.12)
     }
     Rectangle {
         anchors { left: parent.left; leftMargin: root.pad; verticalCenter: parent.verticalCenter }

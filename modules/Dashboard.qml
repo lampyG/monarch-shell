@@ -37,7 +37,7 @@ Item {
     component Card: Rectangle {
         radius: Theme.radiusM
         color: Theme.idleFill
-        border { width: 1; color: Qt.rgba(1, 1, 1, 0.05) }
+        border { width: 1; color: Theme.ink(0.05) }
     }
 
     // Small round-ended status button; click jumps to the matching page.
@@ -349,7 +349,7 @@ Item {
                                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
                                 height: 4
                                 radius: 2
-                                color: Qt.rgba(1, 1, 1, 0.12)
+                                color: Theme.ink(0.12)
                             }
                             Rectangle {
                                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }

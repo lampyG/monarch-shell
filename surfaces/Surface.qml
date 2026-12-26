@@ -228,7 +228,7 @@ Item {
             refraction: 22
             blurRadius: 6
             chroma: 0.08
-            tint: Qt.rgba(1, 1, 1, 0.04)
+            tint: Theme.ink(0.04)
         }
     }
 

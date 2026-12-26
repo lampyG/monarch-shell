@@ -31,7 +31,7 @@ Item {
 
             // Guide lines at 100 %, 50 % and 0 %.
             ctx.lineWidth = 1
-            ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.07)
+            ctx.strokeStyle = Theme.ink(0.07)
             for (var g = 0; g < 3; g++) {
                 var gy = Math.round(top + (bottom - top) * g / 2) + 0.5
                 ctx.beginPath()

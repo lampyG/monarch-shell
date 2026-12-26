@@ -337,7 +337,7 @@ Rectangle {
         Layout.preferredWidth: 1
         implicitHeight: 42
         radius: 14
-        color: row.isOn ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.1) : Qt.rgba(1, 1, 1, 0.04)
+        color: row.isOn ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.1) : Theme.ink(0.04)
         border.width: 1
         border.color: row.isOn ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28) : "transparent"
         Behavior on color { ColorAnimation { duration: Theme.reduceMotion ? 0 : 140 } }
@@ -352,7 +352,7 @@ Rectangle {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 28
                 shape: row.isOn ? "cookie9" : "circle"
-                color: row.isOn ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24) : Qt.rgba(1, 1, 1, 0.06)
+                color: row.isOn ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.24) : Theme.ink(0.06)
                 Text {
                     anchors.centerIn: parent
                     text: row.glyph

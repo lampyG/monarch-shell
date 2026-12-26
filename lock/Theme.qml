@@ -28,13 +28,13 @@ Singleton {
     readonly property color errorBase: Matugen.error
     readonly property color outlineBase: Matugen.outline
 
-    readonly property color accent: primary
-    readonly property color bg: tint(surfaceBase, primary, 0.24)
-    readonly property color surface: tint(containerBase, primary, 0.16)
-    readonly property color elevated: Qt.lighter(surface, 1.18)
-    readonly property color fg: textBase
-    readonly property color muted: mutedBase
-    readonly property color danger: errorBase
+    readonly property color accent: available ? primary : fg
+    readonly property color bg: available ? tint(surfaceBase, primary, 0.24) : Matugen.dark ? "#000000" : "#ffffff"
+    readonly property color surface: available ? tint(containerBase, primary, 0.16) : Matugen.dark ? "#000000" : "#ffffff"
+    readonly property color elevated: available ? Qt.lighter(surface, 1.18) : Matugen.dark ? "#141414" : "#f0f0f0"
+    readonly property color fg: available ? textBase : Matugen.dark ? "#ffffff" : "#000000"
+    readonly property color muted: available ? mutedBase : Matugen.dark ? "#b0b0b0" : "#505050"
+    readonly property color danger: available ? errorBase : fg
     readonly property color borderSubtle: Qt.rgba(
         outlineBase.r, outlineBase.g, outlineBase.b, 0.55)
 

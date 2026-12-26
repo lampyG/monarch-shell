@@ -241,8 +241,8 @@ PanelWindow {
                             anchors.fill: parent
                             radius: Theme.radiusL
                             gradient: Gradient {
-                                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, card.selected ? 0.17 : 0.10) }
-                                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.04) }
+                                GradientStop { position: 0; color: Theme.ink(card.selected ? 0.17 : 0.10) }
+                                GradientStop { position: 1; color: Theme.ink(0.04) }
                             }
                             border.width: card.selected || drop.containsDrag ? 2 : 1
                             border.color: card.selected || drop.containsDrag ? Theme.accent : Theme.borderSubtle
@@ -309,7 +309,7 @@ PanelWindow {
                                 }
                                 Rectangle {
                                     visible: card.special
-                                    height: 18; width: specialText.width + 12; radius: 9; color: Qt.rgba(1, 1, 1, 0.10)
+                                    height: 18; width: specialText.width + 12; radius: 9; color: Theme.ink(0.10)
                                     anchors.verticalCenter: parent.verticalCenter
                                     Text { id: specialText; anchors.centerIn: parent; text: "SPECIAL"; color: Theme.muted
                                         font { family: Theme.fontUi; pixelSize: 9; letterSpacing: 1 } }
@@ -332,7 +332,7 @@ PanelWindow {
                             height: width / OverviewService.aspect(card.ws)
                             radius: Theme.radiusM
                             color: Qt.rgba(0, 0, 0, 0.34)
-                            border.color: Qt.rgba(1, 1, 1, 0.06)
+                            border.color: Theme.ink(0.06)
                             clip: true
 
                             Text {
@@ -372,10 +372,10 @@ PanelWindow {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: 6
-                                        color: Qt.rgba(1, 1, 1, 0.08)
+                                        color: Theme.ink(0.08)
                                         border.width: wnd.picked || wnd.over || wnd.t.activated ? 2 : 1
                                         border.color: wnd.picked || wnd.over ? Theme.accent
-                                            : (wnd.t.activated ? Theme.accentBorder : Qt.rgba(1, 1, 1, 0.2))
+                                            : (wnd.t.activated ? Theme.accentBorder : Theme.ink(0.2))
                                     }
                                     Loader {
                                         id: shotLoader

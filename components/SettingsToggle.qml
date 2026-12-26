@@ -72,7 +72,7 @@ Item {
             cornerRadius: height / 2
             color: root.checked
                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-                : Qt.rgba(1, 1, 1, 0.12)
+                : Theme.ink(0.12)
         }
         MaterialShape {
             anchors.verticalCenter: parent.verticalCenter

@@ -56,7 +56,7 @@ PanelWindow {
             radius: Theme.frameRounding
             color: "transparent"
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.1)
+            border.color: Theme.ink(0.1)
         }
         MouseArea { anchors.fill: parent }
 

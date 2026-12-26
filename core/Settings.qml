@@ -22,6 +22,8 @@ Singleton {
         else if (key === "gap") data.gap = Util.clamp(value, 0, 120, 38)
         else if (key === "flare") data.flare = Util.clamp(value, 0, 120, 46)
         else if (key === "reduceMotion") data.reduceMotion = !!value
+        else if (key === "darkMode") data.darkMode = !!value
+        else if (key === "matugenEnabled") data.matugenEnabled = !!value
         else if (key === "hideContour") data.hideContour = !!value
         else if (key === "materialShapes") data.materialShapes = !!value
         else if (key === "shellTransparency" || key === "transparency")
@@ -82,7 +84,8 @@ Singleton {
     // restores the values captured by beginTransaction().
     readonly property var transactionKeys: [
         "frameThickness", "frameRounding", "gap", "flare", "reduceMotion",
-        "hideContour", "materialShapes", "shellTransparency", "accent", "theme"
+        "hideContour", "materialShapes", "shellTransparency", "accent", "theme",
+        "darkMode", "matugenEnabled"
     ]
     property bool transacting: false
     property var transactionSnapshot: ({})
@@ -145,6 +148,8 @@ Singleton {
             property real shellTransparency: 0.0
             property string accent: "#9bb4ff"
             property string theme: "monarch"
+            property bool darkMode: true
+            property bool matugenEnabled: true
             property string popupCurve: "default"
             property real popupDuration: 380
             property real bounceStrength: 1.0

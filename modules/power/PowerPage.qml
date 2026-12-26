@@ -87,7 +87,7 @@ Flickable {
             Layout.fillWidth: true
             Layout.preferredHeight: 6
             radius: 3
-            color: Qt.rgba(1, 1, 1, 0.1)
+            color: Theme.ink(0.1)
             Rectangle {
                 width: parent.width * SystemService.batteryPercent / 100
                 height: parent.height

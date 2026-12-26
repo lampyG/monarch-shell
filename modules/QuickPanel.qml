@@ -267,7 +267,7 @@ Item {
                 Layout.preferredWidth: 56
                 Layout.preferredHeight: 5
                 radius: 2
-                color: Qt.rgba(1, 1, 1, 0.1)
+                color: Theme.ink(0.1)
                 Rectangle {
                     width: parent.width * SystemService.batteryPercent / 100
                     height: parent.height

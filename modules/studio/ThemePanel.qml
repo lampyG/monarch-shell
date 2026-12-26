@@ -54,30 +54,6 @@ StudioPanel {
                 onPicked: function(key) { Settings.set("theme", key) }
             }
 
-            Row {
-                spacing: Theme.unit * 2
-                visible: !Matugen.available
-                Repeater {
-                    model: panel.swatches
-                    delegate: Item {
-                        required property string modelData
-                        width: 28
-                        height: 28
-                        MaterialShape {
-                            anchors.fill: parent
-                            shape: "circle"
-                            color: modelData
-                            borderWidth: modelData === Settings.data.accent ? 2 : 0
-                            borderColor: Theme.fg
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Settings.set("accent", modelData)
-                        }
-                    }
-                }
-            }
             Text {
                 width: parent.width
                 visible: Matugen.available
