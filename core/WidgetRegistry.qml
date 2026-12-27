@@ -181,6 +181,24 @@ Singleton {
             ]
         },
         {
+            id: "resource",
+            name: "Resource",
+            description: "Memory, CPU or GPU load.",
+            glyph: "\uf0e4",
+            category: "System",
+            component: Qt.resolvedUrl("../modules/widgets/ResourceWidget.qml"),
+            width: 140,
+            height: 220,
+            version: 1,
+            settings: [
+                { key: "metric", label: "Show", type: "choice", default: "mem", options: [
+                    { value: "mem", label: "Memory" }, { value: "cpu", label: "CPU" }, { value: "gpu", label: "GPU" } ] },
+                { key: "layout", label: "Layout", type: "choice", default: "auto", options: [
+                    { value: "auto", label: "Auto" }, { value: "vertical", label: "Vertical" },
+                    { value: "horizontal", label: "Horizontal" } ] }
+            ]
+        },
+        {
             id: "system",
             name: "System",
             description: "Wi-Fi, volume and keyboard layout.",

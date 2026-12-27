@@ -10,7 +10,10 @@ import qs.core
 Singleton {
     id: root
 
-    readonly property bool active: ShellState.dashboardOpen
+    property int users: 0    // desktop widgets showing stats
+    readonly property bool active: ShellState.dashboardOpen || users > 0
+    property real gpuNow: 0
+    property bool hasGpu: false
     readonly property int capacity: 48
 
     property var cpu: []
@@ -81,6 +84,20 @@ Singleton {
         memFile.reload()
         tempFile.reload()
         uptimeFile.reload()
+        if (!gpuProc.running) gpuProc.running = true
+    }
+
+    // NVIDIA through nvidia-smi, otherwise the amdgpu sysfs counter.
+    Process {
+        id: gpuProc
+        command: ["sh", "-c", "v=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1); case $v in ''|*[!0-9]*) v=$(cat /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -n1);; esac; echo $v"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var n = parseInt(text)
+                root.hasGpu = !isNaN(n)
+                if (root.hasGpu) root.gpuNow = Math.max(0, Math.min(1, n / 100))
+            }
+        }
     }
 
     FileView { id: statFile; path: "/proc/stat"; printErrors: false; onLoaded: root.readStat(text()) }

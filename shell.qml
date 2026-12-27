@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import qs.core
+import qs.services
 import qs.surfaces
 import qs.theme
 import qs.modules
@@ -13,6 +14,8 @@ import qs.lock as LockUi
 // One coherent shell per monitor: a wraparound frame with up to eight surfaces
 // that melt out of it. This file only wires modules together.
 Scope {
+    Component.onCompleted: ProfileState.init()
+
     id: shell
 
     // Keep the daemon registration across hot reloads. Notifications are

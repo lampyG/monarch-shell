@@ -23,3 +23,7 @@ PERSONAL.md
 .idea/
 *.zip
 __pycache__/
+
+# Hyprland snapshots saved with profiles (personal)
+config/hypr-profiles/
+config/hypr-backup/

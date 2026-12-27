@@ -90,7 +90,7 @@ FloatingWindow {
             anchors.fill: parent
             stretch: true
             shape: "rounded"
-            cornerRadius: Theme.radiusL + 4
+            cornerRadius: Theme.sharp ? 0 : Theme.radiusL + 4
             color: Theme.bodyFill
             borderColor: Qt.rgba(win.tone.r, win.tone.g, win.tone.b, 0.5)
             borderWidth: 2
@@ -400,6 +400,13 @@ FloatingWindow {
                         color: Theme.muted
                         font { family: Theme.fontUi; pixelSize: Theme.sizeSmall; letterSpacing: 1 }
                         Layout.bottomMargin: Theme.unit
+                    }
+                    SettingsToggle {
+                        label: "Screen frame"
+                        detail: "Draw a border around the screen"
+                        checked: Settings.data.frameEnabled
+                        onToggled: Settings.set("frameEnabled", !Settings.data.frameEnabled)
+                        Layout.fillWidth: true
                     }
                     SettingsSlider {
                         label: "Thickness"

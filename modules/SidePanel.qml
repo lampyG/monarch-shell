@@ -196,6 +196,28 @@ Item {
                         wheel.accepted = true
                     }
                 }
+
+                // Star: shown on favorites and on the centre card.
+                Rectangle {
+                    readonly property bool starred: WallpaperService.favorites.indexOf(row.path) >= 0
+                    visible: starred || row.offset === 0
+                    anchors { top: parent.top; right: parent.right; margins: 8 }
+                    width: 30
+                    height: 30
+                    radius: 15
+                    color: "#b0000000"
+                    Text {
+                        anchors.centerIn: parent
+                        text: parent.starred ? "★" : "☆"
+                        color: parent.starred ? "#ffc86b" : "white"
+                        font.pixelSize: 18
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: WallpaperService.toggleFavorite(row.path)
+                    }
+                }
             }
         }
     }
@@ -208,7 +230,8 @@ Item {
         }
         width: parent.width - Theme.unit * 6
         visible: panel.count === 0
-        text: "No wallpapers found in\n" + WallpaperService.folder
+        text: WallpaperService.favoritesOnly ? "No favorites to show\nStar a wallpaper under All"
+            : "No wallpapers found in\n" + WallpaperService.folder
         color: Theme.muted
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
@@ -226,6 +249,38 @@ Item {
             margins: Theme.unit * 2
         }
         spacing: Theme.unit * 2
+
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Theme.unit
+
+            Repeater {
+                model: [{ label: "All", fav: false }, { label: "★ Favorites", fav: true }]
+                delegate: Rectangle {
+                    id: tab
+                    required property var modelData
+                    readonly property bool selected: WallpaperService.favoritesOnly === modelData.fav
+                    width: tabText.implicitWidth + 24
+                    height: 30
+                    radius: 15
+                    color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.7)
+                    border.width: selected ? 2 : 1
+                    border.color: selected ? Theme.accent : Theme.borderSubtle
+                    Text {
+                        id: tabText
+                        anchors.centerIn: parent
+                        text: tab.modelData.label
+                        color: tab.selected ? Theme.fg : Theme.muted
+                        font { family: Theme.fontUi; pixelSize: Theme.sizeSmall }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: WallpaperService.favoritesOnly = tab.modelData.fav
+                    }
+                }
+            }
+        }
 
         Rectangle {
             visible: PopupConfig.blockOn("side", "search")

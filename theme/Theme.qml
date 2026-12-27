@@ -86,7 +86,7 @@ Singleton {
     readonly property int focusRingWidth: 2
 
     // Frame / morph geometry (the configurable screen border).
-    property real frameThickness: Settings.data.frameThickness
+    property real frameThickness: Settings.data.frameEnabled ? Settings.data.frameThickness : 0
     property real frameRounding: Settings.data.frameRounding
     property real gap: Settings.data.gap
     property real flare: Settings.data.flare
@@ -95,9 +95,11 @@ Singleton {
     readonly property real rounding: frameRounding
 
     // Radii and rhythm.
-    readonly property int radiusS: 8
-    readonly property int radiusM: 14
-    readonly property int radiusL: 22
+    // Rounding and melt flare both at 0 means square popups everywhere.
+    readonly property bool sharp: Settings.data.frameRounding === 0 && Settings.data.flare === 0
+    readonly property int radiusS: sharp ? 0 : 8
+    readonly property int radiusM: sharp ? 0 : 14
+    readonly property int radiusL: sharp ? 0 : 22
     readonly property int unit: 4
     readonly property int barHeight: 44
     readonly property int screenMargin: 12

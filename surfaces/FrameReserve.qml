@@ -26,6 +26,7 @@ Scope {
         }
         implicitWidth: (edgeName === "left" || edgeName === "right") ? zone : reserve.screenInfo.width
         implicitHeight: (edgeName === "top" || edgeName === "bottom") ? zone : reserve.screenInfo.height
+        visible: zone > 0
         exclusiveZone: zone
         focusable: false
         color: "transparent"

@@ -73,7 +73,7 @@ void main() {
     vec2 innerHalf = max(halfRes - vec2(frameThickness), vec2(0.0));
     float innerR = max(outerR - frameThickness, 0.0);
     float inner = sdRoundBox(p - halfRes, innerHalf, innerR);
-    float dFrame = -inner;
+    float dFrame = frameThickness > 0.0 ? -inner : 1e5;   // 0 = frame off
 
     // The dashboard (5) hangs from the stretched top bar (0): those two melt
     // together with a flared neck instead of meeting in a sharp corner.
@@ -93,7 +93,7 @@ void main() {
                          max(docked(b2, m2), docked(b3, m3))),
                      max(max(docked(b4, m4), docked(b5, m5)),
                          max(docked(b6, m6), docked(b7, m7))));
-    float d = smin(dFrame, dBodies, max(max(k, 32.0 * dock), 0.001));
+    float d = smin(dFrame, dBodies, max(max(k, (joinK > 0.0 ? 32.0 : 0.0) * dock), 0.001));
 
     float aa = max(fwidth(d), 0.001);
     float coverage = clamp(0.5 - d / aa, 0.0, 1.0);

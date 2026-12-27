@@ -30,10 +30,32 @@ Singleton {
     property string search: ""
 
     property var allFiles: []
+
+    // Starred wallpapers, kept across restarts.
+    readonly property var favorites: favFile.adapter.paths || []
+    property bool favoritesOnly: false
+    function isFavorite(path) { return root.favorites.indexOf(path) >= 0 }
+    function toggleFavorite(path) {
+        var next = root.favorites.slice()
+        var i = next.indexOf(path)
+        if (i >= 0) next.splice(i, 1)
+        else next.push(path)
+        favFile.adapter.paths = next
+        favFile.writeAdapter()
+    }
+
+    FileView {
+        id: favFile
+        path: Quickshell.statePath("wallpaper-favorites.json")
+        printErrors: false
+        adapter: JsonAdapter { property var paths: [] }
+    }
     readonly property var files: {
         var prefix = root.colorFilter ? root.folder + "/" + root.colorFilter + "/" : ""
         var needle = root.search.trim().toLowerCase()
+        var favs = root.favoritesOnly ? root.favorites : null
         return root.allFiles.filter(function(path) {
+            if (favs && favs.indexOf(path) < 0) return false
             if (prefix && path.indexOf(prefix) !== 0) return false
             // Match against the path inside Wallpapers/, not the full path, so a
             // search like "home" or a username doesn't match every file.

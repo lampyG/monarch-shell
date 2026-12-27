@@ -112,7 +112,7 @@ PanelWindow {
         readonly property real frameRounding: Theme.frameRounding
         readonly property real contourHidden: field.contourHidden
         // Neck where the dashboard meets a stretched top bar.
-        readonly property real joinK: Math.max(16, Theme.flare)
+        readonly property real joinK: Theme.sharp ? 0 : Math.max(16, Theme.flare)
         readonly property vector4d frameFill: Qt.vector4d(
             Theme.frameFill.r, Theme.frameFill.g, Theme.frameFill.b, Theme.frameFill.a)
         // Popup bodies use the exact frame (border) color so they read as one

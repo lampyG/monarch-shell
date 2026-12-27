@@ -8,3 +8,4 @@ AudioVisualizerWidget 1.0 AudioVisualizerWidget.qml
 SpectrumBars 1.0 SpectrumBars.qml
 CustomMediaWidget 1.0 CustomMediaWidget.qml
 ShapeWidget 1.0 ShapeWidget.qml
+ResourceWidget 1.0 ResourceWidget.qml

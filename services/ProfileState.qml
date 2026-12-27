@@ -30,6 +30,13 @@ Singleton {
     property string pfpPendingPath: ""
     property string pfpPickerTarget: ""
 
+    property bool startApplied: false
+    function hypr(cmd, name) {
+        Quickshell.execDetached(["sh", Quickshell.shellPath("tools/hypr-profile.sh"), cmd, name])
+    }
+    // Called from shell.qml so this singleton exists at startup.
+    function init() {}
+
     function currentTokens() {
         var t = {}
         for (var k in Profiles.TOKENS) t[k] = Settings.data[k]
@@ -125,6 +132,7 @@ Singleton {
         var list = Profiles.upsert(root.profiles, prof)
         if (!list) { message = "Profile limit reached (" + Profiles.MAX_PROFILES + "). Delete one first."; return }
         root.profiles = list; root.active = n; persist()
+        root.hypr("save", n)
         message = "Saved profile " + n + "."
     }
 
@@ -140,12 +148,14 @@ Singleton {
             if (known) WallpaperService.setWallpaper(m, p.wallpapers[m]); else notes.push("monitor " + m + " not connected")
         }
         root.active = name; persist(); root.syncAvatar()
+        root.hypr("apply", name)
         message = "Applied " + name + (notes.length ? " (" + notes.join("; ") + ")" : ".")
     }
 
     function remove(name) {
         root.profiles = Profiles.remove(root.profiles, name)
         if (root.active === name) root.active = ""
+        root.hypr("remove", name)
         persist(); root.syncAvatar(); message = "Deleted " + name + "."
     }
 
@@ -253,6 +263,9 @@ Singleton {
         path: Quickshell.statePath("monarch-shell/profiles.json")
         atomicWrites: true
         printErrors: false
-        onLoaded: { var s = Profiles.parseStore(store.text()); root.profiles = s.profiles; root.active = s.active }
+        onLoaded: { var s = Profiles.parseStore(store.text()); root.profiles = s.profiles; root.active = s.active
+            if (!root.startApplied && root.active) root.hypr("start", root.active)
+            root.startApplied = true
+        }
     }
 }
